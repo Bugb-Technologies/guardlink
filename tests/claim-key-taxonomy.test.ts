@@ -250,3 +250,17 @@ describe('diff and the gate', () => {
     expect(g.removed).toBe(0);
   });
 });
+
+describe('hypothesis list --json', () => {
+  it('carries every external ref as written, pointer refs included', async () => {
+    const { execFile } = await import('node:child_process');
+    const { createRequire } = await import('node:module');
+    const tsx = createRequire(import.meta.url).resolve('tsx/cli');
+    const root = await project(exposure('cwe:CWE-89 sast:bfid1:code:aaa'));
+    const out = await new Promise<string>((res, rej) => execFile(process.execPath, [tsx, join(process.cwd(), 'src', 'cli', 'index.ts'), 'hypothesis', 'list', root, '--json'],
+      { cwd: root, maxBuffer: 16 * 1024 * 1024 }, (err, stdout) => (err ? rej(err) : res(stdout))));
+    const doc = JSON.parse(out) as { schema: string; records: { external_refs: string[] }[] };
+    expect(doc.schema).toBe('guardlink.hypotheses-list/v1');
+    expect(doc.records[0].external_refs).toEqual(['cwe:CWE-89', 'sast:bfid1:code:aaa']);
+  }, 60_000);
+});

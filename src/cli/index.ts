@@ -2081,7 +2081,9 @@ hypothesis
     if (opts.state && !['untested', 'confirmed', 'refuted', 'retest'].includes(opts.state)) { console.error(`Unknown state ${opts.state}`); process.exitCode = 1; return; }
     if (opts.json) {
       const records = (opts.state ? c.records.filter(r => r.state === opts.state) : c.records).map(r => ({
-        key: r.key, claim: r.claim, asset: r.asset, threat: r.threat, severity: r.severity, file: r.file, line: r.line, state: r.state, expired: r.expired,
+        // external_refs: every ref as written, taxonomy and pointer alike, so a consumer joining a
+        // scanner finding through a pointer can compare it with the claim's current one (SPEC §6.5).
+        key: r.key, claim: r.claim, asset: r.asset, threat: r.threat, severity: r.severity, external_refs: r.refs, file: r.file, line: r.line, state: r.state, expired: r.expired,
         outcome: r.entry ? { outcome: r.entry.outcome, evidence: r.entry.evidence, by: r.entry.by, at: r.entry.at, source: r.entry.source, history: r.entry.history.length } : null,
         previous: r.previous ? { outcome: r.previous.outcome, by: r.previous.by, at: r.previous.at } : null,
       }));
