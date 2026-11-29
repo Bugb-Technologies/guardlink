@@ -26,6 +26,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { AnchorScope, AnnotationVerb, ParseDiagnostic } from '../types/index.js';
 import { ANCHOR_HASH_VERSION } from '../structure/hash.js';
+import { CLAIM_KEY_VERSION } from './claim-key.js';
 
 export const LEDGER_FILE = '.guardlink/verified.json';
 export const LEDGER_SCHEMA = 'guardlink.verified/v1';
@@ -49,6 +50,8 @@ export interface LedgerEntry {
 export interface Ledger {
   schema: typeof LEDGER_SCHEMA;
   anchor_hash_version: number;
+  /** The claim-key scheme the entries are keyed under; absent means 1 (see migrateClaimKeys). */
+  claim_key_version?: number;
   entries: LedgerEntry[];
 }
 
@@ -62,7 +65,7 @@ export interface LedgerRead {
 }
 
 export function emptyLedger(): Ledger {
-  return { schema: LEDGER_SCHEMA, anchor_hash_version: ANCHOR_HASH_VERSION, entries: [] };
+  return { schema: LEDGER_SCHEMA, anchor_hash_version: ANCHOR_HASH_VERSION, claim_key_version: CLAIM_KEY_VERSION, entries: [] };
 }
 
 const SCOPES: ReadonlySet<string> = new Set(['symbol', 'block', 'file']);
@@ -99,11 +102,16 @@ export function readLedger(root: string): LedgerRead {
   const obj = raw as Record<string, unknown>;
   if (obj.schema !== LEDGER_SCHEMA) return corrupt(`schema is ${JSON.stringify(obj.schema)}, expected ${LEDGER_SCHEMA}`);
   if (typeof obj.anchor_hash_version !== 'number') return corrupt('anchor_hash_version is not a number');
+  if (obj.claim_key_version !== undefined && typeof obj.claim_key_version !== 'number') return corrupt('claim_key_version is not a number');
   if (!Array.isArray(obj.entries)) return corrupt('entries is not an array');
   for (const [i, e] of obj.entries.entries()) {
     if (!isEntry(e)) return corrupt(`entry ${i} has the wrong shape`);
   }
-  const ledger: Ledger = { schema: LEDGER_SCHEMA, anchor_hash_version: obj.anchor_hash_version, entries: sortEntries(obj.entries as LedgerEntry[]) };
+  const ledger: Ledger = {
+    schema: LEDGER_SCHEMA, anchor_hash_version: obj.anchor_hash_version,
+    ...(typeof obj.claim_key_version === 'number' ? { claim_key_version: obj.claim_key_version } : {}),
+    entries: sortEntries(obj.entries as LedgerEntry[]),
+  };
   return { status: 'present', ledger };
 }
 
@@ -114,11 +122,13 @@ function sortEntries(entries: LedgerEntry[]): LedgerEntry[] {
 /** Valid JSON, one entry per line, sorted, trailing newline. */
 export function serializeLedger(ledger: Ledger): string {
   const lines = sortEntries(ledger.entries).map(e => '    ' + JSON.stringify(e));
+  const version = ledger.claim_key_version === undefined ? [] : [`  "claim_key_version": ${ledger.claim_key_version},`];
   if (lines.length === 0) {
     return [
       '{',
       `  "schema": ${JSON.stringify(ledger.schema)},`,
       `  "anchor_hash_version": ${ledger.anchor_hash_version},`,
+      ...version,
       '  "entries": []',
       '}',
       '',
@@ -128,6 +138,7 @@ export function serializeLedger(ledger: Ledger): string {
     '{',
     `  "schema": ${JSON.stringify(ledger.schema)},`,
     `  "anchor_hash_version": ${ledger.anchor_hash_version},`,
+    ...version,
     '  "entries": [',
     lines.join(',\n'),
     '  ]',
