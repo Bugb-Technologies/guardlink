@@ -18,7 +18,7 @@ import { loadWorkspaceConfig, readVersionControl, WorkspaceConfigError } from '.
 import { isGuardLinkRepository, manifestCandidates } from './discovery.js';
 import { combineModels } from './merge.js';
 import { parseProject, DEFAULT_EXCLUDE, DEFAULT_INCLUDE } from '../parser/parse-project.js';
-import { relationRecords, tagReferences } from '../parser/claim-key.js';
+import { relationRecords, tagReferences, withCurrentClaimKeys } from '../parser/claim-key.js';
 import { computeAnnotationHash } from '../parser/annotation-hash.js';
 import { readLedger } from '../parser/ledger.js';
 import { classifyClaims, type VerificationReport } from '../parser/verification.js';
@@ -256,7 +256,8 @@ export async function collectApplicationView(options: CollectApplicationOptions)
       if (parsed.diagnostics.some(d => d.level === 'error' || d.level === 'fatal')) { fail('invalid', 'member-parse-failed', `Model parse failed in ${rel}; inspect member diagnostics.`); continue; }
       const model = parsed.model;
       const verification = classifyClaims(model, readLedger(path));
-      const hypotheses = readHypotheses(path);
+      // Re-keyed to the current claim-key scheme so the rebinding below joins on today's keys.
+      const hypotheses = withCurrentClaimKeys(readHypotheses(path), model);
       attachHypotheses(model, classifyHypotheses(model, hypotheses));
       before.annotationDigest = computeAnnotationHash(model);
       receipt.revision = before;
@@ -419,5 +420,5 @@ export async function captureMemberSnapshot(root: string, model: ThreatModel, be
   const config = loadWorkspaceConfig(root, { strict: true });
   if (!config || model.application) return;
   const revision = await readMemberRevision(root, {}, computeAnnotationHash(model));
-  model.member_snapshot = { schema: 'guardlink.member-snapshot/v1', id: config.this_repo, workspace: config.workspace, expectedMemberIds: config.repos.map(m => m.name).sort(), revision, verification: classifyClaims(model, readLedger(root)), hypotheses: readHypotheses(root), capturedAt: new Date().toISOString(), mixed: model.member_snapshot?.mixed === true || (!!before && JSON.stringify(revisionInput(before)) !== JSON.stringify(revisionInput(revision))), ...(revision.vcs === 'git' && readVersionControl(root)?.repositoryUri ? { repositoryUri: readVersionControl(root)!.repositoryUri } : {}) };
+  model.member_snapshot = { schema: 'guardlink.member-snapshot/v1', id: config.this_repo, workspace: config.workspace, expectedMemberIds: config.repos.map(m => m.name).sort(), revision, verification: classifyClaims(model, readLedger(root)), hypotheses: withCurrentClaimKeys(readHypotheses(root), model), capturedAt: new Date().toISOString(), mixed: model.member_snapshot?.mixed === true || (!!before && JSON.stringify(revisionInput(before)) !== JSON.stringify(revisionInput(revision))), ...(revision.vcs === 'git' && readVersionControl(root)?.repositoryUri ? { repositoryUri: readVersionControl(root)!.repositoryUri } : {}) };
 }

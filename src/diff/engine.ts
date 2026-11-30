@@ -542,6 +542,11 @@ function exposureChanged(a: ThreatModelExposure, b: ThreatModelExposure): string
   const changes: string[] = [];
   if (a.severity !== b.severity) changes.push(`severity: ${a.severity || 'unset'} → ${b.severity || 'unset'}`);
   if (a.description !== b.description) changes.push('description changed');
+  // A pointer ref such as `sast:<finding id>` is not in the claim key, so the
+  // claim keeps its identity when one changes; the diff still says it changed,
+  // as a modification of the same exposure, never as one removed and one added.
+  const refsOf = (e: ThreatModelExposure): string => [...(e.external_refs ?? [])].sort().join(',');
+  if (refsOf(a) !== refsOf(b)) changes.push('external refs changed');
   return changes.length > 0 ? changes.join('; ') : null;
 }
 

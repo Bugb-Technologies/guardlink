@@ -1,7 +1,7 @@
 %% GENERATED FILE — do not edit. Regenerate with: guardlink artifacts .
 %% artifact:        by-asset/gate.flows.mmd
-%% scope:           PARTIAL — #gate and its flow neighbourhood, grown until the drawing stopped fitting — 21 neighbour(s) one hop out are not shown
-%% annotation_hash: sha256-v3:150058c8b0a3d4422ad6410964fab2e70689aa3d56ae3fc6a72f1db7f0ce26f5
+%% scope:           PARTIAL — #gate and its flow neighbourhood, grown until the drawing stopped fitting — 22 neighbour(s) one hop out are not shown
+%% annotation_hash: sha256-v3:19ca148da817348054094c1d9620cc259e31f38783c65f5f3b811d28877b4490
 %% generator:       guardlink@2.7.1
 %% ---
 %% This diagram is derived from the annotations in this repository. If
@@ -11,24 +11,20 @@
 %% unrelated to the diagram, so they are reported at emission time, not stored.
 %%{init: {"flowchart": {"nodeSpacing": 44, "rankSpacing": 58, "curve": "basis", "htmlLabels": false}}}%%
 graph LR
-  sourcefiles["🧩 SourceFiles"]
-  cli["🧩 GuardLink.CLI"]
   ledgerfile["🧩 LedgerFile"]
+  cli["🧩 GuardLink.CLI"]
   gate["🧩 GuardLink.Gate"]
   gitref["🧩 GitRef"]
   agentprompt["🧩 AgentPrompt"]
-  sourcefiles -- "📡 findAnchorDrift" --> cli
   ledgerfile -- "📡 readLedger" --> cli
   ledgerfile -- "📡 readHypotheses" --> cli
+  cli -- "📡 rekeyLedgers" --> ledgerfile
   cli -- "📡 runGate" --> gate
   gitref -- "🗄️ readFileAtRef" --> gate
   ledgerfile -- "📡 classifyBoundaryClaims" --> cli
   gate -- "📡 buildGateFollowUp" --> agentprompt
-  gate -- "📡 stripViolations" --> sourcefiles
-  cli -- "📡 writeConfirmedLine" --> sourcefiles
   cli -- "📡 writeHypotheses" --> ledgerfile
+  ledgerfile -- "📡 rekeyLedgers" --> cli
   cli -- "📡 writeLedger" --> ledgerfile
   cli -- "📡 applyVerification" --> ledgerfile
-  cli -- "📡 applyProposalDecision" --> sourcefiles
   ledgerfile -- "📡 acceptedEntitlements" --> gate
-  cli -- "🗄️ writeFile" --> sourcefiles

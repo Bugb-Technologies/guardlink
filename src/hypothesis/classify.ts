@@ -12,7 +12,7 @@
  * @comment -- "Pure over the model and a ledger read; no clock, no file, no git — ranking is arithmetic on facts the model already holds"
  */
 import type { ThreatModel, ThreatModelExposure, ExposureHypothesis, SourceLocation } from '../types/index.js';
-import { relationRecords } from '../parser/claim-key.js';
+import { relationRecords, withCurrentClaimKeys } from '../parser/claim-key.js';
 import { isExposureEntry, type HypothesesRead, type HypothesisEntry, type HypothesisOutcomeRecord } from './ledger.js';
 
 export type HypothesisState = 'untested' | 'confirmed' | 'refuted' | 'retest';
@@ -46,7 +46,8 @@ export interface HypothesisClassification {
 }
 
 export function classifyHypotheses(model: ThreatModel, read: HypothesesRead): HypothesisClassification {
-  read = model.application?.hypotheses ?? read;
+  // Re-keyed when written under an earlier claim-key scheme, so an outcome follows its claim.
+  read = withCurrentClaimKeys(model.application?.hypotheses ?? read, model);
   const entries = new Map<string, HypothesisEntry>();
   for (const e of read.ledger?.entries ?? []) if (isExposureEntry(e)) entries.set(e.key, e);
   const records: HypothesisRecord[] = [];

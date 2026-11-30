@@ -26,6 +26,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { AnchorScope } from '../types/index.js';
 import { ANCHOR_HASH_VERSION } from '../structure/hash.js';
+import { CLAIM_KEY_VERSION } from '../parser/claim-key.js';
 
 export const HYPOTHESES_FILE = '.guardlink/hypotheses.json';
 export const HYPOTHESES_SCHEMA = 'guardlink.hypotheses/v1';
@@ -90,6 +91,8 @@ export type LedgerEntry = HypothesisEntry | BoundaryEntry;
 export interface HypothesesLedger {
   schema: typeof HYPOTHESES_SCHEMA;
   anchor_hash_version: number;
+  /** The claim-key scheme the entries are keyed under; absent means 1 (see migrateClaimKeys). */
+  claim_key_version?: number;
   entries: LedgerEntry[];
 }
 
@@ -102,7 +105,7 @@ export interface HypothesesRead {
 }
 
 export function emptyHypotheses(): HypothesesLedger {
-  return { schema: HYPOTHESES_SCHEMA, anchor_hash_version: ANCHOR_HASH_VERSION, entries: [] };
+  return { schema: HYPOTHESES_SCHEMA, anchor_hash_version: ANCHOR_HASH_VERSION, claim_key_version: CLAIM_KEY_VERSION, entries: [] };
 }
 
 const EXPOSURE_OUTCOMES = new Set<string>(['confirmed', 'refuted']);
@@ -143,13 +146,15 @@ export function readHypotheses(root: string): HypothesesRead {
   const o = data as Record<string, unknown>;
   if (o.schema !== HYPOTHESES_SCHEMA) return { status: 'corrupt', ledger: null, error: `schema ${JSON.stringify(o.schema ?? null)}, expected ${HYPOTHESES_SCHEMA}` };
   if (typeof o.anchor_hash_version !== 'number' || !Array.isArray(o.entries) || !o.entries.every(isEntry)) return { status: 'corrupt', ledger: null, error: 'entries do not match the schema' };
-  return { status: 'present', ledger: { schema: HYPOTHESES_SCHEMA, anchor_hash_version: o.anchor_hash_version, entries: o.entries as LedgerEntry[] } };
+  if (o.claim_key_version !== undefined && typeof o.claim_key_version !== 'number') return { status: 'corrupt', ledger: null, error: 'claim_key_version is not a number' };
+  return { status: 'present', ledger: { schema: HYPOTHESES_SCHEMA, anchor_hash_version: o.anchor_hash_version, ...(typeof o.claim_key_version === 'number' ? { claim_key_version: o.claim_key_version } : {}), entries: o.entries as LedgerEntry[] } };
 }
 
 /** Deterministic serialisation: entries by file, line, key. */
 export function serializeHypotheses(ledger: HypothesesLedger): string {
   const entries = [...ledger.entries].sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : a.line - b.line || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0)));
-  return JSON.stringify({ schema: ledger.schema, anchor_hash_version: ledger.anchor_hash_version, entries }, null, 2) + '\n';
+  const version = ledger.claim_key_version === undefined ? {} : { claim_key_version: ledger.claim_key_version };
+  return JSON.stringify({ schema: ledger.schema, anchor_hash_version: ledger.anchor_hash_version, ...version, entries }, null, 2) + '\n';
 }
 
 export function writeHypotheses(root: string, ledger: HypothesesLedger): void {
