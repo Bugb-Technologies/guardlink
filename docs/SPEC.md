@@ -190,6 +190,8 @@ Recognized prefixes:
 
 External references are optional metadata. They do not change the semantics of the annotation. Tools should preserve and propagate them into output formats (SARIF, JSON, reports) but must not require them for correct parsing.
 
+The four prefixes above are **taxonomy references**: they classify the weakness a claim is about, and they are part of an `@exposes` or `@confirmed` claim's identity (§6.5). Any other prefix — `sast:` for a scanner's finding id, `record:`, `intent:`, `design:`, `principle:`, a ticket-like id — is a **pointer** to something outside the claim. A pointer is carried everywhere a taxonomy reference is, but adding, changing or removing one does not change the claim key, so an outcome recorded against the claim still applies.
+
 Multiple external references may appear on a single annotation, separated by whitespace:
 
 ```
@@ -1701,7 +1703,7 @@ Each result carries its identity in SARIF's own `partialFingerprints`, mirrored 
 | Key | `properties` mirror | On | Over |
 |---|---|---|---|
 | `guardlink/threatId` | `threatId` | `@exposes` and `@confirmed` | `(asset, threat, file)` |
-| `guardlink/claimKey` | `claimKey` | `@exposes` only | the claim's own words — verb, identity arguments, external refs, description — plus the file, with an ordinal for repeats |
+| `guardlink/claimKey` | `claimKey` | `@exposes` only | the claim's own words — verb, identity arguments, taxonomy refs (§2.8), description — plus the file, with an ordinal for repeats |
 
 `guardlink/threatId` is the coarse, stable identity: one threat keeps one id across its
 lifecycle, so the `@exposes` and the `@confirmed` that later proves it mint the same id, and
@@ -1710,8 +1712,45 @@ is the message.
 
 `guardlink/claimKey` is the fine identity: the same key the hypothesis ledger keys an entry on
 (`src/parser/claim-key.ts`). It names the claim across every edit that is not the claim — the
-line it sits on, and the code beneath it. Two exposures sharing `(asset, threat, file)`
-therefore share one `threatId` and are told apart by `claimKey`.
+line it sits on, the code beneath it, and its pointer references. Two exposures sharing
+`(asset, threat, file)` therefore share one `threatId` and are told apart by `claimKey`.
+
+**Only taxonomy references are in the key** (claim-key version 2). `cwe:`, `owasp:`, `attack:`
+and `capec:` say what the claim is about, so changing one re-keys the claim. A pointer
+reference (§2.8) — a `sast:` finding id that an analyzer may reissue on the next scan, a
+`record:` or `design:` link — does not: the claim says the same thing whichever finding or
+document it points at. `guardlink diff` still reports a changed reference, as a modification
+of the same exposure (`external refs changed`), never as one removed and one added; and
+`guardlink lint --since` does not treat the claim as new.
+
+What a pointer edit cannot do is change what was tested. The asset, the threat, the taxonomy
+references and the description are in the key, and the code beneath the claim is in its anchor
+hash, so rewording the claim re-keys it and changing the code expires its outcome; a pointer is
+weaker than the description, which already re-keys on any edit. A consumer that joins an
+outcome to a scanner finding *through* a pointer (rather than through the claim key) should
+compare the pointer it holds with the claim's current one before treating the outcome as the
+finding's.
+
+**Migration from version 1.** Until version 2, every external reference was in the digest.
+`.guardlink/verified.json` and `.guardlink/hypotheses.json` record the scheme their keys were
+minted under as `claim_key_version`; a ledger without the field is version 1. A reader re-keys
+a version-1 ledger in memory — each entry under a claim's version-1 key takes the claim's
+current key — so a verification or an outcome follows its claim across the upgrade, and the next
+write saves the ledger re-keyed at version 2 with history intact. The version-1 key is computed
+over the whole file, not claim by claim: dropping a pointer can merge two claims into one digest
+group and move the ordinal of a claim that carries no pointer, and that claim is re-keyed too.
+A scan report exported before the upgrade carries version-1 stamps; `--from-scan` resolves one
+only where no current key answers, so a current stamp always wins.
+
+A version-1 key hashes the pointer's old value, so once a pointer on a tested claim is edited
+its old key can no longer be recomputed and an entry still stored under it is orphaned. That is
+the one case the in-memory read cannot recover, and it is what `guardlink rekey` is for: run it
+once after upgrading and **before** editing pointer references on tested claims. It rewrites both
+ledgers' keys and version stamp and nothing else — no entry is added, dropped, re-verified or
+re-dated — and leaves an absent, corrupt or current ledger alone. An older GuardLink reading a
+version-2 ledger keys a claim that carries a pointer differently, reads its entry as an orphan,
+and drops `claim_key_version` if it writes the file; the next read by a current GuardLink re-keys
+it again.
 
 **A `@confirmed` result carries no `claimKey`, deliberately.** The verb is part of the digest,
 so an `@exposes` and the `@confirmed` that proves it hold *different* keys; and the hypothesis
@@ -1862,7 +1901,7 @@ position. The re-parse cannot stand in for any of this: it reads the bare annota
 comment it is about to be spliced into.
 
 **Bound.** Two BYTE-IDENTICAL claims in one file — same verb, same identity arguments, same
-external refs *and* the same description — share a digest and are told apart only by an ordinal
+taxonomy refs *and* the same description (pointer refs may differ) — share a digest and are told apart only by an ordinal
 in document order, `<digest>:0` and `<digest>:1`. Delete the earlier one and the survivor
 inherits `<digest>:0`, which is the deleted claim's exact key, so a finding stamped against the
 first joins to the second. Separately: rewording a claim's own description re-keys it, so a

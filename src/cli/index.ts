@@ -50,7 +50,7 @@ import fg from 'fast-glob';
 import { resolve, basename, join, isAbsolute, relative } from 'node:path';
 import { readFileSync, writeFileSync, existsSync, mkdirSync, statSync } from 'node:fs';
 import { AGENT_CONFIG_ENV } from '../parser/parse-project.js';
-import { parseProject, findDanglingRefs, findUnmitigatedExposures, findAcceptedWithoutAudit, findAcceptedExposures, findUndeclaredActors, findAgentReachConflicts, findAgentConfigDiagnostics, findInertEntitlements, findImpreciseEntitlements, findOffConventionGalFiles, findUnresolvedBoundarySides, findTicketDiagnostics, ticketStatusResolver, checkHandoff, HANDOFF_COMMAND, findAnchorDrift, applyReanchor, migrateAnnotationMode, annotationsLeftBehind, computeAnnotationHash, computeAnchorHash, canonicalAnchorRecords, countAnchors, lostAnchors, clearAnnotations, listFeatures, filterByFeature, getFeatureSummaries, readAcceptancePolicy, findAcceptanceDefects, acceptanceBlastRadius, formatBlastRadius, DEFAULT_ACCEPTANCE_POLICY, MAX_ACCEPTANCE_WARN_DAYS, ACCEPTANCE_REGISTER_NOTE, ACCEPTANCE_REGISTER_SHORT, readLedger, writeLedger, classifyClaims, planVerification, applyVerification, defaultVerifier, headCommit, nowIso, LEDGER_FILE, withReachAnalysis } from '../parser/index.js';
+import { parseProject, findDanglingRefs, findUnmitigatedExposures, findAcceptedWithoutAudit, findAcceptedExposures, findUndeclaredActors, findAgentReachConflicts, findAgentConfigDiagnostics, findInertEntitlements, findImpreciseEntitlements, findOffConventionGalFiles, findUnresolvedBoundarySides, findTicketDiagnostics, ticketStatusResolver, checkHandoff, HANDOFF_COMMAND, findAnchorDrift, applyReanchor, migrateAnnotationMode, annotationsLeftBehind, computeAnnotationHash, computeAnchorHash, canonicalAnchorRecords, countAnchors, lostAnchors, clearAnnotations, listFeatures, filterByFeature, getFeatureSummaries, readAcceptancePolicy, findAcceptanceDefects, acceptanceBlastRadius, formatBlastRadius, DEFAULT_ACCEPTANCE_POLICY, MAX_ACCEPTANCE_WARN_DAYS, ACCEPTANCE_REGISTER_NOTE, ACCEPTANCE_REGISTER_SHORT, readLedger, writeLedger, classifyClaims, migrateClaimKeys, CLAIM_KEY_VERSION, planVerification, applyVerification, defaultVerifier, headCommit, nowIso, LEDGER_FILE, withReachAnalysis } from '../parser/index.js';
 import { diagnosticIcon } from '../parser/format.js';
 import { buildAnnotationWorklist, WORKLIST_SCHEMA, type AnnotationWorklist } from '../parser/annotation-worklist.js';
 import { runCiChecks, formatCiReport, ESTATE_ROUTE } from '../ci/index.js';
@@ -84,7 +84,7 @@ import { lintAnnotations, runGate, formatGateReport, buildGateFollowUp, stripVio
 import { relationRecords, CLAIM_KEY_NAMES, CLAIM_KEY_SURFACES } from '../parser/claim-key.js';
 import { lookup } from '../mcp/lookup.js';
 import { parseFindingsBlock, validateFindings } from '../analyze/findings.js';
-import { readHypotheses, classifyHypotheses, attachHypotheses, rankUntested, recordOutcome, importScan, confirmedLine, writeConfirmedLine, formatHypothesisList, formatQueue, formatIntake, formatOutcome, formatImport, HYPOTHESES_FILE, classifyBoundaryClaims, recordBoundaryOutcome, formatBoundaryOutcome, formatBoundaryList, BOUNDARY_CLAIM_KEY_NAMES } from '../hypothesis/index.js';
+import { rekeyLedgers, readHypotheses, classifyHypotheses, attachHypotheses, rankUntested, recordOutcome, importScan, confirmedLine, writeConfirmedLine, formatHypothesisList, formatQueue, formatIntake, formatOutcome, formatImport, HYPOTHESES_FILE, classifyBoundaryClaims, recordBoundaryOutcome, formatBoundaryOutcome, formatBoundaryList, BOUNDARY_CLAIM_KEY_NAMES } from '../hypothesis/index.js';
 import type { HypothesisClassification } from '../hypothesis/index.js';
 import { resolveConfig, saveProjectConfig, saveGlobalConfig, loadProjectConfig, loadGlobalConfig, maskKey, describeConfigSource } from '../agents/config.js';
 import {
@@ -742,7 +742,9 @@ program
 
     const verified_by = opts.by ? `human:${opts.by}` : defaultVerifier(root);
     const identity = { verified_by, verified_at: nowIso(), commit: headCommit(root) };
-    const next = applyVerification(read.ledger, plan, identity);
+    // Re-key a ledger written under an earlier claim-key scheme before merging this run into it,
+    // so an entry whose claim's key moved is carried over rather than left beside its successor.
+    const next = applyVerification(read.ledger && migrateClaimKeys(read.ledger, model), plan, identity);
     if (!opts.dryRun) writeLedger(root, next);
 
     const staleLeft = report.claims.filter(c => c.state === 'stale' && !plan.relock.includes(c));
@@ -775,6 +777,48 @@ program
       console.error(`${staleLeft.length} stale claim(s) left as they are — run \`guardlink verify --stale\`, or name the file, to re-lock them:`);
       for (const c of staleLeft) console.error(`   ${c.location.file}:${c.location.line}  @${c.verb} ${c.claim}`);
     }
+  });
+
+// ─── rekey ───────────────────────────────────────────────────────────
+
+/**
+ * Rewrite .guardlink/verified.json and .guardlink/hypotheses.json under the
+ * current claim-key scheme, keys and version stamp only.
+ *
+ * @flows #cli -> LedgerFile via rekeyLedgers -- "Both ledgers rewritten with keys and claim_key_version changed, nothing else"
+ * @comment -- "Run it once after upgrading and before editing pointer refs (sast:, record:, ...) on tested claims; a version-1 key cannot be recomputed once such a ref changes. Readers and every ledger write re-key on their own, so it is never required for correctness otherwise"
+ */
+program
+  .command('rekey')
+  .description('Rewrite verified.json and hypotheses.json under the current claim-key scheme (keys and version only). Run once after upgrading, before editing pointer refs such as sast: on tested claims')
+  .argument('[dir]', 'Project directory', '.')
+  .option('-p, --project <n>', 'Project name (default: the name in .guardlink/config.json)')
+  .option('-f, --format <fmt>', 'Output format: text (default) or json', 'text')
+  .option('--dry-run', 'Print what would change; write nothing')
+  .action(async (dir: string, opts: { project?: string; format: string; dryRun?: boolean }) => {
+    if (opts.format !== 'text' && opts.format !== 'json') {
+      console.error(`Unknown --format '${opts.format}'. Use text or json.`);
+      process.exit(1);
+    }
+    const root = resolve(dir);
+    if (!existsSync(join(root, '.guardlink'))) {
+      console.error(`✗ ${root} is not a GuardLink project root (no .guardlink/ directory).`);
+      process.exit(1);
+    }
+    const { model } = await parseProject({ root, project: opts.project ?? readConfiguredProject(root) ?? undefined });
+    if (model.application) { console.error('Ledgers are member-owned. Run guardlink rekey in each member checkout.'); process.exitCode = 1; return; }
+    const results = rekeyLedgers(root, model, opts.dryRun === true);
+    if (opts.format === 'json') {
+      console.log(JSON.stringify({ schema: 'guardlink.rekey/v1', dry_run: opts.dryRun === true, claim_key_version: CLAIM_KEY_VERSION, ledgers: results }, null, 2));
+    } else {
+      for (const r of results) {
+        const what = r.status === 'rekeyed'
+          ? `${opts.dryRun ? 'would re-key' : 're-keyed'} from version ${r.from}: ${r.changed} of ${r.entries} key(s) changed`
+          : r.status === 'current' ? `already at claim-key version ${r.from}` : r.status;
+        console.error(`${r.file}: ${what}`);
+      }
+    }
+    if (results.some(r => r.status === 'corrupt')) process.exitCode = 1;
   });
 
 // ─── blame ───────────────────────────────────────────────────────────
@@ -2037,7 +2081,9 @@ hypothesis
     if (opts.state && !['untested', 'confirmed', 'refuted', 'retest'].includes(opts.state)) { console.error(`Unknown state ${opts.state}`); process.exitCode = 1; return; }
     if (opts.json) {
       const records = (opts.state ? c.records.filter(r => r.state === opts.state) : c.records).map(r => ({
-        key: r.key, claim: r.claim, asset: r.asset, threat: r.threat, severity: r.severity, file: r.file, line: r.line, state: r.state, expired: r.expired,
+        // external_refs: every ref as written, taxonomy and pointer alike, so a consumer joining a
+        // scanner finding through a pointer can compare it with the claim's current one (SPEC §6.5).
+        key: r.key, claim: r.claim, asset: r.asset, threat: r.threat, severity: r.severity, external_refs: r.refs, file: r.file, line: r.line, state: r.state, expired: r.expired,
         outcome: r.entry ? { outcome: r.entry.outcome, evidence: r.entry.evidence, by: r.entry.by, at: r.entry.at, source: r.entry.source, history: r.entry.history.length } : null,
         previous: r.previous ? { outcome: r.previous.outcome, by: r.previous.by, at: r.previous.at } : null,
       }));
