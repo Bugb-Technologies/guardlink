@@ -36,7 +36,7 @@
  * whole into columns so a large model fills the panel instead of one strip.
  *
  * @mitigates #dashboard against #xss using #output-encoding -- "Node labels, mechanisms, descriptions and boundary text reach the SVG only through xml() and attrs()"
- * @comment -- "Past 25 assets the groups pack whole into columns sized to a 1300 px target; at or under 25 the geometry is the single-column layout byte for byte (pinned in tests/fixtures/system-layout)"
+ * @comment -- "Past 25 assets the groups pack whole into columns sized to a 1150 px target (the diagram panel at a 1440 px window); at or under 25 the geometry is the single-column layout byte for byte (pinned in tests/fixtures/system-layout)"
  * @comment -- "Each node carries an SVG <title> with its full name, escaped through xml(), beside the data-tip, data-name and aria-label it already had"
  */
 import type { DiagramModel, GBoundary, GFlow, GNode } from './graph.js';
@@ -216,14 +216,16 @@ export function renderSystemModel(m: DiagramModel, opts: SystemOptions = {}): Sy
 
   // The asset box grows to its longest label, up to CAPW_MAX, so a name is cut
   // only past that. The arithmetic is element()'s own: label offset, glyph
-  // estimate, and the room the right-hand counts take.
-  const NAME_PX = 10.5 * 0.62, CAPW_MIN = 188, CAPW_MAX = 260;
+  // estimate, and the room the right-hand counts take. In columns it may give
+  // back width, down to CAPW_COLUMNS, so one more column fits the panel.
+  const NAME_PX = 10.5 * 0.62, CAPW_MIN = 188, CAPW_MAX = 260, CAPW_COLUMNS = 220;
   const rightOf = (n: GNode): string => [n.external || !n.open ? '' : `${n.open} open`, n.external || !n.boundaries.length ? '' : `⊢${n.boundaries.length}`].filter(Boolean).join(' ');
   const fitW = (n: GNode): number => {
     const r = rightOf(n);
     return (kind.get(n.key) === 'store' ? 28 : 22) + Math.ceil([...n.label].length * NAME_PX) + (r ? textWidth(r, 10, false) + 14 : 8);
   };
-  const CAPW = Math.max(CAPW_MIN, Math.min(CAPW_MAX, Math.max(0, ...m.assets.map(fitW))));
+  const CAPW_FIT = Math.max(CAPW_MIN, Math.min(CAPW_MAX, Math.max(0, ...m.assets.map(fitW))));
+  let CAPW = CAPW_FIT;
 
   // Rows: by inner zone, then by group; within a group by barycentre, six sweeps.
   const groups = inner.map(z => {
@@ -272,10 +274,14 @@ export function renderSystemModel(m: DiagramModel, opts: SystemOptions = {}): Sy
   // groups are packed whole into K columns: the most that fit TARGET_W, never
   // fewer than 2, and none shorter than ROWS_MIN rows. A model at or under
   // COLUMN_FROM is one column, laid out exactly as it was before columns existed.
-  const COLUMN_FROM = 25, TARGET_W = 1300, ROWS_MIN = 12, COLS_MAX = 6;
+  // TARGET_W is the whole drawing — trust column, every column's arc band, the
+  // gutters and the frame's padding — sized to the diagram panel beside the
+  // sidebar in a 1440 px window (about 1190 px of content), so it opens with no
+  // horizontal scroll and the frame closed on all four sides.
+  const COLUMN_FROM = 25, TARGET_W = 1150, ROWS_MIN = 12, COLS_MAX = 6;
   const assetPairs = new Set<string>();
   for (const f of m.flows) if (isAsset(f.source) && isAsset(f.target) && f.source !== f.target) assetPairs.add(`${f.source}\u0000${f.target}`);
-  const arcWidth = (n: number, cols: number): number => (cols === 1 ? Math.max(92, Math.min(200, 14 + 6 * n)) : Math.max(48, Math.min(96, 14 + 3 * n)));
+  const arcWidth = (n: number, cols: number): number => (cols === 1 ? Math.max(92, Math.min(200, 14 + 6 * n)) : Math.max(48, Math.min(80, 14 + 3 * n)));
   const gutterWidth = (n: number): number => Math.max(28, Math.min(140, 16 + 6 * n));
   const satWidth = (keys: string[]): number => {
     const most = Math.max(0, ...keys.map(k => onRow.get(k)?.length ?? 0));
@@ -289,13 +295,16 @@ export function renderSystemModel(m: DiagramModel, opts: SystemOptions = {}): Sy
     const sat = satWidth(m.assets.map(a => a.key));
     const groupOf = (key: string): string => m.nodes.get(key)!.group || 'Model';
     const between = [...assetPairs].filter(pr => { const [a, b] = pr.split('\u0000'); return groupOf(a) !== groupOf(b); }).length;
-    const width = (k: number): number => {
+    // The box width k columns leave room for, inside TARGET_W.
+    const room = (k: number): number => {
       const crossing = between * (k - 1) / k;
       // Satellites widen only the columns whose rows carry them: counted once, not per column.
-      return CAPX + right + sat + k * (CAPW + arcWidth((assetPairs.size - crossing) / k, k) + 6) + (k - 1) * gutterWidth(crossing / (k - 1));
+      const fixed = CAPX + right + sat + k * (arcWidth((assetPairs.size - crossing) / k, k) + 6) + (k - 1) * gutterWidth(crossing / (k - 1));
+      return Math.floor((TARGET_W - fixed) / k);
     };
     K = 2;
-    for (let k = Math.min(COLS_MAX, Math.floor(m.assets.length / ROWS_MIN)); k > 2; k--) if (width(k) <= TARGET_W) { K = k; break; }
+    for (let k = Math.min(COLS_MAX, Math.floor(m.assets.length / ROWS_MIN)); k > 2; k--) if (room(k) >= Math.min(CAPW_FIT, CAPW_COLUMNS)) { K = k; break; }
+    CAPW = Math.max(CAPW_MIN, Math.min(CAPW_FIT, room(K)));
   }
   type Entry = { label: string | null; keys: string[] };
   /** One zone's groups, packed whole into at most K columns of balanced height. */

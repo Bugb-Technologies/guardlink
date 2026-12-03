@@ -48,6 +48,16 @@ const columns = (svg: string): number => new Set([...svg.matchAll(/<g class="el 
 /** Every asset name as drawn. */
 const names = (svg: string): string[] => [...svg.matchAll(/<text class="nm hot strong"[^>]*>([^<]*)<\/text>/g)].map(m => m[1]);
 const stripTitles = (svg: string): string => svg.replace(/<title>[^<]*<\/title>/g, '');
+/** Every x a path's absolute commands visit: pairs for M, L, C, Q; all of H; none of V. */
+function pathXs(d: string): number[] {
+  const out: number[] = [];
+  for (const [, cmd, args] of d.matchAll(/([MLHVCQ])([^MLHVCQ]*)/g)) {
+    const n = args.trim().split(/[\s,]+/).filter(Boolean).map(Number);
+    if (cmd === 'H') out.push(...n);
+    else if (cmd !== 'V') out.push(...n.filter((_, i) => i % 2 === 0));
+  }
+  return out;
+}
 
 describe('a large model fills the panel', () => {
   it('draws 121 grouped assets in 3 or more columns, wider than 1000 px, with no name cut below 30 characters', async () => {
@@ -55,7 +65,12 @@ describe('a large model fills the panel', () => {
     expect(columns(svg)).toBeGreaterThanOrEqual(3);
     const { w, h } = size(svg);
     expect(w).toBeGreaterThan(1000);
-    expect(w).toBeLessThanOrEqual(1360);
+    expect(w).toBeLessThanOrEqual(1150);
+    // Every line stays inside the system frame: the last column's arc band is reserved within it.
+    const frame = /class="sys-frame" x="([\d.]+)" y="[\d.]+" width="([\d.]+)"/.exec(svg)!;
+    const right = Number(frame[1]) + Number(frame[2]);
+    const xs = [...svg.matchAll(/ d="([^"]+)"/g)].flatMap(m => pathXs(m[1]));
+    expect(Math.max(...xs)).toBeLessThan(right);
     expect(h).toBeLessThan(2600);
     const drawn = names(svg);
     expect(drawn).toHaveLength(121);
@@ -78,7 +93,7 @@ describe('a large model fills the panel', () => {
   it('still fits the target width when a trust-zone column takes the left of the panel', async () => {
     const svg = await synthetic({ assets: 121, groups: 8, boundary: true });
     expect(columns(svg)).toBeGreaterThanOrEqual(2);
-    expect(size(svg).w).toBeLessThanOrEqual(1360);
+    expect(size(svg).w).toBeLessThanOrEqual(1150);
   }, 60_000);
 
   it('gives every node a <title> with its full name, beside the existing tooltip data', async () => {
