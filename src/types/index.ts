@@ -71,6 +71,14 @@ export interface SourceLocation {
   /** Populated by parseProject unless `anchors: false`. Null when the logical file could not be read. */
   anchor?: Anchor | null;
   /**
+   * Sidecar claims only (SPEC §3.6.1): the statement a `@source … line:N
+   * symbol:S` block points at when line N lies inside S's body rather than on
+   * its first line — the place inside the handler the author put the claim.
+   * Absent otherwise. Coverage sites the claim here; the anchor, its hash and
+   * route attribution stay on the symbol. Not part of any hash.
+   */
+  statement?: { start_line: number; end_line: number } | null;
+  /**
    * Generated rows only (SPEC §5.6): rows that share a binding were read off
    * the same configuration entry, and are bound together the way claims in
    * one doc-block are bound to one declaration. The JSON pointer of the entry.

@@ -12,6 +12,7 @@
  * @exposes #parser to #dos [low] cwe:CWE-400 -- "One structure parse per annotated file"
  * @mitigates #parser against #dos using #resource-limits -- "Only files that carry annotations are parsed, once each, and the tree is released immediately"
  * @flows SourceFiles -> #parser via attachAnchors -- "Annotated files re-read for structure"
+ * @comment -- "A sidecar whose line: points inside its symbol: also gets location.statement (SPEC §3.6.1), read only by coverage; the anchor stays on the symbol so no existing verification or anchor hash moves"
  * @comment -- "A file that cannot be read or cannot be parsed nulls that file's anchors and warns once; it never fails the parse, because one pathological file must not take down every command in the repository"
  */
 import { readFile } from 'node:fs/promises';
@@ -80,6 +81,14 @@ export async function attachAnchors(root: string, annotations: Annotation[]): Pr
         for (const a of anns) {
           const named = a.location.parent_symbol ? structure.symbolNamed(a.location.parent_symbol) : null;
           a.location.anchor = named ?? structure.anchorForLine(a.location.line);
+          // A sidecar whose line: points inside its symbol: names a place in the
+          // handler, as an inline comment above that statement would. Recorded
+          // beside the anchor, not in it, so the anchor hash and verification of
+          // every existing sidecar claim stay exactly as they were.
+          if (named) {
+            const statement = structure.statementAt(a.location.line, named);
+            if (statement) a.location.statement = statement;
+          }
         }
       } finally {
         structure.dispose();
