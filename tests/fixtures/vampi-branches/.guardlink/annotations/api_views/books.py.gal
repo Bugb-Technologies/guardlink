@@ -1,0 +1,5 @@
+@source file:api_views/books.py line:17 symbol:get_by_title
+@exposes #books to #bola [high] cwe:CWE-639 -- "Vulnerable branch: Book looked up by title alone; any authenticated caller reads another user's secret_content"
+@audit #books -- "Scope the vulnerable-mode lookup to the token subject"
+@source file:api_views/books.py line:23 symbol:get_by_title
+@mitigates #books against #bola using #owner-check -- "Safe branch: Book looked up by owner and title, so only the caller's own book is returned"

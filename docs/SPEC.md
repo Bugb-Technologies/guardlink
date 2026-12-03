@@ -964,7 +964,20 @@ Handler scope answers two questions, and every surface — `validate`, `ci`, `st
 A `@mitigates` covers an `@exposes` when both name the same asset and the same threat (a declared asset's `#id` and its dotted path are the same asset), **unless** the two are in the same file and either
 
 - both carry a sidecar `symbol:` (`parent_symbol`) and the two names differ, or
-- both have a handler scope and the mitigation's handler does not enclose the exposure's.
+- both have a coverage site and the mitigation's site does not enclose the exposure's.
+
+A claim's **coverage site** is its handler scope, with one narrowing for sidecars. An inline comment inside a handler is anchored to the statement beneath it, so its handler scope already is that statement. A sidecar `@source … line:N symbol:S` is anchored to the whole of `S`, which would put every claim in `S` at one site; when `N` lies inside `S`'s body rather than on its first line, the claim's coverage site is the **statement** on line `N` (`location.statement`, §5.2) — the outermost syntax node that starts on that line within a statement list of `S`. A `line:` on `S`'s first line, on a blank or comment-only line, or outside `S` leaves the site on `S`. The anchor itself, its hash and route attribution (§3.6.2) stay on `S`.
+
+So the two branches of one handler are two sites in both modes:
+
+```gal
+@source file:api_views/books.py line:17 symbol:get_by_title
+@exposes #books to #bola [high] -- "vulnerable branch: book looked up by title alone"
+@source file:api_views/books.py line:23 symbol:get_by_title
+@mitigates #books against #bola using #owner-check -- "safe branch: looked up by owner and title"
+```
+
+The exposure stays open: line 23's statement does not enclose line 17's. Written on line 11 (the `def`) or on line 16 (the `if` holding both branches), the same mitigation covers it.
 
 An `@accepts` covers by the same rule, and additionally only in its own file and only until it expires (§3.2, `@accepts`).
 
@@ -988,6 +1001,9 @@ Both exposures stay open: the mitigation is attached to `update_order`, which en
 | the same handler | — | yes |
 | a class | a method of that class | yes |
 | one handler | a sibling handler in the same file | **no** |
+| one statement of a handler (inline, or a sidecar `line:` inside its `symbol:`) | another statement of that handler it does not enclose | **no** |
+| a statement of a handler | a statement inside it (an `if` and its branches) | yes |
+| the handler (inline above the declaration, or a sidecar `line:` on it) | a statement inside it | yes |
 | a method | its class | **no** |
 | the file (a module header) | anything in that file | yes |
 | one handler | the file (a module header) | yes |
@@ -1206,6 +1222,7 @@ Every annotation carries a source location:
 - `line`: 1-indexed line number of the annotation comment
 - `end_line`: For block annotations (`@shield:begin/end`), the closing line
 - `parent_symbol`: The `symbol:` named by a sidecar's `@source` block; `null` for inline annotations and for a `@source` without one. Handler scope (§3.6) reads it.
+- `statement`: Sidecar claims only: `{ "start_line", "end_line" }` of the statement the `@source` block's `line` names inside its `symbol:` (§3.6.1). Absent when the line is the symbol's first line, blank, a comment, or outside the symbol, and for inline claims, whose anchor is already the statement. Coverage reads it; nothing hashes it.
 - `anchor`: The code beneath the annotation, as the reference parser's structure layer resolved it — `{ "scope": "symbol" | "block" | "file", "symbol", "start_line", "end_line", "hash", "reason"? }`. A comment binds to the next declaration or statement below it; the first comment in a file, a comment directly above imports, and any annotation in a language with no grammar bind to the whole file (scope `file`). A sidecar annotation binds to the `@source` block's `symbol:` when it names one, and otherwise to its `line` read the same way. `null` when the file could not be read; absent when anchors were not resolved. Excluded from the annotation hash. Handler scope (§3.6) is defined over it.
 - `origin_file`: For externalized `.gal` annotations, the physical annotation file where the GAL line lives
 - `origin_line`: For externalized `.gal` annotations, the 1-indexed line in the `.gal` file where the annotation was declared

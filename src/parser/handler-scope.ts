@@ -20,6 +20,7 @@
  * existed — rather than the direction that invents a site the author never drew.
  *
  * @comment -- "Pure functions over parsed locations; reads no files and no user input"
+ * @comment -- "coverageSite narrows a sidecar claim to location.statement for coverage only; route attribution keeps handlerScope, because a statement inside a handler does not change which handler a route is on"
  */
 
 import type { SourceLocation } from '../types/index.js';
@@ -43,6 +44,29 @@ export function handlerScope(location: SourceLocation): HandlerScope | null {
     end_line: anchor.end_line,
     symbol: anchor.symbol,
   };
+}
+
+/**
+ * Where a claim sits for COVERAGE (SPEC §3.6.1): its handler scope, narrowed to
+ * the statement a sidecar's `line:` names inside its `symbol:` when there is one.
+ *
+ * An inline comment inside a handler is already anchored to the statement
+ * beneath it, so for inline claims this is `handlerScope` unchanged. A sidecar
+ * `@source … symbol:S` anchors to the whole of S, which made two claims the
+ * author placed at different statements of one handler — the vulnerable branch
+ * and the safe branch — read as one site, and the safe branch's `@mitigates`
+ * covered the vulnerable branch's `@exposes`. The statement puts the sidecar
+ * claim where the equivalent inline comment would put it.
+ *
+ * Coverage only. Route attribution (§3.6.2) keeps asking which HANDLER a claim
+ * is on, which a statement inside it does not change, so it reads
+ * `handlerScope` directly.
+ */
+export function coverageSite(location: SourceLocation): HandlerScope | null {
+  const scope = handlerScope(location);
+  const st = location.statement;
+  if (!scope || !st) return scope;
+  return { ...scope, start_line: st.start_line, end_line: st.end_line };
 }
 
 /**

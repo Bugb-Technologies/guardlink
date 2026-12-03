@@ -17,7 +17,7 @@ import type { Anchor, AnchorReason } from '../types/index.js';
 import { languageForExtension } from './grammars.js';
 import { loadLanguage, parseWith } from './runtime.js';
 import { hashNode, hashPlainText } from './hash.js';
-import { resolveAnchor, findNamed } from './anchor.js';
+import { resolveAnchor, findNamed, statementAt } from './anchor.js';
 
 export { ANCHOR_HASH_VERSION } from './hash.js';
 export { languageForExtension, GRAMMARS, GRAMMARS_UNAVAILABLE, EXTENSION_LANGUAGE } from './grammars.js';
@@ -29,6 +29,8 @@ export interface FileStructure {
   anchorForLine(line: number): Anchor;
   /** External mode: resolve a `@source … symbol:<name>` by declaration name. */
   symbolNamed(name: string): Anchor | null;
+  /** External mode: the statement a `@source line:` names inside `within` (SPEC §3.6.1), or null. */
+  statementAt(line: number, within: Anchor): { start_line: number; end_line: number } | null;
   /** Release the syntax tree. Safe to call twice; anchorForLine and symbolNamed throw after this. */
   dispose(): void;
 }
@@ -37,7 +39,7 @@ function fileOnly(language: string | null, content: string, reason: AnchorReason
   const lineCount = content.split('\n').length;
   const hash = hashPlainText(content);
   const anchor: Anchor = { scope: 'file', symbol: null, start_line: 1, end_line: lineCount, hash, reason };
-  return { language, anchorForLine: () => ({ ...anchor }), symbolNamed: () => null, dispose: () => {} };
+  return { language, anchorForLine: () => ({ ...anchor }), symbolNamed: () => null, statementAt: () => null, dispose: () => {} };
 }
 
 export async function parseStructure(filePath: string, content: string): Promise<FileStructure> {
@@ -68,6 +70,10 @@ export async function parseStructure(filePath: string, content: string): Promise
     symbolNamed: (name) => {
       if (!root) throw new Error('FileStructure used after dispose()');
       return findNamed(root, name);
+    },
+    statementAt: (line, within) => {
+      if (!root) throw new Error('FileStructure used after dispose()');
+      return statementAt(root, lines, line, within);
     },
     dispose: () => { if (tree) { tree.delete(); tree = null; } root = null; },
   };
