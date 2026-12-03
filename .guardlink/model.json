@@ -1,12 +1,12 @@
 {
   "provenance": {
-    "annotation_hash": "sha256-v3:5ca505ceb4c32bcc9e37063c59f25e5b2a20824d465cf024e10e2175fac8aa8b",
+    "annotation_hash": "sha256-v3:197c96cc3c9e301371135f594302b5a07565cad7a49111ac9e9875c01721b9d0",
     "generator": "guardlink@2.7.1"
   },
   "version": "1.2.0",
   "project": "guardlink",
   "source_files": 199,
-  "annotations_parsed": 1181,
+  "annotations_parsed": 1184,
   "annotated_files": [
     ".guardlink/definitions.ts",
     "src/agentconfig/bundle.ts",
@@ -2310,7 +2310,7 @@
       "description": "Node labels, mechanisms, descriptions and boundary text reach the SVG only through xml() and attrs()",
       "location": {
         "file": "src/dashboard/layout/system.ts",
-        "line": 35
+        "line": 38
       }
     },
     {
@@ -10447,6 +10447,20 @@
       }
     },
     {
+      "description": "Past 25 assets the groups pack whole into columns sized to a 1300 px target; at or under 25 the geometry is the single-column layout byte for byte (pinned in tests/fixtures/system-layout)",
+      "location": {
+        "file": "src/dashboard/layout/system.ts",
+        "line": 39
+      }
+    },
+    {
+      "description": "Each node carries an SVG <title> with its full name, escaped through xml(), beside the data-tip, data-name and aria-label it already had",
+      "location": {
+        "file": "src/dashboard/layout/system.ts",
+        "line": 40
+      }
+    },
+    {
       "description": "Pure string helpers; nothing here reads a document",
       "location": {
         "file": "src/dashboard/layout/text.ts",
@@ -10493,6 +10507,13 @@
       "location": {
         "file": "src/dashboard/pages/agents.ts",
         "line": 17
+      }
+    },
+    {
+      "description": "The full command reaches the page only through esc(), in the code text and the title attribute alike",
+      "location": {
+        "file": "src/dashboard/pages/agents.ts",
+        "line": 194
       }
     },
     {
@@ -11792,7 +11813,7 @@
     }
   ],
   "coverage": {
-    "annotation_count": 1181,
+    "annotation_count": 1184,
     "coverage_percent": 92
   },
   "annotation_scope": {
@@ -12135,7 +12156,7 @@
         "bytes": 4295,
         "guardlink_block": {
           "line": 1,
-          "stamp": "sha256-v3:5ca505ceb4c32bcc9e37063c59f25e5b2a20824d465cf024e10e2175fac8aa8b",
+          "stamp": "sha256-v3:197c96cc3c9e301371135f594302b5a07565cad7a49111ac9e9875c01721b9d0",
           "agent_config_stamp": "sha256-v1:8f2ce3fa1530ad95a97dc18a67880c540362808b95d3b0cb79f5c973e6427d25",
           "current": true
         },
@@ -12151,7 +12172,7 @@
         "bytes": 4378,
         "guardlink_block": {
           "line": 7,
-          "stamp": "sha256-v3:5ca505ceb4c32bcc9e37063c59f25e5b2a20824d465cf024e10e2175fac8aa8b",
+          "stamp": "sha256-v3:197c96cc3c9e301371135f594302b5a07565cad7a49111ac9e9875c01721b9d0",
           "agent_config_stamp": "sha256-v1:8f2ce3fa1530ad95a97dc18a67880c540362808b95d3b0cb79f5c973e6427d25",
           "current": true
         },
@@ -12168,7 +12189,7 @@
         "bytes": 4332,
         "guardlink_block": {
           "line": 3,
-          "stamp": "sha256-v3:5ca505ceb4c32bcc9e37063c59f25e5b2a20824d465cf024e10e2175fac8aa8b",
+          "stamp": "sha256-v3:197c96cc3c9e301371135f594302b5a07565cad7a49111ac9e9875c01721b9d0",
           "agent_config_stamp": "sha256-v1:8f2ce3fa1530ad95a97dc18a67880c540362808b95d3b0cb79f5c973e6427d25",
           "current": true
         },
@@ -12185,7 +12206,7 @@
         "bytes": 4332,
         "guardlink_block": {
           "line": 3,
-          "stamp": "sha256-v3:5ca505ceb4c32bcc9e37063c59f25e5b2a20824d465cf024e10e2175fac8aa8b",
+          "stamp": "sha256-v3:197c96cc3c9e301371135f594302b5a07565cad7a49111ac9e9875c01721b9d0",
           "agent_config_stamp": "sha256-v1:8f2ce3fa1530ad95a97dc18a67880c540362808b95d3b0cb79f5c973e6427d25",
           "current": true
         },
@@ -12201,7 +12222,7 @@
         "bytes": 4295,
         "guardlink_block": {
           "line": 1,
-          "stamp": "sha256-v3:5ca505ceb4c32bcc9e37063c59f25e5b2a20824d465cf024e10e2175fac8aa8b",
+          "stamp": "sha256-v3:197c96cc3c9e301371135f594302b5a07565cad7a49111ac9e9875c01721b9d0",
           "agent_config_stamp": "sha256-v1:8f2ce3fa1530ad95a97dc18a67880c540362808b95d3b0cb79f5c973e6427d25",
           "current": true
         },
@@ -12220,7 +12241,7 @@
         "bytes": 4972,
         "guardlink_block": {
           "line": 3,
-          "stamp": "sha256-v3:5ca505ceb4c32bcc9e37063c59f25e5b2a20824d465cf024e10e2175fac8aa8b",
+          "stamp": "sha256-v3:197c96cc3c9e301371135f594302b5a07565cad7a49111ac9e9875c01721b9d0",
           "agent_config_stamp": "sha256-v1:8f2ce3fa1530ad95a97dc18a67880c540362808b95d3b0cb79f5c973e6427d25",
           "current": true
         },
@@ -12237,7 +12258,7 @@
         "bytes": 4332,
         "guardlink_block": {
           "line": 3,
-          "stamp": "sha256-v3:5ca505ceb4c32bcc9e37063c59f25e5b2a20824d465cf024e10e2175fac8aa8b",
+          "stamp": "sha256-v3:197c96cc3c9e301371135f594302b5a07565cad7a49111ac9e9875c01721b9d0",
           "agent_config_stamp": "sha256-v1:8f2ce3fa1530ad95a97dc18a67880c540362808b95d3b0cb79f5c973e6427d25",
           "current": true
         },
