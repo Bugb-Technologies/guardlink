@@ -43,7 +43,7 @@ async function graphOf(root: string, project: string): Promise<{ model: ThreatMo
 /** The top of each element's first shape, by name. */
 function rowY(svg: string): Map<string, number> {
   const out = new Map<string, number>();
-  for (const m of svg.matchAll(/<g class="el nd[^"]*"[^>]*data-name="([^"]+)"[^>]*>(?:<rect class="hit"[^>]*>)?<(?:rect|path) class="shape" (?:x="[^"]*" y="([\d.]+)"|d="M[\d.]+ ([\d.]+))/g)) {
+  for (const m of svg.matchAll(/<g class="el nd[^"]*"[^>]*data-name="([^"]+)"[^>]*>(?:<title>[^<]*<\/title>)?(?:<rect class="hit"[^>]*>)?<(?:rect|path) class="shape" (?:x="[^"]*" y="([\d.]+)"|d="M[\d.]+ ([\d.]+))/g)) {
     out.set(m[1].replace(/&#39;/g, "'"), Number(m[2] ?? m[3]));
   }
   return out;

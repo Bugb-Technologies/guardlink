@@ -175,7 +175,7 @@ function codingSection(s: ReachSummary, loc: (l: ReachLoc) => string): string {
     <tr ${rowAttrs({ file: m.file, search: ['mcp', m.name, m.harness, m.transport, m.host ?? '', m.launch?.command ?? ''] })}>
       <td><code>${esc(m.name)}</code>${m.disabled ? ' <span class="muted">disabled</span>' : ''}</td>
       <td><code>${esc(m.harness)}</code></td>
-      <td>${m.transport === 'http' ? `http <code>${esc(m.host ?? '')}</code>` : `<code>${esc([m.launch?.command ?? '', ...(m.launch?.args ?? [])].join(' ').slice(0, 80))}</code>`}</td>
+      <td>${m.transport === 'http' ? `http <code>${esc(m.host ?? '')}</code>` : launchCell([m.launch?.command ?? '', ...(m.launch?.args ?? [])].join(' '))}</td>
       <td>${m.resolves_to ? `<code>${esc(m.resolves_to.file)}</code>` : '—'}</td>
       <td>${m.package ? (m.package.pinned ? 'yes' : `<strong>no</strong> <code>${esc(m.package.spec)}</code>`) : '—'}</td>
       <td>${m.returns_third_party_content ? '<strong>yes</strong>' : 'no'}</td>
@@ -183,6 +183,21 @@ function codingSection(s: ReachSummary, loc: (l: ReachLoc) => string): string {
     </tr>`).join('')}
     </tbody>
   </table></div>` : ''}`;
+}
+
+
+/**
+ * An MCP server's launch command, shown to 80 characters. A longer one ends in
+ * "…" and carries the whole command in its title, so a cut command never reads
+ * as the full one.
+ *
+ * @comment -- "The full command reaches the page only through esc(), in the code text and the title attribute alike"
+ */
+const LAUNCH_SHOWN = 80;
+export function launchCell(command: string): string {
+  const chars = [...command];
+  if (chars.length <= LAUNCH_SHOWN) return `<code>${esc(command)}</code>`;
+  return `<code title="${esc(command)}">${esc(chars.slice(0, LAUNCH_SHOWN - 1).join(''))}…</code>`;
 }
 
 export function renderAgentsPage(ctx: PageContext, s: ReachSummary): string {

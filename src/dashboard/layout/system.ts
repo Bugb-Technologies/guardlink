@@ -30,9 +30,14 @@
  * Element kinds (process, data store, external entity) are not declared in the
  * model. They are inferred here, in one place, and every tooltip says so.
  *
- * Laid out from data and estimated glyph widths; nothing is measured.
+ * Laid out from data and estimated glyph widths; nothing is measured. The
+ * asset box widens to its longest name (to a cap), each arc band and gutter
+ * widens with the lines it carries, and past 25 assets the groups are packed
+ * whole into columns so a large model fills the panel instead of one strip.
  *
  * @mitigates #dashboard against #xss using #output-encoding -- "Node labels, mechanisms, descriptions and boundary text reach the SVG only through xml() and attrs()"
+ * @comment -- "Past 25 assets the groups pack whole into columns sized to a 1150 px target (the diagram panel at a 1440 px window); at or under 25 the geometry is the single-column layout byte for byte (pinned in tests/fixtures/system-layout)"
+ * @comment -- "Each node carries an SVG <title> with its full name, escaped through xml(), beside the data-tip, data-name and aria-label it already had"
  */
 import type { DiagramModel, GBoundary, GFlow, GNode } from './graph.js';
 import { attrs, cutLeft, dotPattern, plural, r1, textWidth, tip, xml } from './text.js';
@@ -205,16 +210,22 @@ export function renderSystemModel(m: DiagramModel, opts: SystemOptions = {}): Sy
   const hasOuter = outer.length > 0;
   const ZX = 16, ZW = hasOuter ? 212 : 0, GUT = hasOuter ? 88 : 0;
   const FX = ZX + ZW + GUT;
-  const CAPX = FX + (split ? 30 : 22), CAPW = 188, CAPH = 30;
-  const PER_LINE = 2, CHIPW = 132, CHIPH = 24, CHIPGAP = 8, ARCW = 92;
-  const SATX = CAPX + CAPW + ARCW;
-  const rowMax = Math.max(0, ...[...onRow.values()].map(l => l.length));
-  const PORTX = SATX + (rowMax ? Math.min(PER_LINE, rowMax) * (CHIPW + CHIPGAP) : 0) + 6;
-  const hasShared = shared.length + loose.length > 0;
-  const SHX = PORTX + (hasShared ? 104 : 0), SHW = hasShared ? 150 : 0;
-  const FR = (hasShared ? SHX + SHW : PORTX) + 18;
-  const W = FR + 4;
+  const CAPX = FX + (split ? 30 : 22), CAPH = 30;
+  const PER_LINE = 2, CHIPW = 132, CHIPH = 24, CHIPGAP = 8;
   const TOP = 54;
+
+  // The asset box grows to its longest label, up to CAPW_MAX, so a name is cut
+  // only past that. The arithmetic is element()'s own: label offset, glyph
+  // estimate, and the room the right-hand counts take. In columns it may give
+  // back width, down to CAPW_COLUMNS, so one more column fits the panel.
+  const NAME_PX = 10.5 * 0.62, CAPW_MIN = 188, CAPW_MAX = 260, CAPW_COLUMNS = 220;
+  const rightOf = (n: GNode): string => [n.external || !n.open ? '' : `${n.open} open`, n.external || !n.boundaries.length ? '' : `⊢${n.boundaries.length}`].filter(Boolean).join(' ');
+  const fitW = (n: GNode): number => {
+    const r = rightOf(n);
+    return (kind.get(n.key) === 'store' ? 28 : 22) + Math.ceil([...n.label].length * NAME_PX) + (r ? textWidth(r, 10, false) + 14 : 8);
+  };
+  const CAPW_FIT = Math.max(CAPW_MIN, Math.min(CAPW_MAX, Math.max(0, ...m.assets.map(fitW))));
+  let CAPW = CAPW_FIT;
 
   // Rows: by inner zone, then by group; within a group by barycentre, six sweeps.
   const groups = inner.map(z => {
@@ -258,28 +269,122 @@ export function renderSystemModel(m: DiagramModel, opts: SystemOptions = {}): Sy
     rowPos = next;
   }
 
-  const rows = new Map<string, { y: number; h: number; on: string[] }>();
+  // Columns. Past COLUMN_FROM assets, one column of rows leaves the panel
+  // empty to its right and runs thousands of pixels down, so each zone's
+  // groups are packed whole into K columns: the most that fit TARGET_W, never
+  // fewer than 2, and none shorter than ROWS_MIN rows. A model at or under
+  // COLUMN_FROM is one column, laid out exactly as it was before columns existed.
+  // TARGET_W is the whole drawing — trust column, every column's arc band, the
+  // gutters and the frame's padding — sized to the diagram panel beside the
+  // sidebar in a 1440 px window (about 1190 px of content), so it opens with no
+  // horizontal scroll and the frame closed on all four sides.
+  const COLUMN_FROM = 25, TARGET_W = 1150, ROWS_MIN = 12, COLS_MAX = 6;
+  const assetPairs = new Set<string>();
+  for (const f of m.flows) if (isAsset(f.source) && isAsset(f.target) && f.source !== f.target) assetPairs.add(`${f.source}\u0000${f.target}`);
+  const arcWidth = (n: number, cols: number): number => (cols === 1 ? Math.max(92, Math.min(200, 14 + 6 * n)) : Math.max(48, Math.min(80, 14 + 3 * n)));
+  const gutterWidth = (n: number): number => Math.max(28, Math.min(140, 16 + 6 * n));
+  const satWidth = (keys: string[]): number => {
+    const most = Math.max(0, ...keys.map(k => onRow.get(k)?.length ?? 0));
+    return most ? Math.min(PER_LINE, most) * (CHIPW + CHIPGAP) : 0;
+  };
+  let K = 1;
+  if (m.assets.length > COLUMN_FROM) {
+    // An estimate before packing. Groups stay whole, so only a flow between two
+    // groups can cross a gutter: of those, (k-1)/k do, spread over k-1 gutters.
+    const right = (shared.length + loose.length ? 104 + 150 : 0) + 22;
+    const sat = satWidth(m.assets.map(a => a.key));
+    const groupOf = (key: string): string => m.nodes.get(key)!.group || 'Model';
+    const between = [...assetPairs].filter(pr => { const [a, b] = pr.split('\u0000'); return groupOf(a) !== groupOf(b); }).length;
+    // The box width k columns leave room for, inside TARGET_W.
+    const room = (k: number): number => {
+      const crossing = between * (k - 1) / k;
+      // Satellites widen only the columns whose rows carry them: counted once, not per column.
+      const fixed = CAPX + right + sat + k * (arcWidth((assetPairs.size - crossing) / k, k) + 6) + (k - 1) * gutterWidth(crossing / (k - 1));
+      return Math.floor((TARGET_W - fixed) / k);
+    };
+    K = 2;
+    for (let k = Math.min(COLS_MAX, Math.floor(m.assets.length / ROWS_MIN)); k > 2; k--) if (room(k) >= Math.min(CAPW_FIT, CAPW_COLUMNS)) { K = k; break; }
+    CAPW = Math.max(CAPW_MIN, Math.min(CAPW_FIT, room(K)));
+  }
+  type Entry = { label: string | null; keys: string[] };
+  /** One zone's groups, packed whole into at most K columns of balanced height. */
+  const pack = (g: Map<string, string[]>): Entry[][] => {
+    let entries: Entry[] = [...g].map(([gn, keys]) => ({ label: showGroups ? gn : null, keys }));
+    // With no headings there is no group to keep whole: the one list is cut into K runs.
+    if (!showGroups && K > 1 && entries.length === 1) {
+      const all = entries[0].keys, per = Math.ceil(all.length / K);
+      entries = Array.from({ length: Math.ceil(all.length / per) }, (_, i) => ({ label: null, keys: all.slice(i * per, (i + 1) * per) }));
+    }
+    const cols: Entry[][] = [[]];
+    if (K === 1) { cols[0] = entries; return cols; }
+    const h = (e: Entry): number => e.keys.length + (e.label ? 0.6 : 0);
+    const target = entries.reduce((s, e) => s + h(e), 0) / K;
+    let filled = 0;
+    entries.forEach((e, i) => {
+      const left = entries.length - i;
+      const col = cols[cols.length - 1];
+      if (col.length && cols.length < K && (filled + h(e) / 2 > target || left < K - cols.length + 1)) { cols.push([]); filled = 0; }
+      cols[cols.length - 1].push(e);
+      filled += h(e);
+    });
+    return cols;
+  };
+  const packed = groups.map(pack);
+  const NCOL = Math.max(...packed.map(c => c.length));
+  const colOf = new Map<string, number>();
+  packed.forEach(cols => cols.forEach((col, c) => col.forEach(e => e.keys.forEach(k => colOf.set(k, c)))));
+
+  // Arc bands and gutters widen with the lines they carry, a few px a line.
+  const sameArcs = Array.from({ length: NCOL }, () => 0), gutterArcs = Array.from({ length: NCOL }, () => 0);
+  for (const pair of assetPairs) {
+    const [a, b] = pair.split('\u0000');
+    const ca = colOf.get(a)!, cb = colOf.get(b)!;
+    if (ca === cb) sameArcs[ca]++; else gutterArcs[Math.min(ca, cb)]++;
+  }
+  const colX: number[] = [], ARCW: number[] = [], SATX: number[] = [], PORT: number[] = [], GW: number[] = [];
+  for (let c = 0, x = CAPX; c < NCOL; c++) {
+    colX.push(x);
+    ARCW.push(arcWidth(sameArcs[c], NCOL));
+    SATX.push(x + CAPW + ARCW[c]);
+    PORT.push(SATX[c] + satWidth(m.assets.map(a => a.key).filter(k => colOf.get(k) === c)) + 6);
+    GW.push(c < NCOL - 1 ? gutterWidth(gutterArcs[c]) : 0);
+    x = PORT[c] + GW[c];
+  }
+  const PORTX = PORT[NCOL - 1];
+  const hasShared = shared.length + loose.length > 0;
+  const SHX = PORTX + (hasShared ? 104 : 0), SHW = hasShared ? 150 : 0;
+  const FR = (hasShared ? SHX + SHW : PORTX) + 18;
+  const W = FR + 4;
+
+  const rows = new Map<string, { y: number; h: number; on: string[]; col: number }>();
   const bands: { top: number; bottom: number }[] = [];
-  const heads: { y: number; label: string }[] = [];
+  const heads: { y: number; label: string; col: number }[] = [];
   let y = TOP + 28;
-  for (const g of groups) {
+  for (const cols of packed) {
     const top = y - (split ? 6 : 0);
     if (split) y += 22;
-    for (const [gn, list] of g) {
-      if (showGroups) { heads.push({ y: y + 4, label: gn }); y += 22; }
-      for (const k of list) {
-        const on = onRow.get(k) ?? [];
-        const h = Math.max(CAPH + 10, Math.ceil(Math.max(1, on.length) / PER_LINE) * (CHIPH + 6) + 4);
-        rows.set(k, { y, h, on });
-        y += h;
+    let bottom = y;
+    cols.forEach((col, c) => {
+      let yc = y;
+      for (const e of col) {
+        if (e.label !== null) { heads.push({ y: yc + 4, label: e.label, col: c }); yc += 22; }
+        for (const k of e.keys) {
+          const on = onRow.get(k) ?? [];
+          const h = Math.max(CAPH + 10, Math.ceil(Math.max(1, on.length) / PER_LINE) * (CHIPH + 6) + 4);
+          rows.set(k, { y: yc, h, on, col: c });
+          yc += h;
+        }
+        yc += 6;
       }
-      y += 6;
-    }
+      bottom = Math.max(bottom, yc);
+    });
+    y = bottom;
     bands.push({ top, bottom: y + (split ? 2 : 0) });
     if (split) y += 18;
   }
   const frameBottom = y + 10;
   const rowMid = (k: string): number => rows.get(k)!.y + CAPH / 2;
+  const capX = (k: string): number => colX[rows.get(k)!.col];
 
   const zoneH = (o: typeof outer[number]): number => 30 + o.lines.length * 15 + o.members.length * 34 + 8;
   const ozs: Placed<number>[] = outer.map((o, i) => {
@@ -334,11 +439,11 @@ export function renderSystemModel(m: DiagramModel, opts: SystemOptions = {}): Sy
       out.push(`<text class="zl" x="${FX + 20}" y="${r1(b.top + 15)}">ZONE ${i + 1}</text><text class="sub" x="${FX + 66}" y="${r1(b.top + 15)}">${xml(cutLeft([...edges].join(' · '), Math.floor((PORTX - FX - 80) / (10 * 0.56))))}</text>`);
     });
   }
-  for (const h of heads) out.push(`<text class="gh" x="${CAPX}" y="${r1(h.y + 6)}">${xml(h.label)}</text><line class="gh-rule" x1="${r1(CAPX + textWidth(h.label, 11.5, false) + 12)}" x2="${PORTX - 6}" y1="${r1(h.y + 2)}" y2="${r1(h.y + 2)}"/>`);
+  for (const h of heads) out.push(`<text class="gh" x="${colX[h.col]}" y="${r1(h.y + 6)}">${xml(h.label)}</text><line class="gh-rule" x1="${r1(colX[h.col] + textWidth(h.label, 11.5, false) + 12)}" x2="${PORT[h.col] - 6}" y1="${r1(h.y + 2)}" y2="${r1(h.y + 2)}"/>`);
   const sharedOf = (k: string): boolean => sideNodes.some(s => partners.get(s)?.has(k));
   for (const [k, r] of rows) {
-    const end = sharedOf(k) ? PORTX : r.on.length ? SATX + Math.min(PER_LINE, r.on.length) * (CHIPW + CHIPGAP) - CHIPGAP - CHIPW / 2 : 0;
-    if (end) out.push(`<line class="bus" x1="${CAPX + CAPW}" x2="${r1(end)}" y1="${r1(rowMid(k))}" y2="${r1(rowMid(k))}"/>`);
+    const end = sharedOf(k) ? PORT[r.col] : r.on.length ? SATX[r.col] + Math.min(PER_LINE, r.on.length) * (CHIPW + CHIPGAP) - CHIPGAP - CHIPW / 2 : 0;
+    if (end) out.push(`<line class="bus" x1="${colX[r.col] + CAPW}" x2="${r1(end)}" y1="${r1(rowMid(k))}" y2="${r1(rowMid(k))}"/>`);
   }
 
   // Outer zones and the endpoints in them.
@@ -359,10 +464,10 @@ export function renderSystemModel(m: DiagramModel, opts: SystemOptions = {}): Sy
   }
   for (const s of shs) boxes.set(s.item, { x: SHX, y: s.top, w: SHW, h: CHIPH });
   for (const [k, r] of rows) {
-    boxes.set(k, { x: CAPX, y: r.y, w: CAPW, h: CAPH });
+    boxes.set(k, { x: colX[r.col], y: r.y, w: CAPW, h: CAPH });
     r.on.forEach((e, i) => {
       const li = Math.floor(i / PER_LINE), ci = i % PER_LINE;
-      boxes.set(e, { x: SATX + ci * (CHIPW + CHIPGAP), y: r.y + CAPH / 2 - CHIPH / 2 + li * (CHIPH + 6), w: CHIPW, h: CHIPH });
+      boxes.set(e, { x: SATX[r.col] + ci * (CHIPW + CHIPGAP), y: r.y + CAPH / 2 - CHIPH / 2 + li * (CHIPH + 6), w: CHIPW, h: CHIPH });
     });
   }
 
@@ -378,7 +483,20 @@ export function renderSystemModel(m: DiagramModel, opts: SystemOptions = {}): Sy
   for (const list of entries.values()) list.sort((a, b) => boxes.get(extOf(a))!.y - boxes.get(extOf(b))!.y || a.id.localeCompare(b.id));
   const arcs = [...lines.values()].filter(l => l.cls === 'arc' && l.s !== l.t);
   const span = (l: Line): number => Math.abs(rowMid(l.s) - rowMid(l.t));
-  const depth = new Map(arcs.slice().sort((a, b) => span(a) - span(b) || a.id.localeCompare(b.id)).map((l, i, all) => [l, 14 + (ARCW - 22) * ((i + 1) / (all.length + 1))] as const));
+  // Within one column an arc bulges right into that column's band, nested by
+  // span; between columns it runs in a lane of the gutter right of the left
+  // column, the lanes spread across a gutter that widened for them.
+  const sameCol = (l: Line): boolean => rows.get(l.s)!.col === rows.get(l.t)!.col;
+  const depth = new Map<Line, number>();
+  for (let c = 0; c < NCOL; c++) {
+    arcs.filter(l => sameCol(l) && rows.get(l.s)!.col === c).sort((a, b) => span(a) - span(b) || a.id.localeCompare(b.id))
+      .forEach((l, i, all) => depth.set(l, 14 + (ARCW[c] - 22) * ((i + 1) / (all.length + 1))));
+  }
+  const lane = new Map<Line, number>();
+  for (let g = 0; g < NCOL - 1; g++) {
+    arcs.filter(l => !sameCol(l) && Math.min(rows.get(l.s)!.col, rows.get(l.t)!.col) === g).sort((a, b) => span(a) - span(b) || a.id.localeCompare(b.id))
+      .forEach((l, i, all) => lane.set(l, PORT[g] + 8 + (GW[g] - 16) * ((i + 1) / (all.length + 1))));
+  }
 
   const under: string[] = [], over: string[] = [], gates: string[] = [];
   for (const l of lines.values()) {
@@ -402,7 +520,20 @@ export function renderSystemModel(m: DiagramModel, opts: SystemOptions = {}): Sy
     } else if (l.cls === 'arc') {
       if (l.s === l.t) { under.push(`<g${attrs({ class: 'thr', ...base })}></g>`); continue; }
       const a = rowMid(l.s), b = rowMid(l.t), down = a < b;
-      const x0 = CAPX + CAPW, d = depth.get(l)!;
+      if (!sameCol(l)) {
+        // Out of the source's near side, along its row to the lane, down or up
+        // the lane, and in to the target's near side: right edge to left edge
+        // when the target is to the right, left edge to right edge when not.
+        const cs = rows.get(l.s)!.col, ct = rows.get(l.t)!.col, x = lane.get(l)!, rightward = cs < ct;
+        const xs = rightward ? capX(l.s) + CAPW : capX(l.s), xt = rightward ? capX(l.t) : capX(l.t) + CAPW;
+        const ya = a - 4, yb = b + 4, r = Math.min(6, Math.abs(yb - ya) / 2), sg = yb > ya ? 1 : -1, dx = rightward ? r : -r;
+        const d = r ? `M${r1(xs)} ${r1(ya)}H${r1(x - dx)}Q${r1(x)} ${r1(ya)} ${r1(x)} ${r1(ya + sg * r)}V${r1(yb - sg * r)}Q${r1(x)} ${r1(yb)} ${r1(x + dx)} ${r1(yb)}H${r1(xt + (rightward ? -2 : 2))}`
+          : `M${r1(xs)} ${r1(ya)}H${r1(xt + (rightward ? -2 : 2))}`;
+        (crosses.length ? over : under).push(`<path${attrs({ class: `thr ${crosses.length ? 'x-cross' : 'x-flow'}`, d, 'marker-end': `url(#${pid}-${crosses.length ? 'ahx' : 'ah'})`, ...base })}/>`);
+        if (crosses.length) gates.push(`<line${attrs({ class: 'gate', 'data-k': l.id, x1: x - 6, x2: x + 6, y1: (ya + yb) / 2, y2: (ya + yb) / 2 })}/>`);
+        continue;
+      }
+      const x0 = capX(l.s) + CAPW, d = depth.get(l)!;
       const ya = a + (down ? 5 : -5), yb = b + (down ? -5 : 5);
       (crosses.length ? over : under).push(`<path${attrs({ class: `thr ${crosses.length ? 'x-cross' : 'x-flow'}`, d: `M${r1(x0)} ${r1(ya)}C${r1(x0 + d * 1.3)} ${r1(ya)} ${r1(x0 + d * 1.3)} ${r1(yb)} ${r1(x0 + 2)} ${r1(yb)}`, 'marker-end': `url(#${pid}-${crosses.length ? 'ahx' : 'ah'})`, ...base })}/>`);
       if (crosses.length) gates.push(`<line${attrs({ class: 'gate', 'data-k': l.id, x1: x0 + d - 6, x2: x0 + d + 6, y1: (ya + yb) / 2, y2: (ya + yb) / 2 })}/>`);
@@ -410,9 +541,10 @@ export function renderSystemModel(m: DiagramModel, opts: SystemOptions = {}): Sy
       const e = extOf(l), side = shs.find(s => s.item === e);
       // An endpoint ↔ endpoint flow has no asset row to anchor to: nothing to draw.
       if (!side || !isAsset(assetOf(l))) { under.push(`<g${attrs({ class: 'thr', ...base })}></g>`); continue; }
-      const y1 = rowMid(assetOf(l)), y2 = side.top + CHIPH / 2, mx = (PORTX + SHX) / 2;
-      const fwd = `M${PORTX} ${r1(y1)}C${r1(mx)} ${r1(y1)} ${r1(mx)} ${r1(y2)} ${SHX} ${r1(y2)}`;
-      const back = `M${SHX} ${r1(y2)}C${r1(mx)} ${r1(y2)} ${r1(mx)} ${r1(y1)} ${PORTX} ${r1(y1)}`;
+      const px = PORT[rows.get(assetOf(l))!.col];
+      const y1 = rowMid(assetOf(l)), y2 = side.top + CHIPH / 2, mx = (px + SHX) / 2;
+      const fwd = `M${px} ${r1(y1)}C${r1(mx)} ${r1(y1)} ${r1(mx)} ${r1(y2)} ${SHX} ${r1(y2)}`;
+      const back = `M${SHX} ${r1(y2)}C${r1(mx)} ${r1(y2)} ${r1(mx)} ${r1(y1)} ${px} ${r1(y1)}`;
       under.push(`<path${attrs({ class: 'thr x-flow', d: isAsset(l.s) ? fwd : back, 'marker-end': `url(#${pid}-ah)`, ...base })}/>`);
     }
   }
@@ -432,7 +564,7 @@ export function renderSystemModel(m: DiagramModel, opts: SystemOptions = {}): Sy
       class: `el nd k-${k}${n.external ? ' ext' : ''}`, 'data-node': id, 'data-k': id, 'data-lights': [...lights.get(n.key)!].join(' '),
       'data-key': n.key, 'data-name': n.label, 'data-asset': n.external ? undefined : n.label, 'data-claims': n.exposures.map(e => e.claim).join(' '),
       role: 'button', 'aria-label': `${n.label}: ${KIND_WORD[k]}`, ...tip(n.label, rowsT),
-    })}>`];
+    })}><title>${xml(n.label)}</title>`];
     if (k === 'process') s.push(`<rect class="shape" x="${r1(b.x)}" y="${r1(b.y)}" width="${b.w}" height="${b.h}" rx="${b.h / 2}"/>`);
     else if (k === 'store') s.push(`<rect class="hit" x="${r1(b.x)}" y="${r1(b.y)}" width="${b.w}" height="${b.h}"/><path class="shape" d="M${r1(b.x + b.w)} ${r1(b.y + 0.5)}H${r1(b.x)}V${r1(b.y + b.h - 0.5)}H${r1(b.x + b.w)}"/><line class="shape" x1="${r1(b.x + 7)}" x2="${r1(b.x + 7)}" y1="${r1(b.y)}" y2="${r1(b.y + b.h)}"/>`);
     else s.push(`<rect class="shape" x="${r1(b.x)}" y="${r1(b.y)}" width="${b.w}" height="${b.h}" rx="1.5"/>`);
@@ -443,7 +575,7 @@ export function renderSystemModel(m: DiagramModel, opts: SystemOptions = {}): Sy
       else if (n.exposures.length) s.push(`<text class="ok" x="${r1(mx - 1)}" y="${r1(my + 8)}">✓</text>`);
       else s.push(`<rect class="sw-empty" x="${r1(mx + 0.5)}" y="${r1(my + 0.5)}" width="7" height="7" rx="1.5"/>`);
     }
-    const right = [n.external || !n.open ? '' : `${n.open} open`, n.external || !n.boundaries.length ? '' : `⊢${n.boundaries.length}`].filter(Boolean).join(' ');
+    const right = rightOf(n);
     const room = b.x + b.w - tx - (right ? textWidth(right, 10, false) + 14 : 8);
     if (dir) s.push(`<text class="dir" x="${r1(tx - 12)}" y="${r1(b.y + b.h / 2 + 3.5)}">${dir}</text>`);
     s.push(`<text class="nm${n.external ? '' : ' hot strong'}" x="${r1(tx)}" y="${r1(b.y + b.h / 2 + 3.5)}">${xml(cutLeft(n.label, Math.max(4, Math.floor(room / (10.5 * 0.62)))))}</text>`);
@@ -455,7 +587,7 @@ export function renderSystemModel(m: DiagramModel, opts: SystemOptions = {}): Sy
     out.push(element(m.nodes.get(k)!, boxes.get(k)!));
     r.on.forEach((e, i) => {
       const b = boxes.get(e)!;
-      if (i >= PER_LINE && i % PER_LINE === 0) out.push(`<path class="bus" d="M${r1(SATX - 10)} ${r1(rowMid(k))}V${r1(b.y + CHIPH / 2)}H${r1(b.x)}"/>`);
+      if (i >= PER_LINE && i % PER_LINE === 0) out.push(`<path class="bus" d="M${r1(SATX[r.col] - 10)} ${r1(rowMid(k))}V${r1(b.y + CHIPH / 2)}H${r1(b.x)}"/>`);
       const n = m.nodes.get(e)!;
       const out_ = n.flowsIn.some(f => f.source === k), in_ = n.flowsOut.some(f => f.target === k);
       out.push(element(n, b, out_ && in_ ? '⇄' : out_ ? '→' : '←'));
