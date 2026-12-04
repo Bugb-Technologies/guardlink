@@ -32,7 +32,7 @@ export type { CoverageIndex, CoverageOptions, SitedRelation, TicketState, Ticket
 // conformance corpus (conformance/flows.json) pins.
 export { parseRouteChannel, buildRouteIndex } from './route.js';
 export type { HttpRoute, RouteDeclaration, RouteAttribution, RouteIndex } from './route.js';
-export { handlerScope, scopeEncloses } from './handler-scope.js';
+export { handlerScope, coverageSite, scopeEncloses } from './handler-scope.js';
 export type { HandlerScope } from './handler-scope.js';
 export { extractCitation, citationMatchesFile } from './citation.js';
 export { resolveGalPath, galPathFor, sourceFileForGal, isConventionalGalPath, ANNOTATIONS_DIR, GAL_CONVENTION } from './gal-path.js';

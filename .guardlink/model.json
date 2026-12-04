@@ -1,12 +1,12 @@
 {
   "provenance": {
-    "annotation_hash": "sha256-v3:6b7f0348741ff559fb294bb5af2c5d46b8c683180f70c8907e3943c6811e9d89",
+    "annotation_hash": "sha256-v3:8022e8c3caea41ffd9715a301a374509cd298b6103c347dd2583e844be7ba5ed",
     "generator": "guardlink@2.7.1"
   },
   "version": "1.2.0",
   "project": "guardlink",
   "source_files": 199,
-  "annotations_parsed": 1179,
+  "annotations_parsed": 1182,
   "annotated_files": [
     ".guardlink/definitions.ts",
     "src/agentconfig/bundle.ts",
@@ -7626,7 +7626,7 @@
       "description": "Every unmitigated-exposure answer in the product routes through this predicate",
       "location": {
         "file": "src/parser/coverage.ts",
-        "line": 97
+        "line": 145
       }
     },
     {
@@ -11176,28 +11176,35 @@
       "description": "Inline annotations never carry parent_symbol (parse-file.ts populates it only from @source); they are sited by handler scope instead, read from the structure-layer anchor, so the rule now applies in inline repos too",
       "location": {
         "file": "src/parser/coverage.ts",
-        "line": 98
+        "line": 146
       }
     },
     {
       "description": "A location with no anchor (anchors: false, an unreadable file, a model from before anchors) is file-level and never narrowed — unknown can only fail to narrow, never invent a site",
       "location": {
         "file": "src/parser/coverage.ts",
-        "line": 99
+        "line": 147
       }
     },
     {
       "description": "ticketStatusResolver joins a @ticket to its pair's sites here, beside the coverage predicate, so the ticket state every surface shows comes from the one coverage answer",
       "location": {
         "file": "src/parser/coverage.ts",
-        "line": 100
+        "line": 148
+      }
+    },
+    {
+      "description": "Sidecar claims are sited at location.statement when their line: points inside their symbol:, so two branches of one handler are two sites in external mode as they already were inline; measured 0 state changes on 16 real corpora before landing",
+      "location": {
+        "file": "src/parser/coverage.ts",
+        "line": 149
       }
     },
     {
       "description": "Narrowing is one-directional by construction: coversExposure starts from the (asset, threat) match the old key computed and only ever subtracts. A refactor that made it additive would be a silent-wrong-answer path in the opposite direction",
       "location": {
         "file": "src/parser/coverage.ts",
-        "line": 101
+        "line": 150
       }
     },
     {
@@ -11268,6 +11275,13 @@
       "location": {
         "file": "src/parser/handler-scope.ts",
         "line": 22
+      }
+    },
+    {
+      "description": "coverageSite narrows a sidecar claim to location.statement for coverage only; route attribution keeps handlerScope, because a statement inside a handler does not change which handler a route is on",
+      "location": {
+        "file": "src/parser/handler-scope.ts",
+        "line": 23
       }
     },
     {
@@ -11677,10 +11691,17 @@
       }
     },
     {
-      "description": "A file that cannot be read or cannot be parsed nulls that file's anchors and warns once; it never fails the parse, because one pathological file must not take down every command in the repository",
+      "description": "A sidecar whose line: points inside its symbol: also gets location.statement (SPEC §3.6.1), read only by coverage; the anchor stays on the symbol so no existing verification or anchor hash moves",
       "location": {
         "file": "src/structure/attach.ts",
         "line": 15
+      }
+    },
+    {
+      "description": "A file that cannot be read or cannot be parsed nulls that file's anchors and warns once; it never fails the parse, because one pathological file must not take down every command in the repository",
+      "location": {
+        "file": "src/structure/attach.ts",
+        "line": 16
       }
     },
     {
@@ -11783,7 +11804,7 @@
     }
   ],
   "coverage": {
-    "annotation_count": 1179,
+    "annotation_count": 1182,
     "coverage_percent": 92
   },
   "annotation_scope": {
@@ -12106,7 +12127,7 @@
         "bytes": 4295,
         "guardlink_block": {
           "line": 1,
-          "stamp": "sha256-v3:19ca148da817348054094c1d9620cc259e31f38783c65f5f3b811d28877b4490",
+          "stamp": "sha256-v3:5ca505ceb4c32bcc9e37063c59f25e5b2a20824d465cf024e10e2175fac8aa8b",
           "agent_config_stamp": "sha256-v1:8f2ce3fa1530ad95a97dc18a67880c540362808b95d3b0cb79f5c973e6427d25",
           "current": false
         },
@@ -12122,7 +12143,7 @@
         "bytes": 4378,
         "guardlink_block": {
           "line": 7,
-          "stamp": "sha256-v3:19ca148da817348054094c1d9620cc259e31f38783c65f5f3b811d28877b4490",
+          "stamp": "sha256-v3:5ca505ceb4c32bcc9e37063c59f25e5b2a20824d465cf024e10e2175fac8aa8b",
           "agent_config_stamp": "sha256-v1:8f2ce3fa1530ad95a97dc18a67880c540362808b95d3b0cb79f5c973e6427d25",
           "current": false
         },
@@ -12139,7 +12160,7 @@
         "bytes": 4332,
         "guardlink_block": {
           "line": 3,
-          "stamp": "sha256-v3:19ca148da817348054094c1d9620cc259e31f38783c65f5f3b811d28877b4490",
+          "stamp": "sha256-v3:5ca505ceb4c32bcc9e37063c59f25e5b2a20824d465cf024e10e2175fac8aa8b",
           "agent_config_stamp": "sha256-v1:8f2ce3fa1530ad95a97dc18a67880c540362808b95d3b0cb79f5c973e6427d25",
           "current": false
         },
@@ -12156,7 +12177,7 @@
         "bytes": 4332,
         "guardlink_block": {
           "line": 3,
-          "stamp": "sha256-v3:19ca148da817348054094c1d9620cc259e31f38783c65f5f3b811d28877b4490",
+          "stamp": "sha256-v3:5ca505ceb4c32bcc9e37063c59f25e5b2a20824d465cf024e10e2175fac8aa8b",
           "agent_config_stamp": "sha256-v1:8f2ce3fa1530ad95a97dc18a67880c540362808b95d3b0cb79f5c973e6427d25",
           "current": false
         },
@@ -12172,7 +12193,7 @@
         "bytes": 4295,
         "guardlink_block": {
           "line": 1,
-          "stamp": "sha256-v3:19ca148da817348054094c1d9620cc259e31f38783c65f5f3b811d28877b4490",
+          "stamp": "sha256-v3:5ca505ceb4c32bcc9e37063c59f25e5b2a20824d465cf024e10e2175fac8aa8b",
           "agent_config_stamp": "sha256-v1:8f2ce3fa1530ad95a97dc18a67880c540362808b95d3b0cb79f5c973e6427d25",
           "current": false
         },
@@ -12191,7 +12212,7 @@
         "bytes": 4972,
         "guardlink_block": {
           "line": 3,
-          "stamp": "sha256-v3:19ca148da817348054094c1d9620cc259e31f38783c65f5f3b811d28877b4490",
+          "stamp": "sha256-v3:5ca505ceb4c32bcc9e37063c59f25e5b2a20824d465cf024e10e2175fac8aa8b",
           "agent_config_stamp": "sha256-v1:8f2ce3fa1530ad95a97dc18a67880c540362808b95d3b0cb79f5c973e6427d25",
           "current": false
         },
@@ -12208,7 +12229,7 @@
         "bytes": 4332,
         "guardlink_block": {
           "line": 3,
-          "stamp": "sha256-v3:19ca148da817348054094c1d9620cc259e31f38783c65f5f3b811d28877b4490",
+          "stamp": "sha256-v3:5ca505ceb4c32bcc9e37063c59f25e5b2a20824d465cf024e10e2175fac8aa8b",
           "agent_config_stamp": "sha256-v1:8f2ce3fa1530ad95a97dc18a67880c540362808b95d3b0cb79f5c973e6427d25",
           "current": false
         },
