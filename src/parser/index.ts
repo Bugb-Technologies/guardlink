@@ -32,7 +32,7 @@ export type { CoverageIndex, CoverageOptions, SitedRelation, TicketState, Ticket
 // conformance corpus (conformance/flows.json) pins.
 export { parseRouteChannel, buildRouteIndex } from './route.js';
 export type { HttpRoute, RouteDeclaration, RouteAttribution, RouteIndex } from './route.js';
-export { handlerScope, scopeEncloses } from './handler-scope.js';
+export { handlerScope, coverageSite, scopeEncloses } from './handler-scope.js';
 export type { HandlerScope } from './handler-scope.js';
 export { extractCitation, citationMatchesFile } from './citation.js';
 export { resolveGalPath, galPathFor, sourceFileForGal, isConventionalGalPath, ANNOTATIONS_DIR, GAL_CONVENTION } from './gal-path.js';
@@ -59,7 +59,7 @@ export type { AnchorDrift } from './reanchor.js';
 export { migrateAnnotationMode, readGalBlocks, annotationsLeftBehind } from './migrate-mode.js';
 export type { MigrateOptions, MigrateResult, TargetMode, Unmigrated } from './migrate-mode.js';
 // Stale claim detection (docs/superpowers/specs/2026-09-03-stale-claim-detection-design.md).
-export { relationRecords, claimText, DEMOTABLE_VERBS } from './claim-key.js';
+export { relationRecords, claimText, DEMOTABLE_VERBS, migrateClaimKeys, withCurrentClaimKeys, isTaxonomyRef, TAXONOMY_REF_PREFIXES, CLAIM_KEY_VERSION } from './claim-key.js';
 export {
   findUnentitledReaches, actorResolver, reachKey, type UnentitledReach, type ReachCoverBlocker,
   boundCode, MUTATING_EFFECTS, isMutatingEffect, classifyEffects, findUngatedEffects,

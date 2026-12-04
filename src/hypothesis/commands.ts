@@ -31,7 +31,7 @@ import { resolve, sep } from 'node:path';
 import type { ThreatModel, SourceLocation } from '../types/index.js';
 import { hasEvidenceWords } from '../gate/lint.js';
 import { redactEvidence } from '../analyze/format.js';
-import { CLAIM_KEY_NAMES, CLAIM_KEY_SURFACES, isClaimKey } from '../parser/claim-key.js';
+import { CLAIM_KEY_NAMES, CLAIM_KEY_SURFACES, isClaimKey, migrateClaimKeys, relationRecords } from '../parser/claim-key.js';
 import { parseLine } from '../parser/parse-line.js';
 import { blockCommentDelimiters, breakCommentDelimiters, commentFormAt, isStandaloneAnnotationFile, stripCommentPrefix } from '../parser/comment-strip.js';
 // `oneLine` and `escapeDesc` are the treatment this repo already applies at every
@@ -109,10 +109,12 @@ function upsert<O extends LedgerOutcome>(ledger: HypothesesLedger, record: Outco
   return entry;
 }
 
-function loadForWrite(root: string): HypothesesLedger {
+function loadForWrite(root: string, model: ThreatModel): HypothesesLedger {
   const read = readHypotheses(root);
   if (read.status === 'corrupt') throw new Error(`.guardlink/hypotheses.json is unreadable (${read.error}); fix or remove it before recording an outcome`);
-  return read.ledger ?? emptyHypotheses();
+  // Writing re-keys a ledger from an earlier claim-key scheme, so the new outcome
+  // lands on the entry that holds its history rather than beside it.
+  return read.ledger ? migrateClaimKeys(read.ledger, model) : emptyHypotheses();
 }
 
 /**
@@ -131,7 +133,7 @@ function checkBoundaryEvidence(outcome: BoundaryOutcome, evidence: string): void
 export function recordBoundaryOutcome(root: string, model: ThreatModel, target: string, outcome: BoundaryOutcome, input: OutcomeInput): { record: BoundaryClaimRecord; entry: BoundaryEntry } {
   checkBoundaryEvidence(outcome, input.evidence);
   const record = resolveBoundaryTarget(model, target);
-  const ledger = loadForWrite(root);
+  const ledger = loadForWrite(root, model);
   const entry = upsert(ledger, record, outcome, input);
   writeHypotheses(root, ledger);
   return { record, entry };
@@ -141,7 +143,7 @@ export function recordBoundaryOutcome(root: string, model: ThreatModel, target: 
 export function recordOutcome(root: string, model: ThreatModel, target: string, outcome: HypothesisOutcome, input: OutcomeInput): { record: HypothesisRecord; entry: HypothesisEntry } {
   checkEvidence(outcome, input.evidence);
   const record = resolveTarget(model, target);
-  const ledger = loadForWrite(root);
+  const ledger = loadForWrite(root, model);
   const entry = upsert(ledger, record, outcome, input);
   writeHypotheses(root, ledger);
   return { record, entry };
@@ -450,8 +452,15 @@ export function importScan(root: string, model: ThreatModel, scanPath: string, i
   };
 
   const result: ImportResult = { scanId, confirmed: [], boundaries: [], ambiguous: [], stale: [], malformed: [], unmatched: [] };
-  const ledger = loadForWrite(root);
+  const ledger = loadForWrite(root, model);
   const byKey = new Map(records.map(r => [r.key, r]));
+  // A report exported before claim-key version 2 carries the claim's old key.
+  // It resolves only where no current key already answers, so a current stamp
+  // always wins; the old key names the same claim, so the join is as strong.
+  for (const src of relationRecords(model)) {
+    const current = src.legacy_key ? byKey.get(src.key) : undefined;
+    if (current && !byKey.has(src.legacy_key!)) byKey.set(src.legacy_key!, current);
+  }
   const boundaryByKey = new Map(classifyBoundaryClaims(model, { status: 'absent', ledger: null }).records.map(r => [r.key, r]));
   const recordBoundary = (f: ScanFinding, record: BoundaryClaimRecord) => {
     const entry = upsert(ledger, record, f.boundary_outcome, {

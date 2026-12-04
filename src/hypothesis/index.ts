@@ -11,4 +11,6 @@ export { classifyHypotheses, attachHypotheses, rankUntested } from './classify.j
 export type { HypothesisState, HypothesisRecord, HypothesisSummary, HypothesisClassification, RankedHypothesis } from './classify.js';
 export { recordOutcome, recordBoundaryOutcome, resolveTarget, importScan, scanEvidence, confirmedLine, writeConfirmedLine, BOUNDARY_CLAIM_KEY_NAMES } from './commands.js';
 export type { OutcomeInput, ScanFinding, JoinedBy, ImportResult } from './commands.js';
+export { rekeyLedgers } from './rekey.js';
+export type { RekeyResult } from './rekey.js';
 export { formatHypothesisList, formatQueue, formatIntake, formatOutcome, formatImport, formatBoundaryOutcome, formatBoundaryList } from './format.js';

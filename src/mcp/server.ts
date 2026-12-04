@@ -59,14 +59,17 @@
  * @comment -- "Entitlement accepted by zippon on 2026-08-10 via guardlink entitle (proposal ent-mcp_agent.mcp.data_exposure)."
  */
 import { readSecurityTestsDir } from '../parser/security-tests.js';
+import { AsyncLocalStorage } from 'node:async_hooks';
+import { collectApplicationView, discoverApplicationManifest, applicationViewCapabilities } from '../workspace/application.js';
 
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { ToolAnnotations } from '@modelcontextprotocol/sdk/types.js';
 import { resolve } from 'node:path';
 import { z } from 'zod';
 // MERGE: union of the two parser surfaces. Ours added `findTicketDiagnostics`
 // (the @ticket verb); main added `buildAnnotationWorklist` (the annotation
 // worklist, PR #83). Keep both — the rest of the list is shared.
-import { parseProject, findDanglingRefs, findUnmitigatedExposures, findUndeclaredActors, findAgentReachConflicts, findTicketDiagnostics, findAgentConfigDiagnostics, findInertEntitlements, findImpreciseEntitlements, findUnresolvedBoundarySides, clearAnnotations, applyAnnotations, findAnchorDrift, applyReanchor, crossRepoTag, withReachAnalysis, buildAnnotationWorklist } from '../parser/index.js';
+import { parseProject, findDanglingRefs, findUnmitigatedExposures, findUndeclaredActors, findAgentReachConflicts, findTicketDiagnostics, findAgentConfigDiagnostics, findInertEntitlements, findImpreciseEntitlements, findUnresolvedBoundarySides, clearAnnotations, applyAnnotations, findAnchorDrift, applyReanchor, withReachAnalysis, buildAnnotationWorklist } from '../parser/index.js';
 import { fingerprintProject } from '../parser/fingerprint.js';
 import { readAcceptancePolicy, acceptanceBlastRadius, formatBlastRadius, ACCEPTANCE_REGISTER_ID, ACCEPTANCE_REGISTER_NOTE } from '../parser/acceptance.js';
 import { buildEnvelope, degradedEnvelope, envelopeBlock } from './freshness.js';
@@ -99,7 +102,7 @@ import { detectAnnotationMode } from '../parser/annotation-mode.js';
 import { syncAgentFiles } from '../init/index.js';
 import { findPrePrDrift } from '../init/pre-pr.js';
 import { loadWorkspaceConfig, readVersionControl } from '../workspace/index.js';
-import { computeBlame, buildBlamePayload } from '../blame/index.js';
+import { computeBlame, attachBlame, buildBlamePayload } from '../blame/index.js';
 import { getPackageVersion } from '../version.js';
 import type { ThreatModel } from '../types/index.js';
 
@@ -122,6 +125,11 @@ function createModelCache() {
   let cachedDiagnostics: any[] = [];
   let cachedRoot = '';
   let cachedFingerprint: string | null = null;
+  // One read frame per request: concurrent clients must not exchange snapshots,
+  // and an envelope must describe the model that produced its own payload.
+  const frames = new AsyncLocalStorage<Map<string, { model: ThreatModel; diagnostics: any[] }>>();
+  const withSnapshot = <T>(run: () => Promise<T>) => frames.run(new Map(), run);
+  const remember = (root: string, value: { model: ThreatModel; diagnostics: any[] }) => { frames.getStore()?.set(root, value); return value; };
 
   /**
    * Return the parsed model, re-parsing when anything on disk has moved.
@@ -139,19 +147,26 @@ function createModelCache() {
    * agent and the writes land afterwards, outside any tool call.
    */
   async function getModel(root: string): Promise<{ model: ThreatModel; diagnostics: any[] }> {
+    const captured = frames.getStore()?.get(root);
+    if (captured) return captured;
+    // Application currency includes git refs and ledger bytes, not only file stat metadata. An
+    // undecodable selection is parseProject's diagnostic to report; it is simply never cached.
+    let application: unknown;
+    try { application = discoverApplicationManifest(root); } catch { application = true; }
     const fingerprint = await fingerprintProject(root);
-    if (cachedModel && cachedRoot === root && cachedFingerprint === fingerprint) {
-      return { model: cachedModel, diagnostics: cachedDiagnostics };
+    if (!application && cachedModel && cachedRoot === root && cachedFingerprint === fingerprint) {
+      return remember(root, { model: cachedModel, diagnostics: cachedDiagnostics });
     }
-    const result = await parseProject({ root, project: 'unknown' });
+    const result = await parseProject({ root, project: 'unknown', application: true });
     cachedModel = result.model;
     cachedDiagnostics = result.diagnostics;
     cachedRoot = root;
     cachedFingerprint = fingerprint;
-    return result;
+    return remember(root, result);
   }
 
   function invalidateCache(): void {
+    frames.getStore()?.clear();
     cachedModel = null;
     cachedDiagnostics = [];
     cachedFingerprint = null;
@@ -183,13 +198,13 @@ function createModelCache() {
   async function envelopeFor(root: string) {
     try {
       const { model } = await getModel(root);
-      return buildEnvelope(root, model);
+      return { ...buildEnvelope(root, model), ...(model.application ? { application_receipt: model.application.receipt } : {}) };
     } catch (err: any) {
       return degradedEnvelope(root, err?.message ?? 'model unavailable');
     }
   }
 
-  return { getModel, invalidateCache, resourceRoot, envelopeFor };
+  return { getModel, invalidateCache, resourceRoot, envelopeFor, withSnapshot, remember };
 }
 
 type ModelCache = ReturnType<typeof createModelCache>;
@@ -209,15 +224,21 @@ function registerTool(
   server: McpServer,
   cache: ModelCache,
   name: string,
+  annotations: ToolAnnotations & { title: string; readOnlyHint: boolean; destructiveHint: boolean },
   description: string,
   schema: z.ZodRawShape,
   handler: (args: any) => Promise<{ content: TextBlock[]; isError?: boolean }>,
 ): void {
-  server.tool(name, description, schema, (async (args: any) => {
+  server.tool(name, description, schema, annotations, ((args: any) => cache.withSnapshot(async () => {
     const result = await handler(args);
     const root = typeof args?.root === 'string' && args.root ? args.root : cache.resourceRoot().root;
+    if (name === 'guardlink_application_view') {
+      const payload = JSON.parse(result.content[0].text);
+      const envelope = payload.receipt ? { ...buildEnvelope(root, payload.model), application_receipt: payload.receipt } : degradedEnvelope(root, 'Capability probe: no application snapshot was read.');
+      return { ...result, content: [...result.content, envelopeBlock(envelope)] };
+    }
     return { ...result, content: [...result.content, envelopeBlock(await cache.envelopeFor(root))] };
-  }) as any);
+  })) as any);
 }
 
 /** Register a resource whose read always carries the envelope and names its root. */
@@ -229,7 +250,7 @@ function registerResource(
   metadata: { description: string },
   handler: (root: string) => Promise<{ contents: any[] }>,
 ): void {
-  server.resource(name, uri, metadata, (async () => {
+  server.resource(name, uri, metadata, (() => cache.withSnapshot(async () => {
     const { root, source } = cache.resourceRoot();
     const result = await handler(root);
     const envelope = { ...(await cache.envelopeFor(root)), root_source: source };
@@ -243,7 +264,7 @@ function registerResource(
         },
       ],
     };
-  }) as any);
+  })) as any);
 }
 
 // ─── Server setup ────────────────────────────────────────────────────
@@ -274,6 +295,7 @@ export function createServer(): McpServer {
   registerTool(
     server, cache,
     'guardlink_parse',
+    { title: 'Parse threat model', readOnlyHint: true, destructiveHint: false },
     'Parse GuardLink annotations and return the threat model as JSON, with the agent_config block and the reach rows generated from the repository\'s coding-agent configuration (origin "agent-config"). Omits unannotated_files by default — on a large repo that list is ~90% of the payload and carries no threat-model information; use guardlink_unannotated, which exists for exactly that data, or set include_unannotated. Prefer guardlink_context for a single file and guardlink_lookup for a specific question; this is the expensive call for when you genuinely need the whole model.',
     {
       root: z.string().describe('Project root directory').default('.'),
@@ -282,12 +304,20 @@ export function createServer(): McpServer {
     },
     async ({ root, compact, include_unannotated }) => {
       invalidateCache();
-      const { model: parsed } = await getModel(root);
+      const { model: parsed, diagnostics } = await getModel(root);
       // The derived reach_analysis block (SPEC §5.5), as `guardlink parse` writes it.
       const model = { ...withReachAnalysis(parsed), config: { security_tests_dir: readSecurityTestsDir(root) } };
 
+      // A workspace manifest that could not be read fails the call, as it fails `guardlink parse`; the model read without it follows.
+      const manifestErrors = diagnostics.filter(d => d.level === 'error' && d.code === 'workspace-config-invalid')
+        .map(d => ({ file: d.file, line: d.line, message: d.message }));
+      const incomplete = (!!model.application && model.application.receipt.completeness !== 'complete') || manifestErrors.length > 0;
+      const applicationStatus = {
+        ...(model.application && model.application.receipt.completeness !== 'complete' ? { application_status: 'Application incomplete; available member content follows with its partial receipt.' } : {}),
+        ...(manifestErrors.length ? { workspace_errors: manifestErrors } : {}),
+      };
       if (compact) {
-        return { content: [{ type: 'text', text: JSON.stringify({ ...JSON.parse(serializeModelCompact(model)), config: model.config }) }] };
+        return { ...(incomplete ? { isError: true } : {}), content: [{ type: 'text', text: JSON.stringify({ ...JSON.parse(serializeModelCompact(model)), ...applicationStatus, config: model.config }) }] };
       }
 
       // The one non-additive change in this epic: the default payload drops a
@@ -296,7 +326,7 @@ export function createServer(): McpServer {
       // model in it. Model content does not scale with repo size; the file
       // inventory does.
       if (include_unannotated) {
-        return { content: [{ type: 'text', text: JSON.stringify(model, null, 2) }] };
+        return { ...(incomplete ? { isError: true } : {}), content: [{ type: 'text', text: JSON.stringify({ ...model, ...applicationStatus }, null, 2) }] };
       }
       const { unannotated_files, annotation_scope, ...rest } = model;
       // Say the key was dropped. Absent-because-omitted and absent-because-empty
@@ -306,6 +336,7 @@ export function createServer(): McpServer {
       // goes with it.
       const payload = {
         ...rest,
+        ...applicationStatus,
         unannotated_files_omitted: {
           count: unannotated_files.length,
           reason: 'Omitted by default — call guardlink_unannotated, or pass include_unannotated: true.',
@@ -317,7 +348,7 @@ export function createServer(): McpServer {
           },
         } : {}),
       };
-      return { content: [{ type: 'text', text: JSON.stringify(payload, null, 2) }] };
+      return { ...(incomplete ? { isError: true } : {}), content: [{ type: 'text', text: JSON.stringify(payload, null, 2) }] };
     },
   );
 
@@ -328,6 +359,7 @@ export function createServer(): McpServer {
   registerTool(
     server, cache,
     'guardlink_status',
+    { title: 'Show model status', readOnlyHint: true, destructiveHint: false },
     'Return coverage statistics: asset/threat/control counts, unmitigated exposures, @confirmed count, coverage percentage',
     { root: z.string().describe('Project root directory').default('.') },
     async ({ root }) => {
@@ -360,7 +392,8 @@ export function createServer(): McpServer {
           file: e.location.file,
           line: e.location.line,
         })),
-        coverage: model.coverage,
+        coverage: model.application ? { ...model.coverage, coverage_percent: model.application.coverage.overallPercent, known: model.application.coverage.known } : model.coverage,
+        ...(model.application ? { application_receipt: model.application.receipt } : {}),
       };
 
       return {
@@ -378,14 +411,18 @@ export function createServer(): McpServer {
   registerTool(
     server, cache,
     'guardlink_validate',
+    { title: 'Validate annotations', readOnlyHint: true, destructiveHint: false },
     'Check annotations for syntax errors, duplicate IDs, and dangling references. Returns structured error list. With code_graph: true, also checks each declared @boundary against an optional code graph — a boundary whose description says its inner side needs a login (or an admin check) while a route there is classified public (boundary-access-contradicted) or could not be classified (boundary-access-unknown), a route handler reaching a sink with no boundary to the outside (boundary-missing), a boundary no flow crosses and no entry point reaches (boundary-unused). It also measures the declared @agents/@reaches/@effects/@gates against the call graph: an effect the annotations call gated while the graph finds a route to it through no gate (gate-not-on-route), a declared mutating effect no agent reach leads to (effect-unreached-by-agent), a tool registration no @agents covers (agent-tool-undeclared). Those are warnings about claims to verify, never findings; boundary_checks says whether the graph was usable, and reach_checks (present only when the graph answered the reach query) says what it measured.',
     {
       root: z.string().describe('Project root directory').default('.'),
+      workspace: z.boolean().default(false).describe('Require all linked sibling checkouts and check their references'),
       code_graph: z.boolean().default(false).describe('Also check declared boundaries against a code graph, when one is installed and built for this repository'),
     },
-    async ({ root, code_graph }) => {
+    async ({ root, code_graph, workspace }) => {
       invalidateCache();
-      const { model, diagnostics } = await getModel(root);
+      const { model, diagnostics } = workspace
+        ? cache.remember(root, await parseProject({ root, requireSiblings: true }))
+        : await getModel(root);
 
       // Compute dangling refs using shared validation
       const danglingDiags = findDanglingRefs(model);
@@ -456,6 +493,7 @@ export function createServer(): McpServer {
   registerTool(
     server, cache,
     'guardlink_suggest',
+    { title: 'Suggest annotations', readOnlyHint: true, destructiveHint: false },
     'Given a file path or code diff, suggest appropriate GuardLink annotations based on code patterns, imports, and function signatures',
     {
       root: z.string().describe('Project root directory').default('.'),
@@ -480,6 +518,7 @@ export function createServer(): McpServer {
   registerTool(
     server, cache,
     'guardlink_worklist',
+    { title: 'List annotation work', readOnlyHint: true, destructiveHint: false },
     'Which code to annotate first, ranked from the code itself. Needs an optional code graph (codegraph-mcp or bravos installed, and this repository indexed); nothing is installed or built for you. Returns every entry point the graph ranked — each route handler with its METHOD path, file:line and graph address, the sink classes it reaches through the call graph (data_layer, exec, template, network, filesystem, crypto_secrets) with an example sink, whether the threat model already covers it (none / file / handler), and — when the graph classifies route access — each route access level (public / authenticated / elevated / unknown, with basis and the guard it rests on) — handlers not yet annotated first, heaviest reach first. Access is carried only when code_graph.auth_verdict is classified; otherwise access_withheld_reason says why, and an unknown level is unknown, never public. READ code_graph.status FIRST: anything but available means there is no worklist, and note says why. withheld_reason means the graph judged its own call resolution too thin to rank, so the list is empty ON PURPOSE — never read that as a small attack surface. Pass a handler address to guardlink_reach before writing its @exposes or @flows.',
     {
       root: z.string().describe('Project root directory').default('.'),
@@ -530,6 +569,7 @@ export function createServer(): McpServer {
   registerTool(
     server, cache,
     'guardlink_reach',
+    { title: 'Inspect symbol reach', readOnlyHint: true, destructiveHint: false },
     'Before writing an @exposes or @flows for a function: what it reaches and what reaches it, from an optional code graph (see guardlink_worklist). Returns the sink classes the function transitively reaches through the call graph, each with its shallowest depth, an example sink call and the path to it, plus liveness — live_via_route (a route handler reaches it; the entries carry the METHOD path), live_via_entry (only main does), not_reached, or unknown. READ unknown AS UNKNOWN, never as dead, and not_reached as "no RECOGNISED entry point", not as unreachable. sinks_withheld_reason means the graph judged its call resolution too thin: no sinks are listed on purpose. A name matching several functions is refused with candidates — re-ask with one.',
     {
       root: z.string().describe('Project root directory').default('.'),
@@ -548,6 +588,7 @@ export function createServer(): McpServer {
   registerTool(
     server, cache,
     'guardlink_lookup',
+    { title: 'Look up security facts', readOnlyHint: true, destructiveHint: false },
     'Query the threat model graph. Reaches every relation type the model carries: assets, threats, controls, mitigations, exposures, confirmed, acceptances, transfers, flows, boundaries, validations, audits, ownership, data classification, assumptions, actors, entitlements, reaches (@agents/@reaches), effects, gates, tickets, shields, features, comments and cross-repo refs. Examples: "threats for #auth", "owner of #api", "handles pii", "assumptions for #api", "flows into Scanner", "unmitigated", "actors", "entitlements for #ns-admin", "unentitled reaches", "effects for #db", "agent config". The model also carries reach generated from the repository\'s coding-agent configuration (origin "agent-config", with the file and line that grants it): "agent config" lists what each coding agent may do and who approved it, "unentitled coding-agent reach" what nobody has, "what can claude-code run without asking" one agent\'s unprompted capabilities and automatic commands. A query that is not one of the supported forms returns no_match listing them — it is never answered by guesswork.',
     {
       root: z.string().describe('Project root directory').default('.'),
@@ -569,6 +610,7 @@ export function createServer(): McpServer {
   registerTool(
     server, cache,
     'guardlink_context',
+    { title: 'Read file security context', readOnlyHint: true, destructiveHint: false },
     'Everything GuardLink knows about one file: the annotations declared there, the assets they name with each asset\'s depth-1 neighbourhood, open exposures and @confirmed findings, controls the file upholds, and its @assumes/@handles/@owns. Call this when you open or are about to edit a file. Accepts the source path or, in external mode, the .gal path that annotates it. An empty result is explicit about WHY: `scanned_without_annotations` means parsed with no annotations recorded, not a security conclusion, `not_scanned` means the parser never read it, `not_found` means nothing is there — do not read them as the same answer. Reports origin_file for annotations that already exist, not a destination for a new one. In external mode a new sidecar goes at `.guardlink/annotations/<source path>.gal` — the source path mirrored, with .gal appended.',
     {
       root: z.string().describe('Project root directory').default('.'),
@@ -603,6 +645,7 @@ export function createServer(): McpServer {
   registerTool(
     server, cache,
     'guardlink_graph',
+    { title: 'Explore threat graph', readOnlyHint: true, destructiveHint: false },
     'Blast radius: the neighbourhood around an asset, or the path between two. Traversal walks the ASSET plane only — @flows (directed), @boundary (undirected, crossable either way) and @transfers (directed). It does NOT hop through shared threats: #path-traversal alone is declared on 10 assets here, so crossing threats would make depth 2 reach most of the graph and depth would stop meaning anything. Threats and controls are still returned for every asset in the neighbourhood, they just are not transited through. Returns a filtered ThreatModel, so the result is a model like any other — minus unannotated_files, which is a whole-repo file inventory rather than subgraph data and is omitted here for the same reason guardlink_parse omits it; guardlink_unannotated owns that list. Use format: "mermaid" for a diagram, or path_to for a route between two assets.',
     {
       root: z.string().describe('Project root directory').default('.'),
@@ -661,6 +704,7 @@ export function createServer(): McpServer {
   registerTool(
     server, cache,
     'guardlink_annotate_apply',
+    { title: 'Apply annotations', readOnlyHint: false, destructiveHint: true },
     'Write a validated @source block into the annotation sidecar for a file. Unlike guardlink_annotate — which returns a prompt for you to act on — this writes the annotations itself, into .guardlink/annotations/, never into source. Use only for external projects; inline projects must edit source comments directly, and mixed placement needs resolution first. Rejected with the reason, before anything touches disk: a line the parser cannot read, a #reference that is not declared in .guardlink/definitions.*, a source file that does not exist, and @accepts or @entitles, which are human governance decisions — for an entitlement use guardlink_entitlement_propose, which files it for human acceptance instead of writing it. Idempotent: re-applying the same block is a no-op, not a duplicate. Definitions come first — if you need a new asset, threat or control, declare it before you reference it, or pass allow_undeclared_refs to write ahead of the definition and get a warning instead.',
     {
       root: z.string().describe('Project root directory').default('.'),
@@ -700,6 +744,7 @@ export function createServer(): McpServer {
   registerTool(
     server, cache,
     'guardlink_reanchor',
+    { title: 'Repair annotation anchors', readOnlyHint: false, destructiveHint: true },
     'Find @source blocks whose recorded file:line no longer holds the symbol they name — the drift external annotations accumulate after a refactor. Reports and proposes; it does not rewrite anything unless you pass apply: true, and it never invents an anchor for a symbol that has disappeared.',
     {
       root: z.string().describe('Project root directory').default('.'),
@@ -731,15 +776,17 @@ export function createServer(): McpServer {
 
   // ── Tool: guardlink_threat_report ──
   /**
-   * @agents #mcp-agent to guardlink_threat_report on #llm-client -- "Runs an AI threat report when a provider key is in the environment, otherwise returns the prompt"
-   * @effects spend on #llm-client -- "With a provider key set, generateThreatReport calls the provider API through chatCompletion, billed to that key; provider and model are client arguments"
+   * @agents #mcp-agent to guardlink_threat_report on #llm-client -- "Runs an AI threat report only with server opt-in and provider credentials, otherwise returns the prompt"
+   * @effects spend on #llm-client -- "With GUARDLINK_MCP_ALLOW_MODEL_API=1 and a provider key set, generateThreatReport calls the provider API through chatCompletion, billed to that key; provider and model are client arguments"
    * @effects write on #llm-client -- "generateThreatReport saves the report under .guardlink/threat-reports/"
-   * @audit #llm-client -- "No confirmation step and no budget: each call with a key set is a billed request the agent alone decides to make"
+   * @gates #llm-client by #local-dev for guardlink_threat_report -- "The server operator must set GUARDLINK_MCP_ALLOW_MODEL_API=1 before provider configuration reads credentials or generation sends the threat model"
+   * @audit #llm-client -- "Opt-in authorizes provider use across calls; no per-call confirmation or budget"
    */
   registerTool(
     server, cache,
     'guardlink_threat_report',
-    'Generate an AI threat report using a security framework (STRIDE, DREAD, PASTA, attacker, rapid, general). If an LLM API key is set in environment, runs analysis internally and saves result. If no API key is set, returns the framework prompt and serialized threat model for the calling agent to analyze directly — write the result as markdown to .guardlink/threat-reports/.',
+    { title: 'Generate AI threat report', readOnlyHint: false, destructiveHint: true },
+    'Generate an AI threat report using a security framework (STRIDE, DREAD, PASTA, attacker, rapid, general). Only with GUARDLINK_MCP_ALLOW_MODEL_API=1 in the MCP server environment and a provider key, sends the threat model to the model provider using inherited credentials (may incur charges) and saves the result. Otherwise, returns the framework prompt and serialized threat model for the calling agent to analyze directly — write the result as markdown to .guardlink/threat-reports/.',
     {
       root: z.string().describe('Project root directory').default('.'),
       framework: z.enum(['stride', 'dread', 'pasta', 'attacker', 'rapid', 'general']).describe('Analysis framework').default('general'),
@@ -760,9 +807,15 @@ export function createServer(): McpServer {
       }
 
       const fw = framework as AnalysisFramework;
-      const llmConfig = buildConfig({ provider, model: modelName });
+      // Gate before buildConfig: even credential discovery requires operator opt-in.
+      const modelApiAllowed = process.env.GUARDLINK_MCP_ALLOW_MODEL_API === '1';
+      const consentMessage = 'Model API access is disabled for this MCP server. Set GUARDLINK_MCP_ALLOW_MODEL_API=1 in the server environment to allow inherited provider credentials to send the threat model and prompts to a model provider, incur API charges, and save reports locally.';
+      if (!modelApiAllowed && provider) {
+        return { isError: true, content: [{ type: 'text', text: JSON.stringify({ error: consentMessage }) }] };
+      }
+      const llmConfig = modelApiAllowed ? buildConfig({ provider, model: modelName }) : null;
 
-      // Agent mode: no API key — return prompt + compact model for the calling agent
+      // Agent mode: API disabled or no API key — return prompt + compact model
       if (!llmConfig) {
         const serialized = serializeModelCompact(threatModel);
         const systemPrompt = FRAMEWORK_PROMPTS[fw] || FRAMEWORK_PROMPTS.general;
@@ -771,7 +824,7 @@ export function createServer(): McpServer {
         return {
           content: [{ type: 'text', text: JSON.stringify({
             mode: 'agent',
-            message: 'No LLM API key found. Returning the threat report prompt and threat model for you to generate directly. Write the report as markdown and save it to .guardlink/threat-reports/. Call guardlink_parse or read guardlink://model for full detail if needed.',
+            message: (modelApiAllowed ? 'No LLM API key found. ' : consentMessage + ' ') + 'Returning the threat report prompt and threat model for you to generate directly. Write the report as markdown and save it to .guardlink/threat-reports/. Call guardlink_parse or read guardlink://model for full detail if needed.',
             framework,
             label: FRAMEWORK_LABELS[fw],
             system_prompt: systemPrompt,
@@ -824,6 +877,7 @@ export function createServer(): McpServer {
   registerTool(
     server, cache,
     'guardlink_annotate',
+    { title: 'Build annotation prompt', readOnlyHint: true, destructiveHint: false },
     'Build an annotation prompt with project context, GuardLink reference docs, and GAL syntax guidelines. The calling agent should use this prompt to read source files and add security annotations directly. Returns the prompt text — preserve the project annotation mode: inline uses source comments, external uses sidecars. Writes no annotations itself.',
     {
       root: z.string().describe('Project root directory').default('.'),
@@ -890,6 +944,7 @@ export function createServer(): McpServer {
   registerTool(
     server, cache,
     'guardlink_translate',
+    { title: 'Build security test prompt', readOnlyHint: true, destructiveHint: false },
     'Build a generation-only template-authoring prompt from selected threats or convert scanner templates with from and contract probe. Returns prompt, output locations and a separate execution handoff; never launches an author, writes files or executes templates. Conversion writes are requested only under .guardlink/cxg-templates/ for review. Optional context is a path to a version 1 JSON context pack, relative to root. Without it, an available code graph supplies route/reach facts; code_graph false disables those optional graph-process reads.',
     {
       root: z.string().default('.'),
@@ -935,6 +990,7 @@ export function createServer(): McpServer {
   registerTool(
     server, cache,
     'guardlink_report',
+    { title: 'Write threat model report', readOnlyHint: false, destructiveHint: true },
     'Generate a markdown threat model report with Mermaid diagram. Also writes threat-model.json alongside. With agents: true, writes only the agent threat model (reach map, unentitled reaches, ungated mutations, OWASP LLM mapping) and no JSON.',
     {
       root: z.string().describe('Project root directory').default('.'),
@@ -984,6 +1040,7 @@ export function createServer(): McpServer {
   registerTool(
     server, cache,
     'guardlink_dashboard',
+    { title: 'Write threat dashboard', readOnlyHint: false, destructiveHint: true },
     'Generate an interactive, self-contained HTML threat model dashboard: overview, the asset × threat matrix, diagrams (threat graph, data-flow ribbons, attack surface, agent reach), assets, code annotations and reports.',
     {
       root: z.string().describe('Project root directory').default('.'),
@@ -996,7 +1053,7 @@ export function createServer(): McpServer {
       }
       const { writeFile } = await import('node:fs/promises');
       const { resolve } = await import('node:path');
-      const analyses = loadThreatReportsForDashboard(root);
+      const analyses = loadThreatReportsForDashboard(root, model);
       const html = generateDashboardHTML(model, root, analyses);
       await writeFile(resolve(root, output), html);
       // `.html` is in the parser's DEFAULT_INCLUDE, so the file just written
@@ -1023,6 +1080,7 @@ export function createServer(): McpServer {
   registerTool(
     server, cache,
     'guardlink_sarif',
+    { title: 'Export SARIF findings', readOnlyHint: false, destructiveHint: true },
     'Export findings as SARIF 2.1.0 for GitHub Advanced Security, VS Code, and other SARIF consumers. profile "github" (default) is the code-scanning export; "pentest" also appends covered exposures, boundary claims and the hypothesis ledger\'s state, after the github results. For everyday developer testing, use guardlink_translate or the CLI guardlink translate --stdout "<changed paths and threats>" to build a scoped cxg template-authoring prompt; review/validate templates, then run selected tests separately. The returned workflow explains repeatable standalone checks and deep verification with bravos auto.',
     {
       root: z.string().describe('Project root directory').default('.'),
@@ -1063,6 +1121,7 @@ export function createServer(): McpServer {
   registerTool(
     server, cache,
     'guardlink_diff',
+    { title: 'Compare threat models', readOnlyHint: true, destructiveHint: false },
     'Compare the current threat model against a git ref (commit, branch, tag). Shows added/removed/changed annotations, new unmitigated exposures.',
     {
       root: z.string().describe('Project root directory').default('.'),
@@ -1091,6 +1150,7 @@ export function createServer(): McpServer {
   registerTool(
     server, cache,
     'guardlink_paths',
+    { title: 'Find unmitigated paths', readOnlyHint: true, destructiveHint: false },
     'Undefended routes through the flow graph: every path from a point where data enters the system to a point where it leaves, running through a declared asset with no control on it. Derived from @flows and @mitigates with no model in the loop, so every hop cites a real annotation location. Entry and exit are structural — an endpoint present in the graph but not declared as an @asset, with no inbound flow (entry) or no outbound flow (exit). When the graph has no entry or no exit, the response carries a `note` saying no route was evaluated, and its empty findings are not a clean result. Ask this instead of tracing reachability by reading source.',
     {
       root: z.string().describe('Project root directory').default('.'),
@@ -1121,6 +1181,7 @@ export function createServer(): McpServer {
   registerTool(
     server, cache,
     'guardlink_threat_reports',
+    { title: 'List saved threat reports', readOnlyHint: true, destructiveHint: false },
     'List saved AI threat reports from .guardlink/threat-reports/ (and legacy .guardlink/analyses/). Returns filename, framework, timestamp, and model used.',
     {
       root: z.string().describe('Project root directory').default('.'),
@@ -1142,6 +1203,7 @@ export function createServer(): McpServer {
   registerTool(
     server, cache,
     'guardlink_sync',
+    { title: 'Sync agent instructions', readOnlyHint: false, destructiveHint: true },
     'Sync all agent instruction files (CLAUDE.md, .cursorrules, etc.) with the current threat model. Injects live asset/threat/control IDs, open exposures, and data flows so every coding agent knows the current security posture. Run after adding or changing annotations.',
     {
       root: z.string().describe('Project root directory').default('.'),
@@ -1170,6 +1232,7 @@ export function createServer(): McpServer {
   registerTool(
     server, cache,
     'guardlink_clear',
+    { title: 'Clear annotations', readOnlyHint: false, destructiveHint: true },
     'Remove all GuardLink annotations from source files. Use --dry-run to preview without modifying files. WARNING: destructive operation — requires explicit user confirmation before calling without dry-run.',
     {
       root: z.string().describe('Project root directory').default('.'),
@@ -1211,6 +1274,7 @@ export function createServer(): McpServer {
   registerTool(
     server, cache,
     'guardlink_unannotated',
+    { title: 'List unannotated files', readOnlyHint: true, destructiveHint: false },
     'The annotation worklist: source files in the annotation scope that have no GuardLink annotations. Useful for identifying coverage gaps. Files left out of annotation work — gitignored, .gitattributes linguist-generated or linguist-vendored, excluded or not included by .guardlink/config.json, minified bundles and Next.js build output, images and asset SVGs — are not listed; they are still parsed, so annotations already in them stay in the model. format "json" returns the whole worklist (guardlink.annotation-worklist/v1, as `guardlink unannotated --json` prints it): worklist, annotated and excluded files, each excluded file with its reason. Not all files need annotations — only those touching security boundaries (endpoints, auth, data access, I/O, crypto).',
     {
       root: z.string().describe('Project root directory').default('.'),
@@ -1248,6 +1312,7 @@ export function createServer(): McpServer {
   registerTool(
     server, cache,
     'guardlink_review_list',
+    { title: 'List reviewable exposures', readOnlyHint: true, destructiveHint: false },
     'List all unmitigated exposures eligible for governance review, sorted by severity. Returns exposure IDs, details, and severity. Use guardlink_review_accept to record decisions. IMPORTANT: Acceptance decisions require explicit human confirmation — do not accept exposures without asking the user first.',
     {
       root: z.string().describe('Project root directory').default('.'),
@@ -1294,6 +1359,7 @@ export function createServer(): McpServer {
   registerTool(
     server, cache,
     'guardlink_review_accept',
+    { title: 'Record review decision', readOnlyHint: false, destructiveHint: true },
     'Record a governance decision for an unmitigated exposure. Writes @accepts + @audit (for accept) or @audit (for remediate) directly into the source file. IMPORTANT: This modifies source files, and an acceptance removes the exposure from the SARIF a pentest reads — so it stops the risk from ever being TESTED, not just reported. Only call after explicit human confirmation, and pass that human\'s name as `by`: an acceptance with nobody\'s name on it is refused, and nothing is defaulted — this tool will not read a name off the local git config on a human\'s behalf. What it writes is an @accepts annotation in this repository\'s code, which is the annotation register and not the server decision log. An acceptance also expires (`until`), and its justification must be a reason rather than a category — the rule is enforced by the writer, so a short one is an error and not a warning.',
     {
       root: z.string().describe('Project root directory').default('.'),
@@ -1374,6 +1440,7 @@ export function createServer(): McpServer {
   registerTool(
     server, cache,
     'guardlink_entitlement_propose',
+    { title: 'Propose an entitlement', readOnlyHint: false, destructiveHint: true },
     'Propose an @entitles claim (an actor is entitled to a capability BY DESIGN) into .guardlink/entitlement-proposals.json. This writes NOTHING to source: a human accepts the proposal with "guardlink entitle", and only that writes the annotation. Cite the authorization code as file:line in the rationale — without a citation the entitlement is inert and will never affect triage. Never propose one for an ownership question (IDOR, tenant/namespace isolation, CWE-639/862/863): both peers hold the capability, so an entitlement cannot say whose object it was. When unsure which role the code requires, under-grant or write @exposes + @audit instead.',
     {
       root: z.string().describe('Project root directory').default('.'),
@@ -1420,6 +1487,7 @@ export function createServer(): McpServer {
   registerTool(
     server, cache,
     'guardlink_entitlement_list',
+    { title: 'List entitlement proposals', readOnlyHint: true, destructiveHint: false },
     'List entitlement proposals and their decisions from .guardlink/entitlement-proposals.json. Use it to see what has been proposed, what a human accepted, and what was rejected or deferred — a rejected claim should not be re-filed, and an accepted one is already in source. Accepting is not available to agents: it is a human decision made with "guardlink entitle".',
     {
       root: z.string().describe('Project root directory').default('.'),
@@ -1452,6 +1520,7 @@ export function createServer(): McpServer {
   registerTool(
     server, cache,
     'guardlink_blame',
+    { title: 'Trace annotation authorship', readOnlyHint: true, destructiveHint: false },
     'Who introduced the code beneath each claim, who declared it, who declared its fix, and which AI tool co-authored those commits — read from git (blame, log -L, Co-Authored-By / Assisted-by trailers); nothing is written. AI credit is DECLARED by commit trailers, never detected from code: a commit with no trailer stays human. Pass `file` to narrow to one file. Entries carry the ledger claim key, so they join to .guardlink/verified.json. Outside a git checkout every entry is status no-git; uncommitted means the line has changes git has not seen; shallow means every introduction is a lower bound.',
     {
       root: z.string().describe('Project root directory').default('.'),
@@ -1474,26 +1543,50 @@ export function createServer(): McpServer {
       }
       const { resolve } = await import('node:path');
       const abs = resolve(root);
-      const payload = buildBlamePayload(model, computeBlame(abs, model, { file: rel }), abs);
+      const assessed = model.application ? structuredClone(model) : model;
+      const payload = buildBlamePayload(assessed, assessed.application ? attachBlame(abs, assessed, { file: rel }) : computeBlame(abs, assessed, { file: rel }), abs);
       return { content: [{ type: 'text', text: JSON.stringify(payload, null, 2) }] };
     },
   );
 
+  /**
+   * @agents #mcp-agent to guardlink_application_view on #workspace-config -- "Reads selected member checkouts and returns a provenance-bound semantic application snapshot; never builds or executes member code"
+   * @entitles #mcp-agent to guardlink_application_view on #workspace-config -- "By design: the connected coding agent may read the selected application model and member evidence. Authorization is the operator-launched stdio channel at src/mcp/index.ts:30; the read-only collector is registered at src/mcp/server.ts:1510 and never builds or executes member code."
+   * @comment -- "Entitlement accepted by Animesh Srivastava on 2026-11-16 via guardlink entitle (proposal ent-mcp_agent.guardlink_application_view). Note: Explicit maintainer approval: \"grant the read option for agents to use guardlink - approve\". Approves only the connected MCP agent reading selected application semantics and member evidence; no write or execution capability is granted."
+   */
+  registerTool(server, cache, 'guardlink_application_view',
+    { title: 'Read application view', readOnlyHint: true, destructiveHint: false }, 'Read a selected application semantic view with member evidence, references, flow declarations and a shared receipt. Missing members remain explicit partial results.', {
+    root: z.string().default('.'), manifest: z.string().optional(), member: z.string().optional(), capabilities: z.boolean().default(false),
+  }, async ({ root, manifest, member, capabilities }) => {
+    if (capabilities) return { content: [{ type: 'text', text: JSON.stringify(applicationViewCapabilities()) }] };
+    const selected = discoverApplicationManifest(root, manifest);
+    if (!selected) throw new Error('No selected application manifest; supply manifest or link member checkouts.');
+    const view = await collectApplicationView({ root, manifest: manifest ?? selected, memberId: member, ...(!manifest ? { selectionProbe: () => discoverApplicationManifest(root) } : {}) });
+    return { content: [{ type: 'text', text: JSON.stringify(view) }] };
+  });
+
   // ── Tool: guardlink_workspace_info ──
   /**
-   * @agents #mcp-agent to guardlink_workspace_info on #workspace-config -- "Reads the workspace configuration and sibling tag prefixes"
+   * @agents #mcp-agent to guardlink_workspace_info on #workspace-config -- "Reads the workspace configuration and flat sibling ids"
    */
   registerTool(
     server, cache,
     'guardlink_workspace_info',
-    'Get workspace configuration for multi-repo threat modeling. Returns workspace name, this repo\'s identity, sibling repos, and their tag prefixes. Use this to understand cross-repo references when writing annotations. Returns null fields if the repo is not part of a workspace.',
+    { title: 'Read workspace information', readOnlyHint: true, destructiveHint: false },
+    'Get workspace configuration for multi-repo threat modeling. Returns workspace name, this repo\'s identity, sibling repos, and the flat globally unique id convention. Use this to understand cross-repo references when writing annotations. Returns null fields if the repo is not part of a workspace.',
     {
       root: z.string().describe('Project root directory').default('.'),
     },
     async ({ root }) => {
-      const config = loadWorkspaceConfig(root);
+      const config = loadWorkspaceConfig(root, { strict: true });
 
       if (!config) {
+        const selected = discoverApplicationManifest(root);
+        if (selected) {
+          const view = await collectApplicationView({ root, manifest: selected, selectionProbe: () => discoverApplicationManifest(root) });
+          cache.remember(root, { model: view.model, diagnostics: view.diagnostics });
+          return { content: [{ type: 'text', text: JSON.stringify({ workspace: selected.name, this_repo: null, id_convention: 'flat-globally-unique', receipt: view.receipt, members: view.receipt.members, references: view.references }) }] };
+        }
         return {
           content: [{ type: 'text', text: JSON.stringify({
             workspace: null,
@@ -1504,35 +1597,30 @@ export function createServer(): McpServer {
 
       const siblings = config.repos.filter(r => r.name !== config.this_repo);
 
-      // D19: every example here is BUILT from the parser's own tag grammar
-      // rather than typed as a string. Both rules this tool used to emit were
-      // hand-written and neither parsed — the `#a.b` form was unwritable
-      // unquoted, and the @flows example used a `from … to …` syntax the
-      // grammar has never had. The tool whose job is teaching this syntax was
-      // teaching syntax that fails.
       const sibling = siblings[0]?.name || 'sibling';
-      const ours = crossRepoTag(config.this_repo, 'component');
-      const theirs = crossRepoTag(sibling, 'endpoint');
+      const ours = `#${config.this_repo}-component`;
+      const theirs = `#${sibling}-endpoint`;
 
       return {
         content: [{ type: 'text', text: JSON.stringify({
           workspace: config.workspace,
           this_repo: config.this_repo,
-          tag_prefix: `#${config.this_repo}.`,
+          id_convention: 'flat-globally-unique',
+          legacy_tag_prefix: `#${config.this_repo}.`,
           siblings: siblings.map(r => ({
             name: r.name,
-            tag_prefix: `#${r.name}.`,
+            legacy_tag_prefix: `#${r.name}.`,
             registry: r.registry || null,
           })),
           total_repos: config.repos.length,
           cross_repo_annotation_rules: [
-            `Use ${ours} for assets defined in this repo`,
-            `Reference sibling assets, threats and controls by their tag prefix (e.g. ${theirs})`,
+            `Use flat globally unique ids, e.g. ${ours}, for definitions in this repo`,
+            `Reference sibling assets, threats and controls by the exact id they define (e.g. ${theirs}); do not prepend a repo namespace`,
             'Do not redefine assets that belong to another repo — reference by tag',
             `Cross-repo @flows are encouraged: @flows ${ours} -> ${theirs} -- "what crosses"`,
-            `Threats and controls take the same qualified form: @exposes ${ours} to ${crossRepoTag(sibling, 'injection')} [high] -- "why"`,
-            'Qualified tags need no quoting. Quote a reference only if it contains spaces.',
-            'External refs resolve during workspace merge, not local validation',
+            `Threats and controls also use flat ids: @exposes ${ours} to #${sibling}-injection [high] -- "why"`,
+            'Legacy dotted references remain readable and are reported as legacy; new annotations use flat ids.',
+            'Local validation identifies definitions in available linked siblings; validate --workspace requires all siblings. Coverage across members is computed at merge.',
           ],
         }, null, 2) }],
       };

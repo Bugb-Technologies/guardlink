@@ -31,7 +31,7 @@
  * @comment -- "Pure function; no I/O. Demotion is a SET of claim keys handed to coverage.ts, never a rewrite of the model"
  */
 import type { ThreatModel, SourceLocation, Anchor } from '../types/index.js';
-import { relationRecords, type ClaimVerb } from './claim-key.js';
+import { relationRecords, migrateClaimKeys, type ClaimVerb } from './claim-key.js';
 import type { Ledger, LedgerEntry, LedgerRead, LedgerStatus } from './ledger.js';
 import { ANCHOR_HASH_VERSION } from '../structure/hash.js';
 
@@ -70,7 +70,14 @@ export interface VerificationReport {
 }
 
 export function classifyClaims(model: ThreatModel, read: LedgerRead): VerificationReport {
-  const ledger: Ledger | null = read.ledger;
+  if (model.application?.verification) {
+    const locations = new Map(relationRecords(model).map(r => [r.key, r.location]));
+    const report = model.application.verification;
+    return { ...report, claims: report.claims.map(c => ({ ...c, location: locations.get(c.key) ?? c.location })) };
+  }
+  // A ledger keyed under an earlier claim-key scheme is re-keyed first, so a
+  // claim whose key moved keeps its verification rather than reading as new.
+  const ledger: Ledger | null = read.ledger ? migrateClaimKeys(read.ledger, model) : null;
   const versionMismatch = ledger !== null && ledger.anchor_hash_version !== ANCHOR_HASH_VERSION;
   const entries = new Map<string, LedgerEntry>();
   for (const e of ledger?.entries ?? []) entries.set(e.key, e);

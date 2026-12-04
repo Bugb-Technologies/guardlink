@@ -141,6 +141,48 @@ export function resolveAnchor(root: Node, language: string, lines: string[], lin
   return symbolAnchor(cand, symbol);
 }
 
+/** Node types that hold a list of statements: a statement is a direct child of one of these. */
+const STATEMENT_LIST = /block|body|suite|compound_statement/;
+
+/**
+ * External mode: the statement a sidecar's `line:` names inside the symbol its
+ * `symbol:` resolved to — the outermost node that starts on that line and sits
+ * in a statement list strictly inside the symbol. Null when the line is the
+ * symbol's own first line, lies outside it, is blank, or holds only a comment:
+ * then the claim is about the symbol as a whole.
+ *
+ * The statement list is found by type name (`block`, `statement_block`,
+ * `body_statement`, `compound_statement`, `suite`, …) because a list such as
+ * Python's `block` starts on the row of its first statement, so "outermost node
+ * starting on this line" alone would widen the first statement to the whole body.
+ */
+export function statementAt(root: Node, lines: string[], line: number, within: Anchor): { start_line: number; end_line: number } | null {
+  if (!(within.start_line < line && line <= within.end_line)) return null;
+  const text = lines[line - 1];
+  if (text === undefined || text.trim() === '') return null;
+  const row = line - 1;
+  // The first node that STARTS on the line: a keyword token (`try`, `if`) stands
+  // for the statement it opens, which starts where it does; `} catch (e) {`
+  // begins with the closing brace of the try block — a token of the statement
+  // above — so the scan moves on to the `catch` clause the line introduces.
+  let n: Node | null = null;
+  for (let column = text.search(/\S/); column < text.length && !n; column++) {
+    if (text[column] === ' ' || text[column] === '\t') continue;
+    const at = root.descendantForPosition({ row, column });
+    if (!at || at.startPosition.row !== row || at.startPosition.column !== column) continue;
+    const opens = (x: Node | null): x is Node => !!x && x.startPosition.row === row && x.startPosition.column === column;
+    if (at.isNamed) n = at;
+    else if (opens(at.parent)) n = at.parent;
+  }
+  if (!n || isCommentType(n.type)) return null;
+  while (n.parent && !STATEMENT_LIST.test(n.parent.type) && n.parent.startPosition.row === row) n = n.parent;
+  // Still inside the symbol, and not the symbol itself.
+  const start = n.startPosition.row + 1;
+  const end = n.endPosition.row + 1;
+  if (start <= within.start_line || end > within.end_line) return null;
+  return { start_line: start, end_line: end };
+}
+
 /** External mode: the declaration named `name`, searched top-down, first match. */
 export function findNamed(root: Node, name: string): Anchor | null {
   const stack: Node[] = [root];

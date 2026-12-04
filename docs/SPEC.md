@@ -190,6 +190,8 @@ Recognized prefixes:
 
 External references are optional metadata. They do not change the semantics of the annotation. Tools should preserve and propagate them into output formats (SARIF, JSON, reports) but must not require them for correct parsing.
 
+The four prefixes above are **taxonomy references**: they classify the weakness a claim is about, and they are part of an `@exposes` or `@confirmed` claim's identity (§6.5). Any other prefix — `sast:` for a scanner's finding id, `record:`, `intent:`, `design:`, `principle:`, a ticket-like id — is a **pointer** to something outside the claim. A pointer is carried everywhere a taxonomy reference is, but adding, changing or removing one does not change the claim key, so an outcome recorded against the claim still applies.
+
 Multiple external references may appear on a single annotation, separated by whitespace:
 
 ```
@@ -661,9 +663,19 @@ This section is the definition of `@flows`. Every form below is accepted by the 
 | Form | Example | Means |
 |---|---|---|
 | `#id` | `#orders` | The asset declared with that identifier (§2.3) |
-| `#repo.id` | `#billing.charge` | A repository-qualified tag: the identifier `charge` in the sibling repository `billing`. It is **not** a sub-component of `#billing`. Unresolved without a workspace, where `guardlink validate` reports it as a dangling reference |
+| `#repo.id` | `#billing.charge` | A **legacy** repository-qualified tag. Readers MUST preserve it and MAY resolve its exact definition across a workspace; it does not automatically alias `#billing-charge`. New workspace annotations use flat globally unique ids instead |
 | `Dotted.Path` | `App.API`, `api.auth` | A component path (§2.2). Resolves to the declared asset with that path when there is one; otherwise it names an undeclared component (`User`, `ConfigFile`) and is still a valid endpoint |
 | `"quoted"` | `"SQLite db"`, `"/rest/user/login"` | Free text, for endpoints containing spaces or punctuation; `\"` and `\\` escapes apply (§2.11) |
+
+**Workspace identity.** The canonical workspace reference is a flat `#id`, globally unique
+across the application's member repositories (for example `#billing-charge`). The owning
+member defines it once; siblings reference that exact id in every relationship position.
+Repository names do not create annotation namespaces. Legacy dotted `#repo.id` references
+remain readable and MUST be identified as legacy when reported as workspace references.
+Their original spelling is preserved; readers MUST NOT silently rewrite them into flat ids.
+A workspace-aware reader distinguishes a definition found in a linked sibling, an unresolved
+reference after checking all members, and an unchecked reference when a member is unavailable.
+Missing member data is incomplete, never evidence of successful resolution.
 
 A reader MUST NOT shorten, re-case or resolve an endpoint when recording it: `#billing.charge` is recorded as `#billing.charge`, and `api.auth` as `api.auth`.
 
@@ -722,7 +734,7 @@ A direction is a claim like any other. Declaring one, removing one or reversing 
 
 **Malformed lines.** `from` pairs with `to`, and `between` with `and`; the two do not mix. `@boundary from #a and #b`, `@boundary between #a to #b`, `@boundary #a to #b`, `@boundary from #a`, `@boundary from #a -> #b` and `@boundary from #a to #b to #c` are malformed (§2.12), as is any line whose arguments begin with `from` and do not parse. Prose that merely contains `from` or `to` elsewhere is not evidence.
 
-**Validation.** A directed boundary whose outer or inner side resolves to nothing is an **error** (`unresolved-boundary-side`): consumers act on the sides a direction names, so a typo there would point a test at no component. A side resolves when it is a `#id` some `@asset` defines, or another endpoint that is a declared asset's path or that some `@flows` names (an undeclared endpoint such as `Client` is how the model writes the outside — §3.2 `@flows`, Endpoints). A repository-qualified `#repo.id` is resolved across the workspace, not here. Undirected boundaries are not checked: they claim no side.
+**Validation.** A directed boundary whose outer or inner side resolves to nothing is an **error** (`unresolved-boundary-side`): consumers act on the sides a direction names, so a typo there would point a test at no component. A side resolves when it is a `#id` some `@asset` defines, or another endpoint that is a declared asset's path or that some `@flows` names (an undeclared endpoint such as `Client` is how the model writes the outside — §3.2 `@flows`, Endpoints). A legacy repository-qualified `#repo.id` is preserved; workspace-aware readers may check its exact definition in linked siblings. Undirected boundaries are not checked: they claim no side.
 
 **Records.** Each boundary becomes one entry in the model's `boundaries` array (§5.1):
 
@@ -952,7 +964,20 @@ Handler scope answers two questions, and every surface — `validate`, `ci`, `st
 A `@mitigates` covers an `@exposes` when both name the same asset and the same threat (a declared asset's `#id` and its dotted path are the same asset), **unless** the two are in the same file and either
 
 - both carry a sidecar `symbol:` (`parent_symbol`) and the two names differ, or
-- both have a handler scope and the mitigation's handler does not enclose the exposure's.
+- both have a coverage site and the mitigation's site does not enclose the exposure's.
+
+A claim's **coverage site** is its handler scope, with one narrowing for sidecars. An inline comment inside a handler is anchored to the statement beneath it, so its handler scope already is that statement. A sidecar `@source … line:N symbol:S` is anchored to the whole of `S`, which would put every claim in `S` at one site; when `N` lies inside `S`'s body rather than on its first line, the claim's coverage site is the **statement** on line `N` (`location.statement`, §5.2) — the outermost syntax node that starts on that line within a statement list of `S`. A `line:` on `S`'s first line, on a blank or comment-only line, or outside `S` leaves the site on `S`. The anchor itself, its hash and route attribution (§3.6.2) stay on `S`.
+
+So the two branches of one handler are two sites in both modes:
+
+```gal
+@source file:api_views/books.py line:17 symbol:get_by_title
+@exposes #books to #bola [high] -- "vulnerable branch: book looked up by title alone"
+@source file:api_views/books.py line:23 symbol:get_by_title
+@mitigates #books against #bola using #owner-check -- "safe branch: looked up by owner and title"
+```
+
+The exposure stays open: line 23's statement does not enclose line 17's. Written on line 11 (the `def`) or on line 16 (the `if` holding both branches), the same mitigation covers it.
 
 An `@accepts` covers by the same rule, and additionally only in its own file and only until it expires (§3.2, `@accepts`).
 
@@ -976,6 +1001,9 @@ Both exposures stay open: the mitigation is attached to `update_order`, which en
 | the same handler | — | yes |
 | a class | a method of that class | yes |
 | one handler | a sibling handler in the same file | **no** |
+| one statement of a handler (inline, or a sidecar `line:` inside its `symbol:`) | another statement of that handler it does not enclose | **no** |
+| a statement of a handler | a statement inside it (an `if` and its branches) | yes |
+| the handler (inline above the declaration, or a sidecar `line:` on it) | a statement inside it | yes |
 | a method | its class | **no** |
 | the file (a module header) | anything in that file | yes |
 | one handler | the file (a module header) | yes |
@@ -1194,6 +1222,7 @@ Every annotation carries a source location:
 - `line`: 1-indexed line number of the annotation comment
 - `end_line`: For block annotations (`@shield:begin/end`), the closing line
 - `parent_symbol`: The `symbol:` named by a sidecar's `@source` block; `null` for inline annotations and for a `@source` without one. Handler scope (§3.6) reads it.
+- `statement`: Sidecar claims only: `{ "start_line", "end_line" }` of the statement the `@source` block's `line` names inside its `symbol:` (§3.6.1). Absent when the line is the symbol's first line, blank, a comment, or outside the symbol, and for inline claims, whose anchor is already the statement. Coverage reads it; nothing hashes it.
 - `anchor`: The code beneath the annotation, as the reference parser's structure layer resolved it — `{ "scope": "symbol" | "block" | "file", "symbol", "start_line", "end_line", "hash", "reason"? }`. A comment binds to the next declaration or statement below it; the first comment in a file, a comment directly above imports, and any annotation in a language with no grammar bind to the whole file (scope `file`). A sidecar annotation binds to the `@source` block's `symbol:` when it names one, and otherwise to its `line` read the same way. `null` when the file could not be read; absent when anchors were not resolved. Excluded from the annotation hash. Handler scope (§3.6) is defined over it.
 - `origin_file`: For externalized `.gal` annotations, the physical annotation file where the GAL line lives
 - `origin_line`: For externalized `.gal` annotations, the 1-indexed line in the `.gal` file where the annotation was declared
@@ -1691,7 +1720,7 @@ Each result carries its identity in SARIF's own `partialFingerprints`, mirrored 
 | Key | `properties` mirror | On | Over |
 |---|---|---|---|
 | `guardlink/threatId` | `threatId` | `@exposes` and `@confirmed` | `(asset, threat, file)` |
-| `guardlink/claimKey` | `claimKey` | `@exposes` only | the claim's own words — verb, identity arguments, external refs, description — plus the file, with an ordinal for repeats |
+| `guardlink/claimKey` | `claimKey` | `@exposes` only | the claim's own words — verb, identity arguments, taxonomy refs (§2.8), description — plus the file, with an ordinal for repeats |
 
 `guardlink/threatId` is the coarse, stable identity: one threat keeps one id across its
 lifecycle, so the `@exposes` and the `@confirmed` that later proves it mint the same id, and
@@ -1700,8 +1729,45 @@ is the message.
 
 `guardlink/claimKey` is the fine identity: the same key the hypothesis ledger keys an entry on
 (`src/parser/claim-key.ts`). It names the claim across every edit that is not the claim — the
-line it sits on, and the code beneath it. Two exposures sharing `(asset, threat, file)`
-therefore share one `threatId` and are told apart by `claimKey`.
+line it sits on, the code beneath it, and its pointer references. Two exposures sharing
+`(asset, threat, file)` therefore share one `threatId` and are told apart by `claimKey`.
+
+**Only taxonomy references are in the key** (claim-key version 2). `cwe:`, `owasp:`, `attack:`
+and `capec:` say what the claim is about, so changing one re-keys the claim. A pointer
+reference (§2.8) — a `sast:` finding id that an analyzer may reissue on the next scan, a
+`record:` or `design:` link — does not: the claim says the same thing whichever finding or
+document it points at. `guardlink diff` still reports a changed reference, as a modification
+of the same exposure (`external refs changed`), never as one removed and one added; and
+`guardlink lint --since` does not treat the claim as new.
+
+What a pointer edit cannot do is change what was tested. The asset, the threat, the taxonomy
+references and the description are in the key, and the code beneath the claim is in its anchor
+hash, so rewording the claim re-keys it and changing the code expires its outcome; a pointer is
+weaker than the description, which already re-keys on any edit. A consumer that joins an
+outcome to a scanner finding *through* a pointer (rather than through the claim key) should
+compare the pointer it holds with the claim's current one before treating the outcome as the
+finding's.
+
+**Migration from version 1.** Until version 2, every external reference was in the digest.
+`.guardlink/verified.json` and `.guardlink/hypotheses.json` record the scheme their keys were
+minted under as `claim_key_version`; a ledger without the field is version 1. A reader re-keys
+a version-1 ledger in memory — each entry under a claim's version-1 key takes the claim's
+current key — so a verification or an outcome follows its claim across the upgrade, and the next
+write saves the ledger re-keyed at version 2 with history intact. The version-1 key is computed
+over the whole file, not claim by claim: dropping a pointer can merge two claims into one digest
+group and move the ordinal of a claim that carries no pointer, and that claim is re-keyed too.
+A scan report exported before the upgrade carries version-1 stamps; `--from-scan` resolves one
+only where no current key answers, so a current stamp always wins.
+
+A version-1 key hashes the pointer's old value, so once a pointer on a tested claim is edited
+its old key can no longer be recomputed and an entry still stored under it is orphaned. That is
+the one case the in-memory read cannot recover, and it is what `guardlink rekey` is for: run it
+once after upgrading and **before** editing pointer references on tested claims. It rewrites both
+ledgers' keys and version stamp and nothing else — no entry is added, dropped, re-verified or
+re-dated — and leaves an absent, corrupt or current ledger alone. An older GuardLink reading a
+version-2 ledger keys a claim that carries a pointer differently, reads its entry as an orphan,
+and drops `claim_key_version` if it writes the file; the next read by a current GuardLink re-keys
+it again.
 
 **A `@confirmed` result carries no `claimKey`, deliberately.** The verb is part of the digest,
 so an `@exposes` and the `@confirmed` that proves it hold *different* keys; and the hypothesis
@@ -1852,7 +1918,7 @@ position. The re-parse cannot stand in for any of this: it reads the bare annota
 comment it is about to be spliced into.
 
 **Bound.** Two BYTE-IDENTICAL claims in one file — same verb, same identity arguments, same
-external refs *and* the same description — share a digest and are told apart only by an ordinal
+taxonomy refs *and* the same description (pointer refs may differ) — share a digest and are told apart only by an ordinal
 in document order, `<digest>:0` and `<digest>:1`. Delete the earlier one and the survivor
 inherits `<digest>:0`, which is the deleted claim's exact key, so a finding stamped against the
 first joins to the second. Separately: rewording a claim's own description re-keys it, so a
@@ -2052,7 +2118,7 @@ A conforming instruction file should contain:
 
 Every block is stamped, the empty-model block included, and `guardlink validate` reports one whose stamp no longer matches the model (§5.6). `guardlink sync` writes the block only into instruction files that already exist, never into a packaged or fixture one; `guardlink init` creates an agent's file only when it is named with `--agent`.
 
-**Text outside the markers is preserved, in every file.** A write replaces the block and the one line break that ends it; text before and after it, and the blank lines between, are left byte for byte, so another tool may keep its own section in the same file. `.cursor/rules/guardlink.mdc` follows the same rule. A `guardlink.mdc` with GuardLink's own frontmatter and no begin marker was written before the block had markers, and is replaced whole once.
+**Text outside the markers is preserved, in every file.** A write replaces the block and the one line break that ends it; text before and after it, and the blank lines between, are left byte for byte, so another tool may keep its own section in the same file. `.cursor/rules/guardlink.mdc` follows the same rule. A `guardlink.mdc` with GuardLink's own frontmatter and no begin marker was written before the block had markers, and is replaced whole once. Inside a markdown block, a note another tool appended after GuardLink's footer line (`_Generated by \`guardlink sync\`…_`), which GuardLink never renders past, is carried into the rewritten block verbatim; everything before the footer is rewritten.
 
 **The pre-PR step** starts with GuardLink's deterministic verbs: `guardlink validate .` (the annotations parse and resolve, and a published `.guardlink/report.json` is not behind them), `guardlink lint . --since origin/<base>` (each claim the change adds names its code and is paired) and `guardlink diff origin/<base>` (what the change adds to the model). A built-in duty then requires the entire configured `security_tests_dir` suite (default `security/`) with its configured runner, before contributed commands. An absent suite is not applicable; skipped, unavailable or partial execution is reported, and an existing suite that cannot complete blocks readiness. A pre-review tool that records complete execution satisfies the duty once; generating templates does not. This duty consumes no `pre_pr` contribution slot. It tells the agent to suggest the check when asked to raise a pull request without it, and not to write `@accepts` to clear what it reports. Other tools add lines under it with `pre_pr` in `.guardlink/config.json`, an array of `{ "command": string, "why"?: string }`; each accepted entry is one line, at most five are rendered, and an entry that could change the block's structure or carry text a reviewer does not see — a line break or other control character, a backtick, an HTML comment delimiter, hidden Unicode — is refused and reported rather than escaped. The stamp does not cover `pre_pr`; `guardlink validate` compares a block's contributed lines with it and reports a difference as `agent-block-pre-pr-stale`, and `guardlink sync` re-renders them.
 
@@ -2238,7 +2304,7 @@ A conforming implementation must keep these apart, and should name them so a cal
 
 | | Contents | Built from |
 |---|---|---|
-| `ThreatModel.external_refs` | Cross-repo tags pointing at sibling repositories | Workspace configuration; empty without one |
+| `ThreatModel.external_refs` | Nonlocal `#id` occurrences in linked members, with optional `resolution`, `defined_in`, `unchecked_members` and `legacy` fields | Workspace configuration; empty without one. A missing resolution in an older report means unchecked |
 | `threat.external_refs`, `exposure.external_refs`, `confirmed.external_refs` | `cwe:` / `owasp:` identifiers | The annotation itself |
 
 They share a name and nothing else. GuardLink exposes the first as `cross-repo refs` and the second through identifier queries, and each form's documentation names the other — a caller who picks the wrong one otherwise receives a confidently empty answer.
@@ -2673,3 +2739,16 @@ This grammar is informative. In cases of ambiguity between this grammar and the 
 ---
 
 *This specification is published under CC-BY-4.0. You are free to share and adapt this material for any purpose, including commercial, provided you give appropriate credit. Reference implementations and conformance tests are published under the MIT license.*
+
+### Selected application semantic view
+
+An application view carries `guardlink.application-view/v1` and the shared
+`bravos.application-view/v1` receipt. Selection is an explicit expected roster, with
+member ids separate from stored GuardLink identities. Each member contributes its own
+configuration, revision, source-relative claim keys and evidence ledgers. Semantic ids
+remain flat. Identical shared definitions retain all origins; conflicting definitions
+remain ambiguous. Every flow declaration survives grouping. Coverage is the sum of
+annotated and source file counts; unavailable inputs withhold the overall percentage.
+Missing or invalid members remain visible in a partial result. Saved reports retain
+their assessed receipt; offline exports never imply present checkout freshness.
+The detailed contract and capability probe are in [APPLICATION_VIEW.md](APPLICATION_VIEW.md).

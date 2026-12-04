@@ -108,6 +108,7 @@ and [ready-made CI workflows](examples/ci/README.md).
 
 - [Documentation and walkthroughs](https://docs.bugb.io/guardlink/)
 - [Annotation, CLI and configuration reference](docs/GUARDLINK_REFERENCE.md)
+- [View selected repositories as one application](docs/APPLICATION_VIEW.md) (`guardlink application-view --manifest`)
 - [Agent integration, code graph options, library API and example results](docs/README_DETAILS.md)
 - [Open specification and conformance levels](docs/SPEC.md)
 - [Contributing](CONTRIBUTING.md) · [Community](https://discord.gg/wyKqPtRveG)

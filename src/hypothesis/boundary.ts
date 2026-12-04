@@ -20,7 +20,7 @@
  * @comment -- "Pure over the model and a ledger read, like classifyHypotheses; recording goes through recordBoundaryOutcome in commands.ts, which shares the exposure path's evidence check and upsert"
  */
 import type { ThreatModel, SourceLocation } from '../types/index.js';
-import { relationRecords, isClaimKey } from '../parser/claim-key.js';
+import { relationRecords, isClaimKey, withCurrentClaimKeys } from '../parser/claim-key.js';
 import { isBoundaryEntry, type BoundaryEntry, type BoundaryOutcome, type HypothesesRead, type HypothesisOutcomeRecord } from './ledger.js';
 
 export type BoundaryClaimState = 'unverified' | 'supported' | 'contradicted' | 'retest';
@@ -54,6 +54,7 @@ export interface BoundaryClaimClassification {
 }
 
 export function classifyBoundaryClaims(model: ThreatModel, read: HypothesesRead): BoundaryClaimClassification {
+  read = withCurrentClaimKeys(model.application?.hypotheses ?? read, model);
   const entries = new Map<string, BoundaryEntry>();
   for (const e of read.ledger?.entries ?? []) if (isBoundaryEntry(e)) entries.set(e.key, e);
   const byLocation = new Map((model.boundaries ?? []).map(b => [b.location, b]));

@@ -12,10 +12,11 @@
  *
  * A mitigation (or acceptance) covers an exposure when they name the same asset
  * and the same threat, UNLESS the two records are sited in the same file and
- * either both carry a sidecar `symbol:` and those differ, or both are attached
- * to a handler and the mitigation's handler does not enclose the exposure's
- * (SPEC §3.6.1, `handler-scope.ts`). A mitigation on `update_order` does not
- * answer for the same pair on `get_order` and `delete_order` beside it.
+ * either both carry a sidecar `symbol:` and those differ, or both are sited
+ * and the mitigation's site does not enclose the exposure's (SPEC §3.6.1,
+ * `handler-scope.ts` `coverageSite`). A mitigation on `update_order` does not
+ * answer for the same pair on `get_order` and `delete_order` beside it, and
+ * the safe branch of a handler does not answer for its vulnerable branch.
  *
  * Everything else stays covered. In particular a mitigation in a DIFFERENT FILE
  * always covers, because that is the shape a real control has: the filter lives
@@ -94,10 +95,58 @@
  * every same-pair exposure and mitigation in both sits in a module header or a
  * different file.
  *
+ * ── Sidecar statements: two branches of one handler ─────────────────
+ *
+ * Reported from Bravos's SDR flow on VAmPI (external mode): `get_by_title`
+ * carries `@exposes #books to <threat>` on the vulnerable branch (title-only
+ * lookup, `@source line:53 symbol:get_by_title`) and `@mitigates` for the same
+ * pair on the safe branch (owner-scoped lookup, `line:65`, same symbol). Both
+ * anchored to the whole function, so the handler-scope check saw one site and
+ * the safe branch covered the leak — in validate, diff's
+ * newUnmitigatedExposures, ci, SARIF, MCP and the dashboard.
+ *
+ * An inline comment in a handler is already anchored to the statement beneath
+ * it, so the inline form of that file was never wrong; only the sidecar lost the
+ * line. The fix sites a sidecar claim at the statement its `line:` names inside
+ * its `symbol:` (`location.statement`, structure layer), for coverage only. The
+ * rule is the one inline already applied, not a new one, and like everything
+ * else here it can only subtract coverage.
+ *
+ * Chosen by measurement over two candidates. The other — compare the BRANCH a
+ * claim sits in (the statement list enclosing it) rather than the statement —
+ * would forgive a guard written at the top of a handler, but measured on the
+ * inline corpora below it re-covers juice-shop server.ts:464 (anonymous POST
+ * /api/Feedbacks binds a caller-chosen UserId) with the `/api/Feedbacks/:id`
+ * authorisation beside it in the same route-registration function — a real,
+ * reachable break that the statement rule correctly keeps open. Measured
+ * before landing, unmitigated before → after:
+ *
+ *   corpus (mode)                     sited  unmitigated
+ *   guardlink (inline)                    0   21 → 21
+ *   account-bugb (external)               2    0 → 0
+ *   bugb-black-marketing-webapp (ext)    18    1 → 1
+ *   bugb-web-sso (external)              18    1 → 1
+ *   dungbeetle-bravos-demo (external)     0   21 → 21
+ *   expense-api fixture (external)        0   11 → 11
+ *   bravos_observability (external)       0   36 → 36
+ *   joseph / joseph-cs (inline)           0    6 → 6, 3 → 3
+ *   temporal (inline)                     0  141 → 141
+ *   juice-shop (inline)                   0  118 → 118
+ *   specter-v1 (inline)                   0    7 → 7
+ *   DVWA (inline) / VAmPI (inline)        0  149 → 149, 14 → 14
+ *   vampi-branches fixture (external)     2    0 → 1   the reported break
+ *
+ * And the rule's false-alarm rate where it already ran: across every inline
+ * corpus above, exactly two exposures are open only because a same-pair
+ * control sits at another statement of the same handler (juice-shop
+ * server.ts:464 above, and routes/login.ts:19, where TOTP for 2FA accounts does
+ * not stop the SQL-injection login as an account without it). Both are real.
+ *
  * @flows ThreatModel -> #parser via isCovered -- "Every unmitigated-exposure answer in the product routes through this predicate"
  * @comment -- "Inline annotations never carry parent_symbol (parse-file.ts populates it only from @source); they are sited by handler scope instead, read from the structure-layer anchor, so the rule now applies in inline repos too"
  * @comment -- "A location with no anchor (anchors: false, an unreadable file, a model from before anchors) is file-level and never narrowed — unknown can only fail to narrow, never invent a site"
  * @comment -- "ticketStatusResolver joins a @ticket to its pair's sites here, beside the coverage predicate, so the ticket state every surface shows comes from the one coverage answer"
+ * @comment -- "Sidecar claims are sited at location.statement when their line: points inside their symbol:, so two branches of one handler are two sites in external mode as they already were inline; measured 0 state changes on 16 real corpora before landing"
  * @comment -- "Narrowing is one-directional by construction: coversExposure starts from the (asset, threat) match the old key computed and only ever subtracts. A refactor that made it additive would be a silent-wrong-answer path in the opposite direction"
  */
 
@@ -108,7 +157,7 @@ import type {
 import { canonicaliser } from './canonical-ref.js';
 import { acceptanceCovers, isQualified, type AcceptancePolicy } from './acceptance.js';
 import { countAnnotations } from './feature-filter.js';
-import { handlerScope, scopeEncloses } from './handler-scope.js';
+import { coverageSite, scopeEncloses } from './handler-scope.js';
 
 /** Strip a leading `#` and case so `#sqli`, `sqli` and `SQLi` compare equal. */
 export function normalizeRef(ref: string): string {
@@ -146,8 +195,10 @@ function anchorsContradict(cover: SitedRelation, exposure: SitedRelation): boole
   const a = cover.location.parent_symbol;
   const b = exposure.location.parent_symbol;
   if (a && b && a !== b) return true;
-  const outer = handlerScope(cover.location);
-  const inner = handlerScope(exposure.location);
+  // Sites, not just handlers: a sidecar claim whose `line:` points inside its
+  // `symbol:` is sited at that statement, as the inline comment would be.
+  const outer = coverageSite(cover.location);
+  const inner = coverageSite(exposure.location);
   return !!outer && !!inner && !scopeEncloses(outer, inner);
 }
 
@@ -276,7 +327,9 @@ export function buildCoverageIndex(model: ThreatModel, opts: CoverageOptions = {
   const matching = <T extends SitedRelation>(index: Map<string, T[]>, e: SitedRelation): T[] => {
     const bucket = index.get(pairKey(e, assetKey, scope));
     if (!bucket) return [];
-    return bucket.filter(c => !anchorsContradict(c, e));
+    const ambiguous = new Set((model.application?.conflicts ?? []).map(c => c.id.toLowerCase()));
+    if ([e.asset, e.threat].some(ref => ambiguous.has(normalizeRef(ref)))) return [];
+    return bucket.filter(c => !anchorsContradict(c, e) && !('control' in c && typeof c.control === 'string' && ambiguous.has(normalizeRef(c.control))));
   };
 
   const isMitigated = (e: SitedRelation) => matching(mitigations, e).length > 0;

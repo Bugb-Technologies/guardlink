@@ -1,8 +1,8 @@
 %% GENERATED FILE — do not edit. Regenerate with: guardlink artifacts .
 %% artifact:        by-asset/gate.flows.mmd
-%% scope:           PARTIAL — #gate and its flow neighbourhood, grown until the drawing stopped fitting — 25 neighbour(s) one hop out are not shown
-%% annotation_hash: sha256-v3:5e2636010a3c2c8308f452d1706ad4cedd96ee30bd2a04732f64cd6618e50673
-%% generator:       guardlink@2.6.0
+%% scope:           PARTIAL — #gate and its flow neighbourhood, grown until the drawing stopped fitting — 22 neighbour(s) one hop out are not shown
+%% annotation_hash: sha256-v3:8022e8c3caea41ffd9715a301a374509cd298b6103c347dd2583e844be7ba5ed
+%% generator:       guardlink@2.7.1
 %% ---
 %% This diagram is derived from the annotations in this repository. If
 %% annotation_hash above differs from what `guardlink status .` reports, the
@@ -11,24 +11,20 @@
 %% unrelated to the diagram, so they are reported at emission time, not stored.
 %%{init: {"flowchart": {"nodeSpacing": 44, "rankSpacing": 58, "curve": "basis", "htmlLabels": false}}}%%
 graph LR
-  threatmodel["🧩 ThreatModel"]
+  ledgerfile["🧩 LedgerFile"]
   cli["🧩 GuardLink.CLI"]
-  sourcefiles["🧩 SourceFiles"]
   gate["🧩 GuardLink.Gate"]
+  gitref["🧩 GitRef"]
   agentprompt["🧩 AgentPrompt"]
-  threatmodel -- "📡 runCiChecks" --> cli
-  sourcefiles -- "📡 findAnchorDrift" --> cli
-  threatmodel -- "📡 findExpiringAcceptances" --> cli
+  ledgerfile -- "📡 readLedger" --> cli
+  ledgerfile -- "📡 readHypotheses" --> cli
+  cli -- "📡 rekeyLedgers" --> ledgerfile
   cli -- "📡 runGate" --> gate
-  threatmodel -- "📡 findUnmitigatedPaths" --> cli
-  threatmodel -- "📡 runGate" --> gate
+  gitref -- "🗄️ readFileAtRef" --> gate
+  ledgerfile -- "📡 classifyBoundaryClaims" --> cli
   gate -- "📡 buildGateFollowUp" --> agentprompt
-  gate -- "📡 stripViolations" --> sourcefiles
-  threatmodel -- "📡 lintAnnotations" --> gate
-  threatmodel -- "📡 classifyBoundaryClaims" --> cli
-  threatmodel -- "📡 classifyHypotheses" --> cli
-  cli -- "📡 attachHypotheses" --> threatmodel
-  cli -- "📡 writeConfirmedLine" --> sourcefiles
-  cli -- "📡 applyProposalDecision" --> sourcefiles
-  threatmodel -- "📡 getReviewableExposures" --> cli
-  cli -- "🗄️ writeFile" --> sourcefiles
+  cli -- "📡 writeHypotheses" --> ledgerfile
+  ledgerfile -- "📡 rekeyLedgers" --> cli
+  cli -- "📡 writeLedger" --> ledgerfile
+  cli -- "📡 applyVerification" --> ledgerfile
+  ledgerfile -- "📡 acceptedEntitlements" --> gate

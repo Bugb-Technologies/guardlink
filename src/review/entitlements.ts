@@ -36,6 +36,7 @@
  * @flows ProposalLedger -> #cli via readFile -- "Proposal artifact input"
  * @flows #cli -> SourceFiles via applyProposalDecision -- "Accepted entitlement lands as an @entitles annotation"
  * @handles internal on #cli -- "Processes actor/capability claims, authz citations, and the name of the accepting human"
+ * @flows LedgerFile -> #gate via acceptedEntitlements -- "Exact grants with named accepted decisions supply provenance to new-claim lint; missing, malformed and undecided records are not approvals"
  * @audit #cli -- "Every acceptance records who accepted, when, and where the annotation landed; an inert or ownership-class acceptance records the acknowledgement that was required to make it"
  * @comment -- "There is no MCP accept tool and no agent-callable accept path: the only writer of an accepted entitlement is a human at `guardlink entitle`, which is why the CLI is the surface and this module refuses a decision with no name on it"
  */
@@ -48,7 +49,7 @@ import { normalizeName } from '../parser/normalize.js';
 import { parseLine } from '../parser/parse-line.js';
 import { escapeDesc, insertAnnotationsAt, oneLine, type CommentStyle } from './index.js';
 import type {
-  EntitlementCitation, EntitlesAnnotation, ParseDiagnostic, ThreatModel,
+  EntitlementCitation, EntitlesAnnotation, ParseDiagnostic, ThreatModel, ThreatModelEntitlement,
 } from '../types/index.js';
 
 // ─── Types ──────────────────────────────────────────────────────────
@@ -169,6 +170,8 @@ export const PROPOSALS_FILE = 'entitlement-proposals.json';
 
 /** A ledger is a review queue for a dozen role/capability pairs (§3.6), not a database. */
 const MAX_LEDGER_BYTES = 512 * 1024;
+/** The same bound, for a caller reading the ledger from somewhere other than the working tree. */
+export const ENTITLEMENT_LEDGER_MAX_BYTES = MAX_LEDGER_BYTES;
 
 /** Mirrors the CAPABILITY fragment in parse-line.ts — the capability is a join key, not prose. */
 const CAPABILITY_RE = /^[A-Za-z][A-Za-z0-9_.\-]*$/;
@@ -376,6 +379,18 @@ export async function loadProposals(root: string): Promise<ProposalLedger> {
     throw new Error(`${PROPOSALS_FILE} is larger than ${MAX_LEDGER_BYTES} bytes — refusing to parse`);
   }
   return parseLedger(raw, path);
+}
+
+/**
+ * The ledger as committed at a base ref (`raw` is null when the file did not exist there): the
+ * decisions a human had already accepted before the change under check.
+ */
+export function parseLedgerAtRef(raw: string | null, where: string): ProposalLedger {
+  if (raw === null) return emptyLedger();
+  if (raw.length > MAX_LEDGER_BYTES) {
+    throw new Error(`${where} is larger than ${MAX_LEDGER_BYTES} bytes — refusing to parse`);
+  }
+  return parseLedger(raw, where);
 }
 
 export function parseLedger(raw: string, where: string): ProposalLedger {
@@ -874,6 +889,20 @@ export function findUnacceptedEntitlements(
     });
   }
   return diagnostics;
+}
+
+/**
+ * Current model records backed by the same named human decision and exact grant.
+ * New-claim lint must not stretch an imprecise proposal key to another asset,
+ * threat or capability; a proposed/deferred/rejected claim is not an approval.
+ */
+export function acceptedEntitlements(model: ThreatModel, ledger: ProposalLedger): ThreatModelEntitlement[] {
+  const ref = (value?: string) => value ? normalizeName(bareRef(value)) : '';
+  return (model.entitlements ?? []).filter(en => ledger.proposals.some(p =>
+    p.status === 'accepted' && p.decision?.status === 'accepted' && !!p.decision.by.trim()
+    && ref(p.actor) === ref(en.actor) && normalizeName(p.capability) === normalizeName(en.capability)
+    && ref(p.asset) === ref(en.asset) && ref(p.threat) === ref(en.threat),
+  ));
 }
 
 /** Convenience wrapper: load the ledger and run the §3.6 check, or nothing. */

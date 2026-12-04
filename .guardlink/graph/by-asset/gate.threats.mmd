@@ -1,8 +1,8 @@
 %% GENERATED FILE — do not edit. Regenerate with: guardlink artifacts .
 %% artifact:        by-asset/gate.threats.mmd
 %% scope:           PARTIAL — #gate only — its own threats and controls
-%% annotation_hash: sha256-v3:5e2636010a3c2c8308f452d1706ad4cedd96ee30bd2a04732f64cd6618e50673
-%% generator:       guardlink@2.6.0
+%% annotation_hash: sha256-v3:8022e8c3caea41ffd9715a301a374509cd298b6103c347dd2583e844be7ba5ed
+%% generator:       guardlink@2.7.1
 %% ---
 %% This diagram is derived from the annotations in this repository. If
 %% annotation_hash above differs from what `guardlink status .` reports, the
@@ -13,8 +13,12 @@
 graph LR
   gate["🔷 GuardLink.Gate"]
   arbitrary_write["🟠 Arbitrary_File_Write (cwe:CWE-73)"]:::threat
+  config_tamper["🟡 Config_Tampering (cwe:CWE-15)"]:::threat
+  config_validation["🛡️ Config_Validation"]:::control
   path_validation["🛡️ Path_Validation"]:::control
   gate -. exposes .-> arbitrary_write
+  config_validation -- mitigates --> config_tamper
+  config_validation -. protects .-> gate
   path_validation -- mitigates --> arbitrary_write
   path_validation -. protects .-> gate
   classDef threat fill:#3a1010,stroke:#ea1d1d,color:#f0f0f0,stroke-width:1.3px
