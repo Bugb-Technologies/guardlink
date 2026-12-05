@@ -5,6 +5,30 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## \[Unreleased\]
 
+## \[2.7.2\] - 2026-12-04
+
+### Upgrading
+
+- **Regenerate committed artifacts after upgrading** with `guardlink artifacts .` so their generator stamps match 2.7.2.
+- **MCP `guardlink_threat_report` no longer calls a model provider unless the server opts in.** Set `GUARDLINK_MCP_ALLOW_MODEL_API=1` in the MCP server's environment to let it use inherited provider credentials, send the threat model to the provider and incur charges. Without it, the tool returns the framework prompt and the model for the calling agent to analyse, as it already did with no key set, and a call that names a `provider` is refused with that instruction.
+- **Claim keys moved to version 2 for claims with pointer references.** Ledgers (`.guardlink/verified.json`, `.guardlink/hypotheses.json`) written by 2.7.1 or earlier are re-keyed when read, and the next write saves them with `claim_key_version: 2`. If you are about to edit pointer references (`sast:`, `record:` and the like) on tested claims, run `guardlink rekey .` once first: an old key that hashed the previous value cannot be recomputed afterwards. A claim whose refs are all `cwe:`, `owasp:`, `attack:` or `capec:` keeps its key.
+- **Sidecar coverage can open an exposure.** In external annotation mode, a `@mitigates` no longer covers an `@exposes` at a different statement of the same handler when both `@source` blocks point inside one `symbol:` (see Fixed). Expect such an exposure to appear in `validate`, `diff` and `ci`. To state that a control covers the whole handler, point its `line:` at the declaration, or omit `symbol:`.
+- **JSON-output additions.** `SourceLocation` gains optional `statement` (`{ start_line, end_line }`, sidecar claims only). Both ledgers gain optional `claim_key_version`. `guardlink hypothesis list --json` records gain `external_refs` (the schema stays `guardlink.hypotheses-list/v1`). Every MCP tool now carries MCP tool annotations: `title`, `readOnlyHint`, `destructiveHint`. The model version (`1.2.0`) is unchanged.
+
+### Added
+
+- **`guardlink rekey [dir]`** rewrites `verified.json` and `hypotheses.json` under the current claim-key scheme, keys and version stamp only: no entry is added, dropped, re-verified or re-dated. `--dry-run` reports what would change; `--format json` emits `guardlink.rekey/v1`. Absent, corrupt and current ledgers are left alone. (#108)
+- **MCP tool metadata.** Every tool declares a human title and whether it only reads or can write. Read-only tools (parse, status, validate, lookup, context, graph and the rest) say so. Tools that write files or annotations (annotate apply, reanchor, report, dashboard, SARIF, sync, clear, review, entitlement proposals, threat report) are marked destructive, so a client can ask before calling them. (#107)
+- **Continuous threat modelling, explained.** The README now explains how GuardLink keeps a threat model current from design to code and how it is enforced. Integration details and example results moved to `docs/README_DETAILS.md`. (#102)
+
+### Fixed
+
+- **A tested claim keeps its outcome when a scanner's finding id changes.** A claim key included every external reference, so adding or changing a pointer such as `sast:<finding id>` re-keyed the claim, and its recorded verification and hypothesis outcome read as unverified and untested. Only the taxonomy references named in SPEC §2.8 (`cwe`, `owasp`, `attack`, `capec`) are now part of identity. Scan reports stamped with an old key still join when no current key matches. `guardlink diff` reports a changed reference as a modified exposure, and `lint --since` no longer counts the claim as added. (#108)
+- **The safe branch of a handler no longer covers its vulnerable branch in sidecars.** A sidecar `@source … line:N symbol:S` anchored to the whole of `S` and ignored `N`, so an `@exposes` on one branch and an `@mitigates` on another of the same handler read as one site. Reported from VAmPI: `validate` said "no unmitigated exposures" with the break recorded. A sidecar claim whose `line:` lies inside its symbol is now sited at that statement for coverage, as an inline comment already was. Anchors, their hashes and route attribution stay on the symbol. Measured on 16 real models before landing: no exposure changed state. Every surface (validate, diff, ci, SARIF, MCP, dashboard) uses the one predicate. (#109)
+- **A large System model fills the panel.** Past 25 assets the dashboard's System model packs groups whole into columns sized to the diagram panel, instead of one 346 px strip thousands of pixels tall. Asset boxes widen to fit their names (188 to 260 px), and arc bands and gutters widen with the flows they carry. Every node gets an SVG `<title>` with its full name. A 121-asset synthetic model now draws in 3 columns at 1103 × 2036, with no horizontal scroll at a 1440 px window. Models of 25 assets or fewer draw as before. (#110)
+- **A long MCP launch command is marked as cut.** The Agents page cut it at 80 characters with no sign. It now ends in "…" and carries the full command in its title. (#110)
+- **`guardlink_threat_report` gates credential discovery as well as generation:** without the opt-in, provider configuration is not read at all. (#107)
+
 ## \[2.7.1\] - 2026-11-17
 
 ### Upgrading
