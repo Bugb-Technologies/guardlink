@@ -195,6 +195,26 @@ describe('shell rules: what a pre-approved prefix hands out', () => {
   });
 });
 
+describe('reading Codex hooks', () => {
+  it('finds the standalone Lab 3 hook and cites its generated execute effect', () => {
+    const file = '.codex/hooks.json';
+    const root = repo({
+      [file]: JSON.stringify({
+        hooks: { PostToolUse: [{ hooks: [{ command: 'pnpm fix', type: 'command' }], matcher: 'Write|Edit' }] },
+      }, null, 2),
+    });
+    const result = read(root);
+    expect(result.block.files).toMatchObject([{ path: file, harnesses: ['codex'], scope: 'root' }]);
+    expect(result.block.hooks).toMatchObject([
+      { harness: 'codex', event: 'PostToolUse', matcher: 'Write|Edit', command: 'pnpm fix', file, line: 7 },
+    ]);
+    expect(result.effects).toMatchObject([{
+      effect: 'execute', origin: 'agent-config', location: { file, line: 7 },
+      source: { harness: 'codex', pointer: '/hooks/PostToolUse/0/hooks/0/command' },
+    }]);
+  });
+});
+
 describe('reading Claude Code settings', () => {
   const SETTINGS = [
     '{',
