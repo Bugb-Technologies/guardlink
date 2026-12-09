@@ -24,16 +24,16 @@ a small neighbourhood into a hairball.
 | [`agent-launcher.flows.mmd`](by-asset/agent-launcher.flows.mmd) | #agent-launcher and its flow neighbourhood, grown until the drawing stopped fitting — 33 neighbour(s) one hop out are not shown |
 | [`blame.threats.mmd`](by-asset/blame.threats.mmd) | #blame only — its own threats and controls |
 | [`blame.flows.mmd`](by-asset/blame.flows.mmd) | #blame and its flow neighbourhood, grown until the drawing stopped fitting — 30 neighbour(s) one hop out are not shown |
-| [`cli.threats.mmd`](by-asset/cli.threats.mmd) | #cli only — its own threats and controls, narrowed to high and critical (16 lower-severity claim(s) omitted to keep it readable) |
-| [`cli.flows.mmd`](by-asset/cli.flows.mmd) | #cli and its flow neighbourhood, grown until the drawing stopped fitting — 27 neighbour(s) one hop out are not shown |
+| [`cli.threats.mmd`](by-asset/cli.threats.mmd) | #cli only — its own threats and controls, narrowed to high and critical (17 lower-severity claim(s) omitted to keep it readable) |
+| [`cli.flows.mmd`](by-asset/cli.flows.mmd) | #cli and its flow neighbourhood, grown until the drawing stopped fitting — 28 neighbour(s) one hop out are not shown |
 | [`codegraph.threats.mmd`](by-asset/codegraph.threats.mmd) | #codegraph only — its own threats and controls |
 | [`codegraph.flows.mmd`](by-asset/codegraph.flows.mmd) | #codegraph and its flow neighbourhood, grown until the drawing stopped fitting — 40 neighbour(s) one hop out are not shown |
 | [`dashboard.threats.mmd`](by-asset/dashboard.threats.mmd) | #dashboard only — its own threats and controls |
-| [`dashboard.flows.mmd`](by-asset/dashboard.flows.mmd) | #dashboard and its flow neighbourhood, grown until the drawing stopped fitting — 15 neighbour(s) one hop out are not shown |
+| [`dashboard.flows.mmd`](by-asset/dashboard.flows.mmd) | #dashboard and its flow neighbourhood, grown until the drawing stopped fitting — 16 neighbour(s) one hop out are not shown |
 | [`diff.threats.mmd`](by-asset/diff.threats.mmd) | #diff only — its own threats and controls |
 | [`diff.flows.mmd`](by-asset/diff.flows.mmd) | #diff and its flow neighbourhood, grown until the drawing stopped fitting — 13 neighbour(s) one hop out are not shown |
 | [`estate-view.threats.mmd`](by-asset/estate-view.threats.mmd) | #estate-view only — its own threats and controls |
-| [`estate-view.flows.mmd`](by-asset/estate-view.flows.mmd) | #estate-view and its flow neighbourhood, grown until the drawing stopped fitting — 25 neighbour(s) one hop out are not shown |
+| [`estate-view.flows.mmd`](by-asset/estate-view.flows.mmd) | #estate-view and its flow neighbourhood, grown until the drawing stopped fitting — 26 neighbour(s) one hop out are not shown |
 | [`gate.threats.mmd`](by-asset/gate.threats.mmd) | #gate only — its own threats and controls |
 | [`gate.flows.mmd`](by-asset/gate.flows.mmd) | #gate and its flow neighbourhood, grown until the drawing stopped fitting — 23 neighbour(s) one hop out are not shown |
 | [`init.threats.mmd`](by-asset/init.threats.mmd) | #init only — its own threats and controls, narrowed to high and critical (8 lower-severity claim(s) omitted to keep it readable) |
@@ -41,21 +41,21 @@ a small neighbourhood into a hairball.
 | [`llm-client.threats.mmd`](by-asset/llm-client.threats.mmd) | #llm-client only — its own threats and controls, narrowed to high and critical (13 lower-severity claim(s) omitted to keep it readable) |
 | [`llm-client.flows.mmd`](by-asset/llm-client.flows.mmd) | #llm-client and its flow neighbourhood, grown until the drawing stopped fitting — 16 neighbour(s) one hop out are not shown |
 | [`mcp.threats.mmd`](by-asset/mcp.threats.mmd) | #mcp only — its own threats and controls, narrowed to high and critical (13 lower-severity claim(s) omitted to keep it readable) |
-| [`mcp.flows.mmd`](by-asset/mcp.flows.mmd) | #mcp and its flow neighbourhood, grown until the drawing stopped fitting — 28 neighbour(s) one hop out are not shown |
+| [`mcp.flows.mmd`](by-asset/mcp.flows.mmd) | #mcp and its flow neighbourhood, grown until the drawing stopped fitting — 29 neighbour(s) one hop out are not shown |
 | [`merge-engine.threats.mmd`](by-asset/merge-engine.threats.mmd) | #merge-engine only — its own threats and controls |
-| [`merge-engine.flows.mmd`](by-asset/merge-engine.flows.mmd) | #merge-engine and its flow neighbourhood, grown until the drawing stopped fitting — 40 neighbour(s) one hop out are not shown |
-| [`parser.threats.mmd`](by-asset/parser.threats.mmd) | #parser only — its own threats and controls, narrowed to high and critical (48 lower-severity claim(s) omitted to keep it readable) |
-| [`parser.flows.mmd`](by-asset/parser.flows.mmd) | #parser and its flow neighbourhood, grown until the drawing stopped fitting — 24 neighbour(s) one hop out are not shown |
+| [`merge-engine.flows.mmd`](by-asset/merge-engine.flows.mmd) | #merge-engine and its flow neighbourhood, grown until the drawing stopped fitting — 41 neighbour(s) one hop out are not shown |
+| [`parser.threats.mmd`](by-asset/parser.threats.mmd) | #parser only — its own threats and controls, narrowed to high and critical (53 lower-severity claim(s) omitted to keep it readable) |
+| [`parser.flows.mmd`](by-asset/parser.flows.mmd) | #parser and its flow neighbourhood, grown until the drawing stopped fitting — 25 neighbour(s) one hop out are not shown |
 | [`report.threats.mmd`](by-asset/report.threats.mmd) | #report only — its own threats and controls |
-| [`report.flows.mmd`](by-asset/report.flows.mmd) | #report and its flow neighbourhood, grown until the drawing stopped fitting — 11 neighbour(s) one hop out are not shown |
+| [`report.flows.mmd`](by-asset/report.flows.mmd) | #report and its flow neighbourhood, grown until the drawing stopped fitting — 13 neighbour(s) one hop out are not shown |
 | [`report-metadata.threats.mmd`](by-asset/report-metadata.threats.mmd) | #report-metadata only — its own threats and controls |
 | [`report-metadata.flows.mmd`](by-asset/report-metadata.flows.mmd) | #report-metadata and its flow neighbourhood, grown until the drawing stopped fitting — 27 neighbour(s) one hop out are not shown |
 | [`sarif.threats.mmd`](by-asset/sarif.threats.mmd) | #sarif only — its own threats and controls |
 | [`sarif.flows.mmd`](by-asset/sarif.flows.mmd) | #sarif and its flow neighbourhood, grown until the drawing stopped fitting — 11 neighbour(s) one hop out are not shown |
 | [`suggest.threats.mmd`](by-asset/suggest.threats.mmd) | #suggest only — its own threats and controls |
-| [`suggest.flows.mmd`](by-asset/suggest.flows.mmd) | #suggest and its flow neighbourhood, grown until the drawing stopped fitting — 23 neighbour(s) one hop out are not shown |
+| [`suggest.flows.mmd`](by-asset/suggest.flows.mmd) | #suggest and its flow neighbourhood, grown until the drawing stopped fitting — 24 neighbour(s) one hop out are not shown |
 | [`tui.threats.mmd`](by-asset/tui.threats.mmd) | #tui only — its own threats and controls |
-| [`tui.flows.mmd`](by-asset/tui.flows.mmd) | #tui and its flow neighbourhood, grown until the drawing stopped fitting — 27 neighbour(s) one hop out are not shown |
+| [`tui.flows.mmd`](by-asset/tui.flows.mmd) | #tui and its flow neighbourhood, grown until the drawing stopped fitting — 28 neighbour(s) one hop out are not shown |
 | [`workspace-config.threats.mmd`](by-asset/workspace-config.threats.mmd) | #workspace-config only — its own threats and controls |
 | [`workspace-config.flows.mmd`](by-asset/workspace-config.flows.mmd) | #workspace-config and its flow neighbourhood, grown until the drawing stopped fitting — 29 neighbour(s) one hop out are not shown |
 | [`workspace-link.flows.mmd`](by-asset/workspace-link.flows.mmd) | #workspace-link and its flow neighbourhood, grown until the drawing stopped fitting — 42 neighbour(s) one hop out are not shown |
@@ -85,7 +85,7 @@ size so you know which you are about to open.
 | File | What it shows | Size |
 |---|---|---|
 | [`threat-graph.mmd`](threat-graph.mmd) | Every component, the threats declared on it, and the controls that answer them. | 226 edges — **past the readable size** |
-| [`dataflow.mmd`](dataflow.mmd) | Every `@flows` between components, with trust boundaries drawn as zones. | 241 edges — **past the readable size** |
+| [`dataflow.mmd`](dataflow.mmd) | Every `@flows` between components, with trust boundaries drawn as zones. | 245 edges — **past the readable size** |
 | [`attack-surface.mmd`](attack-surface.mmd) | Exposures per component, worst first. | 0 edges |
 
 ## One feature at a time
@@ -107,6 +107,6 @@ size so you know which you are about to open.
 
 ---
 
-Generated by guardlink@2.7.2 from annotation hash `sha256-v3:fca32b759de6d544c4fb7396883816d530a4fb68f4995b9392f07113d0e588bf`. If that
+Generated by guardlink@2.7.2 from annotation hash `sha256-v3:449555d9e32f5a35e0bbb6974fa9ab77afe1cfaf1f6f00fb337f9706300b6e80`. If that
 differs from what `guardlink status .` reports, everything here is stale —
 regenerate rather than trusting it.

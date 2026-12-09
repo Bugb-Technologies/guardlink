@@ -1,6 +1,6 @@
 %% GENERATED FILE — do not edit. Regenerate with: guardlink artifacts .
 %% artifact:        attack-surface.mmd
-%% annotation_hash: sha256-v3:fca32b759de6d544c4fb7396883816d530a4fb68f4995b9392f07113d0e588bf
+%% annotation_hash: sha256-v3:449555d9e32f5a35e0bbb6974fa9ab77afe1cfaf1f6f00fb337f9706300b6e80
 %% generator:       guardlink@2.7.2
 %% ---
 %% This diagram is derived from the annotations in this repository. If
@@ -92,11 +92,11 @@ graph TB
   end
   subgraph A_parser["GuardLink.Parser · ⚠ 1 open"]
     direction TB
-    E48["✅ Path_Traversal ×9"]:::sev_high
+    E48["✅ Path_Traversal ×10"]:::sev_high
     E49["✅ Arbitrary_File_Write ×3"]:::sev_high
-    E50["✅ Insecure_Deserialization ×4"]:::sev_med
-    E51["✅ Config_Tampering"]:::sev_med
-    E52["✅ Denial_of_Service ×9"]:::sev_med
+    E50["✅ Insecure_Deserialization ×5"]:::sev_med
+    E51["✅ Denial_of_Service ×10"]:::sev_med
+    E52["✅ Config_Tampering"]:::sev_med
     E53["✅ ReDoS ×2"]:::sev_med
     E54["✅ Prompt_Injection"]:::sev_med
     E55["✅ Child_Process_Injection ×2"]:::sev_low
@@ -125,7 +125,7 @@ graph TB
     direction TB
     E67["✅ Command_Injection ×2"]:::sev_crit
     E68["✅ Path_Traversal ×2"]:::sev_high
-    E69["✅ Arbitrary_File_Write ×12"]:::sev_high
+    E69["✅ Arbitrary_File_Write ×13"]:::sev_high
     E70["✅ API_Key_Exposure"]:::sev_high
     E71["✅ Denial_of_Service"]:::sev_med
     E72["✅ Insecure_Deserialization ×2"]:::sev_med

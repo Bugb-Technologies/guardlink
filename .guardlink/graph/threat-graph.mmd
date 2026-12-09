@@ -1,6 +1,6 @@
 %% GENERATED FILE — do not edit. Regenerate with: guardlink artifacts .
 %% artifact:        threat-graph.mmd
-%% annotation_hash: sha256-v3:fca32b759de6d544c4fb7396883816d530a4fb68f4995b9392f07113d0e588bf
+%% annotation_hash: sha256-v3:449555d9e32f5a35e0bbb6974fa9ab77afe1cfaf1f6f00fb337f9706300b6e80
 %% generator:       guardlink@2.7.2
 %% ---
 %% This diagram is derived from the annotations in this repository. If
@@ -118,6 +118,7 @@ graph LR
   cli -. exposes .-> dos
   parser -. exposes .-> insecure_deser
   parser -. exposes .-> path_traversal
+  parser -. exposes .-> dos
   blame -. exposes .-> path_traversal
   blame -. exposes .-> dos
   blame -. exposes .-> redos
@@ -160,7 +161,6 @@ graph LR
   suggest -. exposes .-> dos
   parser -. exposes .-> config_tamper
   parser -. exposes .-> child_proc_injection
-  parser -. exposes .-> dos
   parser -. exposes .-> arbitrary_write
   parser -. exposes .-> redos
   parser -. exposes .-> data_exposure
@@ -213,6 +213,8 @@ graph LR
   resource_limits -. protects .-> cli
   config_validation -. protects .-> parser
   path_validation -. protects .-> parser
+  resource_limits -. protects .-> parser
+  fail_closed -. protects .-> cli
   path_validation -. protects .-> blame
   resource_limits -. protects .-> blame
   regex_anchoring -- mitigates --> redos
@@ -222,7 +224,6 @@ graph LR
   identity_redaction -. protects .-> blame
   key_redaction -. protects .-> report
   key_redaction -. protects .-> cli
-  fail_closed -. protects .-> cli
   config_validation -- mitigates --> config_tamper
   config_validation -. protects .-> gate
   param_commands -. protects .-> codegraph
@@ -263,7 +264,6 @@ graph LR
   input_sanitize -- mitigates --> insecure_deser
   input_sanitize -. protects .-> parser
   regex_anchoring -. protects .-> parser
-  resource_limits -. protects .-> parser
   prefix_ownership -- mitigates --> tag_collision
   prefix_ownership -. protects .-> parser
   param_commands -. protects .-> cli

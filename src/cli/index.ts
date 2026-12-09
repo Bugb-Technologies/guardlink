@@ -312,6 +312,46 @@ program
   });
 
 /**
+ * @mitigates #cli against #vacuous-pass using #fail-closed -- "release-pack exits non-zero on incomplete evidence or if the inputs cannot be read and packaged"
+ */
+program
+  .command('release-pack')
+  .description('Write an offline release evidence pack with a CycloneDX ML-BOM')
+  .argument('<release>', 'Release name used in .guardlink/releases/<release>.json')
+  .argument('[dir]', 'Project directory', '.')
+  .requiredOption('-o, --output <dir>', 'Write the pack to a new directory under an existing parent')
+  .action(async (release: string, dir: string, opts: { output: string }) => {
+    try {
+      const { readReleaseDeclarations, buildReleaseAttestation } = await import('../attest/index.js');
+      const { writeReleasePack } = await import('../bom/release-pack.js');
+      const { workspaceContainer } = await import('../workspace/discovery.js');
+      const root = resolve(dir);
+      if (workspaceContainer(root)) throw new Error('Select one release project within the workspace.');
+      const inputs = readReleaseDeclarations(root, release);
+      const { model, diagnostics } = await parseProject({
+        root,
+        project: readConfiguredProject(root) ?? undefined,
+        application: false,
+        anchors: false,
+        agentConfig: false,
+        checkSiblings: false,
+        allowMissingArtifactParents: true,
+      });
+      printDiagnostics(diagnostics);
+      if (diagnostics.some(d => d.level !== 'warning')) throw new Error('Fix annotation errors before packaging the release.');
+      const evidence = await buildReleaseAttestation(root, model.artifacts ?? [], inputs);
+      writeReleasePack(opts.output, release, model, evidence);
+      console.log(`Release evidence ${evidence.status}: ${JSON.stringify(opts.output)}`);
+      if (evidence.status === 'incomplete') process.exitCode = 1;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      // eslint-disable-next-line no-control-regex -- strip terminal control characters from path errors
+      console.error(`Error: ${message.replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, ' ')}`);
+      process.exitCode = 1;
+    }
+  });
+
+/**
  * @comment -- "attest prints the local comparison before failing on drift; a thrown refusal is reported as a single error message"
  */
 program
