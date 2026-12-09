@@ -453,6 +453,18 @@ Names a principal in the system's authorization model — a **role**, not a pers
 
 `@actor` is *not* `@owns`: `@owns` names the team responsible for reviewing an asset, while `@actor` names authority that code enforces. An actor id declared twice is an error, matching `@asset`/`@threat`/`@control`.
 
+#### `@artifact` — Declare a File Digest and Optional Parent
+
+```
+@artifact <name> (#id) sha256:<hex> file:<path> [format:<format>] [from:#parent] [-- "<description>"]
+```
+
+Declare one file next to the converter, evaluator, or loader that produces or uses it. The name follows the definition name grammar. The ID is required and shares the project's definition namespace. The SHA-256 must contain exactly 64 hexadecimal characters and is normalized to lowercase.
+
+The required `file:` clause identifies the file independently of the annotation's source location. Paths are project-relative, slash-separated, and may be double-quoted for spaces. Empty segments, dot segments, backslashes, colons, and control characters are invalid. The optional format is one of `gguf`, `safetensors`, and `openvino`. Use one declaration per file for a model that spans several files.
+
+The optional `from:` clause records the declared parent artifact. It must reference another artifact by its local `#id`. Forward references are valid. Unresolved references, references to other definition types, and cycles are errors. The relationship records declared lineage. Byte verification checks each declared file independently.
+
 ### 3.2. Relationship Annotations
 
 These annotations connect assets, threats, and controls into a graph.
@@ -1524,6 +1536,23 @@ invented. This is an inventory conversion, not vulnerability analysis, runtime
 attestation or proof of enforcement.
 
 
+### 5.9. Artifact declarations and local verification
+
+The optional `artifacts` array appears in the parsed model, generated model JSON, and JSON reports when declarations exist. Each record has `id` (without `#`), `name`, `path`, `sha256` (lowercase hex without the algorithm prefix), and `location` (§5.2). `format`, `parent` (including `#`), and `description` appear when declared. Older reports and projects without declarations may lack the array. Merged views prefix each path and location with its member path. Artifact IDs and parent references remain local to that member. Markdown reports list the declarations with their source locations.
+
+The annotation hash includes the declared file binding and lineage. The model and its hash describe declarations. Checking file contents is a separate, read-only operation.
+
+`guardlink verify-artifacts [dir] [--json]` reads local regular files and streams their bytes through SHA-256. Symlink targets must stay inside the project directory. Run against a stable checkout and completed artifact files. Verification works offline and reads file bytes directly.
+
+| Result | Meaning |
+|--------|---------|
+| `matched` | The computed SHA-256 equals the declared digest. |
+| `mismatch` | The computed SHA-256 differs. Output includes both digests. |
+| `missing` | The declared path has no file. |
+| `not-checked` | The file could not be checked, for example because it is unreadable, is outside the project, or is a directory. |
+
+The command exits 0 only when at least one artifact was checked and every declaration matched. It exits 1 on mismatches, missing files, unchecked files, parse errors, or an empty declaration set. JSON output has a `results` array with the declarations and per-file `status`. Computed digests appear in `actual_sha256`. Missing and unchecked rows include a `reason`. A project-level inability to check adds a top-level `status: "not-checked"` and `reason`.
+
 ## 6. SARIF Output Mapping
 
 `guardlink sarif` (and the MCP `guardlink_sarif` tool and the TUI `/sarif` command, which produce the same document) exports the threat model as one SARIF 2.1.0 run for GitHub code scanning, VS Code, Azure DevOps and other SARIF consumers. This section describes what that export contains, and what it deliberately leaves out.
@@ -1555,7 +1584,7 @@ Every other annotation is **not** a result:
 | `@assumes`, `@handles`, `@audit` | `relatedLocations` on results for the same asset (§6.6) | Context, not findings. |
 | `@transfers` | `relatedLocations` on results for the same asset and threat (§6.6). A transfer does not cover an exposure. | Context, not findings. |
 | `@ticket` | `properties.tickets` — `[{ref, sla?, assignee?, due?}]` — on each `@exposes` and `@confirmed` result whose pair carries one, appended last and only when present | Work already filed, not a finding. A model without `@ticket` exports byte-identically. |
-| `@validates`, `@owns`, `@feature`, `@comment`, `@shield` | Not exported | — |
+| `@validates`, `@owns`, `@feature`, `@artifact`, `@comment`, `@shield` | Not exported | — |
 | `@actor` / `@entitles` | **Not exported.** No result, no suppression, no property on any result, and nothing in the declared context | See below. |
 | `@agents`, `@reaches`, `@effects`, `@gates` | Not in the `github` profile. The `pentest` profile appends a `guardlink/agent-reach` result per reach and per mutating effect (§6.8). | Targets to test, not findings. A reach result would change the result index every consumer keys on, which is why it is only appended, and only in `pentest`. |
 | Rows generated from agent configuration (§5.6) | Not in either profile. | What configuration *allows* is judged by a scanner that reads it; the export lists the claims people wrote. The rows are in the model export with their `source`, which a scanner's finding joins on through the claim key. |

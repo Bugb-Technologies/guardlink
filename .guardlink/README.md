@@ -10,8 +10,8 @@ decisions that are not visible there, such as which risks a human has accepted.
 
 This file is generated. Run `guardlink sync` to refresh it; do not edit it by hand.
 
-Current model: 1186 annotations · 21 assets · 16 threats · 14 controls · 170 exposures · 256 flows
-Content hash: `sha256-v3:917b0f8169d220649de6318cde76e8fc5202e352fc448d9d09ab1e87decce37c` — identical hash means identical hashed annotation content, not unchanged code, anchors or agent configuration.
+Current model: 1195 annotations · 21 assets · 16 threats · 14 controls · 172 exposures · 257 flows
+Content hash: `sha256-v3:fca32b759de6d544c4fb7396883816d530a4fb68f4995b9392f07113d0e588bf` — identical hash means identical hashed annotation content, not unchanged code, anchors or agent configuration.
 
 ---
 

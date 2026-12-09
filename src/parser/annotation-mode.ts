@@ -56,7 +56,7 @@ function evidenceLocations(model: ThreatModel): SourceLocation[] {
     ...model.ownership, ...model.data_handling, ...model.assumptions,
     ...(model.actors || []), ...(model.entitlements || []),
     ...(model.reaches || []), ...(model.effects || []), ...(model.gates || []), ...(model.tickets || []),
-    ...model.shields, ...model.features, ...model.comments,
+    ...model.shields, ...model.features, ...model.comments, ...(model.artifacts ?? []),
   ].map(a => a.location);
 }
 

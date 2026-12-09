@@ -25,7 +25,7 @@ export type AnnotationVerb =
   // Lifecycle
   | 'validates' | 'audit' | 'owns' | 'handles' | 'assumes'
   // Metadata
-  | 'feature'
+  | 'feature' | 'artifact'
   // Special
   | 'comment' | 'shield' | 'shield:begin' | 'shield:end';
 
@@ -350,6 +350,12 @@ export interface FeatureAnnotation extends BaseAnnotation {
   feature: string;
 }
 
+export type ArtifactFormat = 'gguf' | 'safetensors' | 'openvino';
+
+export interface ArtifactAnnotation extends BaseAnnotation, ThreatModelArtifact {
+  verb: 'artifact';
+}
+
 export interface CommentAnnotation extends BaseAnnotation {
   verb: 'comment';
 }
@@ -377,6 +383,7 @@ export type Annotation =
   | HandlesAnnotation
   | AssumesAnnotation
   | FeatureAnnotation
+  | ArtifactAnnotation
   | CommentAnnotation
   | ShieldAnnotation;
 
@@ -725,6 +732,8 @@ export interface ThreatModel {
   confirmed: ThreatModelConfirmed[];
   /** Open tracker tickets (@ticket). Optional so report JSON written before it still satisfies the schema. */
   tickets?: ThreatModelTicket[];
+  /** File digest declarations. Absent in older models and projects with no declarations. */
+  artifacts?: ThreatModelArtifact[];
   acceptances: ThreatModelAcceptance[];
   transfers: ThreatModelTransfer[];
   flows: ThreatModelFlow[];
@@ -1060,6 +1069,23 @@ export interface ThreatModelFeature {
   location: SourceLocation;
 }
 
+/** Expected content and declared lineage of one file. Verification is a separate operation. */
+export interface ThreatModelArtifact {
+  /** Project-local definition ID, without `#`. */
+  id: string;
+  name: string;
+  /** Forward-slash path relative to the project root. */
+  path: string;
+  /** Expected SHA-256 as 64 lowercase hexadecimal characters. */
+  sha256: string;
+  format?: ArtifactFormat;
+  /** Reference to the parent artifact as `#id`. */
+  parent?: string;
+  description?: string;
+  /** The declaring code location, independent of the artifact's path. */
+  location: SourceLocation;
+}
+
 export interface ThreatModelComment {
   description?: string;
   location: SourceLocation;
@@ -1186,6 +1212,8 @@ export type DiagnosticCode =
   | 'ticket-malformed-due'
   /** `@ticket` names a threat/asset pair no `@exposes` or `@confirmed` declares: the ticket tracks a risk the model does not hold. */
   | 'ticket-without-exposure'
+  /** An artifact's parent chain leads back to the artifact. */
+  | 'artifact-parent-cycle'
   /** A `.gal` sidecar sits somewhere other than its conventional path. */
   | 'off-convention-gal'
   /** An on-convention `.gal` sidecar carries `@source` blocks for other files. */

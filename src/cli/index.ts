@@ -51,6 +51,7 @@ import { resolve, basename, join, isAbsolute, relative } from 'node:path';
 import { readFileSync, writeFileSync, existsSync, mkdirSync, statSync } from 'node:fs';
 import { AGENT_CONFIG_ENV } from '../parser/parse-project.js';
 import { parseProject, findDanglingRefs, findUnmitigatedExposures, findAcceptedWithoutAudit, findAcceptedExposures, findUndeclaredActors, findAgentReachConflicts, findAgentConfigDiagnostics, findInertEntitlements, findImpreciseEntitlements, findOffConventionGalFiles, findUnresolvedBoundarySides, findTicketDiagnostics, ticketStatusResolver, checkHandoff, HANDOFF_COMMAND, findAnchorDrift, applyReanchor, migrateAnnotationMode, annotationsLeftBehind, computeAnnotationHash, computeAnchorHash, canonicalAnchorRecords, countAnchors, lostAnchors, clearAnnotations, listFeatures, filterByFeature, getFeatureSummaries, readAcceptancePolicy, findAcceptanceDefects, acceptanceBlastRadius, formatBlastRadius, DEFAULT_ACCEPTANCE_POLICY, MAX_ACCEPTANCE_WARN_DAYS, ACCEPTANCE_REGISTER_NOTE, ACCEPTANCE_REGISTER_SHORT, readLedger, writeLedger, classifyClaims, migrateClaimKeys, CLAIM_KEY_VERSION, planVerification, applyVerification, defaultVerifier, headCommit, nowIso, LEDGER_FILE, withReachAnalysis } from '../parser/index.js';
+import { verifyArtifacts, type ArtifactVerification } from '../artifacts/verify.js';
 import { diagnosticIcon } from '../parser/format.js';
 import { buildAnnotationWorklist, WORKLIST_SCHEMA, type AnnotationWorklist } from '../parser/annotation-worklist.js';
 import { runCiChecks, formatCiReport, ESTATE_ROUTE } from '../ci/index.js';
@@ -673,6 +674,52 @@ program
     // green again — so it stops a pipeline exactly once, with the fix in the
     // message.
     process.exit(errorCount > 0 || artifactDrift || artifactUndrawable || (opts.strict && hasUnmitigated) ? 1 : 0);
+  });
+
+/**
+ * @mitigates #cli against #vacuous-pass using #fail-closed -- "verify-artifacts exits non-zero when the declarations cannot be read, the model is invalid, or any file did not match"
+ */
+program
+  .command('verify-artifacts')
+  .description('Check the SHA-256 of local files declared with @artifact')
+  .argument('[dir]', 'Project directory to scan', '.')
+  .option('--json', 'Emit per-file results as JSON')
+  .action(async (dir: string, opts: { json?: boolean }) => {
+    const root = resolve(dir);
+    let results: ArtifactVerification[] = [];
+    let reason: string | undefined;
+    try {
+      const { model, diagnostics } = await parseProject({
+        root, application: false, anchors: false, agentConfig: false, checkSiblings: false,
+      });
+      const artifacts = model.artifacts ?? [];
+      const errors = diagnostics.filter(diagnostic => diagnostic.level !== 'warning');
+      if (errors.length) {
+        printDiagnostics(errors);
+        reason = 'Fix the annotation errors before checking files.';
+        results = artifacts.map(artifact => ({ ...artifact, status: 'not-checked', reason: 'Invalid annotation model.' }));
+      } else if (!artifacts.length) {
+        reason = 'No artifact declarations found.';
+      } else {
+        results = await verifyArtifacts(root, artifacts);
+      }
+    } catch (error) {
+      reason = (error as Error).message;
+    }
+
+    if (opts.json) {
+      console.log(JSON.stringify({ results, ...(reason ? { status: 'not-checked', reason } : {}) }, null, 2));
+    } else {
+      for (const result of results) {
+        const label = result.status === 'not-checked' ? 'not checked' : result.status;
+        const detail = result.status === 'mismatch' && 'actual_sha256' in result
+          ? ` — expected sha256:${result.sha256}, got sha256:${result.actual_sha256}`
+          : 'reason' in result ? ` — ${result.reason}` : '';
+        console.log(`${label}: #${result.id} ${JSON.stringify(result.path)}${detail}`);
+      }
+      if (reason) console.error(`Artifacts not checked: ${reason}`);
+    }
+    process.exitCode = reason || results.some(result => result.status !== 'matched') ? 1 : 0;
   });
 
 // ─── verify ──────────────────────────────────────────────────────────
@@ -4043,6 +4090,11 @@ program
       console.log(EX('    // @actor  Namespace_Writer  (#ns-writer)  -- "Starts and signals workflows"'));
       console.log('');
 
+      console.log(`  ${V('@artifact')}  ${K('<name> (#id) sha256:<hex> file:<path>')}  ${D('[format:<format>] [from:#parent] [-- "description"]')}`);
+      console.log(D('    Pin one local file next to the code that uses it. Check the declared digest with verify-artifacts.'));
+      console.log(D('    Quote paths containing spaces. Formats: gguf, safetensors, openvino.'));
+      console.log('');
+
       // ── RELATIONSHIPS ──
       console.log(H('  ── Relationships ───────────────────────────────────────────'));
       console.log('');
@@ -4364,6 +4416,8 @@ function printStatus(model: ThreatModel, verification?: VerificationReport, hypo
     // Lead with the tag count: that is what the headline counts.
     console.log(`Features:         ${model.features.length} tag${model.features.length > 1 ? 's' : ''} (${uniqueFeatures.size} feature${uniqueFeatures.size > 1 ? 's' : ''})`);
   }
+  const artifactCount = model.artifacts?.length ?? 0;
+  if (artifactCount > 0) console.log(`Artifacts:        ${artifactCount}`);
   console.log(`Comments:         ${model.comments.length}`);
   console.log(`Shields:          ${model.shields.length}`);
   // Anything the headline counted that no row above names, so the rows always
@@ -4374,7 +4428,7 @@ function printStatus(model: ThreatModel, verification?: VerificationReport, hypo
     + (model.reaches || []).length + (model.effects || []).length + (model.gates || []).length
     + model.transfers.length + model.flows.length + model.boundaries.length + model.validations.length
     + model.audits.length + model.ownership.length + model.data_handling.length + model.assumptions.length
-    + model.features.length + model.comments.length + model.shields.length;
+    + model.features.length + artifactCount + model.comments.length + model.shields.length;
   const other = model.annotations_parsed - listed;
   if (other !== 0) console.log(`Other:            ${other}`);
 }

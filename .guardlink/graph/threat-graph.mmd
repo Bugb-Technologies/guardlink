@@ -1,6 +1,6 @@
 %% GENERATED FILE — do not edit. Regenerate with: guardlink artifacts .
 %% artifact:        threat-graph.mmd
-%% annotation_hash: sha256-v3:917b0f8169d220649de6318cde76e8fc5202e352fc448d9d09ab1e87decce37c
+%% annotation_hash: sha256-v3:fca32b759de6d544c4fb7396883816d530a4fb68f4995b9392f07113d0e588bf
 %% generator:       guardlink@2.7.2
 %% ---
 %% This diagram is derived from the annotations in this repository. If
@@ -9,7 +9,7 @@
 %% When it was generated and at which commit: ask git. Those move for reasons
 %% unrelated to the diagram, so they are reported at emission time, not stored.
 %% ---
-%% DRAWS, BUT IS TOO BIG TO READ. threat-graph.mmd is 49 nodes / 224 edges, past the 12 / 16 legibility budget (49 nodes against 12, 224 edges against 16).
+%% DRAWS, BUT IS TOO BIG TO READ. threat-graph.mmd is 49 nodes / 226 edges, past the 12 / 16 legibility budget (49 nodes against 12, 226 edges against 16).
 %% 12 nodes and 16 edges is what fits a dashboard diagram panel at its
 %% label size; past it a layered layout grows taller than the panel and
 %% fitting it shrinks the labels below reading size. Mermaid will draw this
@@ -114,6 +114,8 @@ graph LR
   sarif -. exposes .-> dos
   sarif -. exposes .-> data_exposure
   dashboard -. exposes .-> arbitrary_write
+  cli -. exposes .-> path_traversal
+  cli -. exposes .-> dos
   parser -. exposes .-> insecure_deser
   parser -. exposes .-> path_traversal
   blame -. exposes .-> path_traversal
@@ -121,7 +123,6 @@ graph LR
   blame -. exposes .-> redos
   blame -. exposes .-> cmd_injection
   blame -. exposes .-> data_exposure
-  cli -. exposes .-> path_traversal
   cli -. exposes .-> arbitrary_write
   cli -. exposes .-> api_key_exposure
   cli -. exposes .-> cmd_injection
@@ -208,6 +209,8 @@ graph LR
   resource_limits -. protects .-> llm_client
   resource_limits -. protects .-> sarif
   path_validation -. protects .-> dashboard
+  path_validation -. protects .-> cli
+  resource_limits -. protects .-> cli
   config_validation -. protects .-> parser
   path_validation -. protects .-> parser
   path_validation -. protects .-> blame
@@ -218,8 +221,8 @@ graph LR
   identity_redaction -- mitigates --> data_exposure
   identity_redaction -. protects .-> blame
   key_redaction -. protects .-> report
-  path_validation -. protects .-> cli
   key_redaction -. protects .-> cli
+  fail_closed -. protects .-> cli
   config_validation -- mitigates --> config_tamper
   config_validation -. protects .-> gate
   param_commands -. protects .-> codegraph
@@ -267,7 +270,6 @@ graph LR
   regex_anchoring -. protects .-> cli
   output_encoding -. protects .-> report
   resource_limits -- mitigates --> insecure_deser
-  resource_limits -. protects .-> cli
   path_validation -. protects .-> tui
   key_redaction -. protects .-> tui
   resource_limits -. protects .-> tui

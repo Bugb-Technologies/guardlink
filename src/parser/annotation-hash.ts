@@ -84,6 +84,7 @@ function everyLocation(model: ThreatModel): SourceLocation[] {
     // have discarded it without counting it in what it refuses over.
     ...(model.actors ?? []), ...(model.entitlements ?? []), ...(model.tickets ?? []),
     ...(model.shields ?? []), ...(model.features ?? []), ...(model.comments ?? []),
+    ...(model.artifacts ?? []),
   ].filter(r => !(r as { origin?: unknown }).origin).map(r => r?.location).filter(Boolean);
 }
 
@@ -193,6 +194,9 @@ export function canonicalAnnotationRecords(model: ThreatModel): string[] {
   }
   for (const ft of model.features ?? []) {
     out.push(record('feature', s(ft.feature), s(ft.description), f(ft.location.file)));
+  }
+  for (const a of model.artifacts ?? []) {
+    out.push(record('artifact', s(a.id), s(a.name), s(a.path), s(a.sha256), s(a.format), s(a.parent), s(a.description), f(a.location.file)));
   }
   for (const c of model.comments ?? []) {
     out.push(record('comment', s(c.description), f(c.location.file)));
