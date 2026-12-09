@@ -1,6 +1,6 @@
 %% GENERATED FILE — do not edit. Regenerate with: guardlink artifacts .
 %% artifact:        dataflow.mmd
-%% annotation_hash: sha256-v3:449555d9e32f5a35e0bbb6974fa9ab77afe1cfaf1f6f00fb337f9706300b6e80
+%% annotation_hash: sha256-v3:cb54a7628a4e4d03d09636a41242a1ee7d0d10af20820ac9a0fcc088602d9593
 %% generator:       guardlink@2.7.2
 %% ---
 %% This diagram is derived from the annotations in this repository. If
@@ -9,7 +9,7 @@
 %% When it was generated and at which commit: ask git. Those move for reasons
 %% unrelated to the diagram, so they are reported at emission time, not stored.
 %% ---
-%% DRAWS, BUT IS TOO BIG TO READ. dataflow.mmd is 84 nodes / 245 edges, past the 12 / 16 legibility budget (84 nodes against 12, 245 edges against 16).
+%% DRAWS, BUT IS TOO BIG TO READ. dataflow.mmd is 84 nodes / 246 edges, past the 12 / 16 legibility budget (84 nodes against 12, 246 edges against 16).
 %% 12 nodes and 16 edges is what fits a dashboard diagram panel at its
 %% label size; past it a layered layout grows taller than the panel and
 %% fitting it shrinks the labels below reading size. Mermaid will draw this
@@ -110,8 +110,8 @@ graph LR
   diagramsource["🧩 DiagramSource"]
   tempdir["🧩 TempDir"]
   changedfilelist["🧩 ChangedFileList"]
-  projectroot["🧩 ProjectRoot"]
   init["🧩 GuardLink.Init · internal"]
+  projectroot["🧩 ProjectRoot"]
   agentfiles["🧩 AgentFiles"]
   definitionsfile["🧩 DefinitionsFile"]
   querystring["🧩 QueryString"]
@@ -276,6 +276,7 @@ graph LR
   cli -- "📡 writeConfirmedLine" --> sourcefiles
   cli -- "📡 writeHypotheses" --> ledgerfile
   ledgerfile -- "📡 rekeyLedgers" --> cli
+  configfile -- "📡 readConfiguredDefinitions" --> init
   projectroot -- "📡 detectProject" --> init
   projectroot -- "📡 options.root" --> init
   init -- "🗄️ writeFileSync" --> agentfiles

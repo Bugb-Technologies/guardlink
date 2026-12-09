@@ -16,6 +16,10 @@ import { GENERATED_OUTPUT_FILES } from '../parser/parse-project.js';
 import { renderPrePrLine, type PrePrStep } from './pre-pr.js';
 import { buildTranslateGuide } from '../playbooks/translate.js';
 
+function definitionsFilename(project: ProjectInfo): string {
+  return project.definitionsFile ?? `definitions${project.definitionsExt ?? '.*'}`;
+}
+
 /** The directory has already been validated by project detection. */
 export function securitySuiteDuty(directory = DEFAULT_SECURITY_TESTS_DIR): string {
   return `Run all tests in the repository’s \`${directory}/\` directory with its configured runner. This curated suite contains only verified templates deliberately promoted as security test cases; drafts, run output and confirmed probes are not automatically included. Report an absent suite (not applicable), skipped tests or anything that could not run; an existing suite that cannot complete blocks readiness. A pre-review tool that records complete execution of that suite satisfies this step once; generation alone and skipped execution do not.`;
@@ -301,7 +305,7 @@ Append after severity: \`cwe:CWE-89\`, \`owasp:A03:2021\`, \`capec:CAPEC-66\`, \
 ## Rules
 
 1. **Annotate as you code.** When you write or modify security-relevant code (endpoints, auth, data access, validation, I/O, crypto, process spawning), add annotations in the same change. This is required, not optional.
-2. **Define once, reference everywhere.** \`@asset\`, \`@threat\`, \`@control\` with \`(#id)\` go in \`.guardlink/definitions${project.definitionsExt}\`. Source files use relationship verbs only (\`@mitigates\`, \`@exposes\`, etc.).
+2. **Define once, reference everywhere.** \`@asset\`, \`@threat\`, \`@control\` with \`(#id)\` go in \`.guardlink/${definitionsFilename(project)}\`. Source files use relationship verbs only (\`@mitigates\`, \`@exposes\`, etc.).
 3. **Read definitions before adding.** Check for existing IDs first — avoid duplicates.
 4. **Every \`@exposes\` needs a response.** Match with \`@mitigates\` (fix exists) or \`@audit\` (flag for human review). AI agents must NEVER write \`@accepts\` — that is a human-only governance decision. Use \`@audit\` instead.
 5. **Use the full verb set.** \`@flows\` for data movement, \`@handles\` for data classification, \`@boundary\` for trust boundaries.
@@ -504,7 +508,7 @@ ${placementLine(project, mode)} Placement in full: \`.guardlink/README.md\`; syn
 
 **What you owe it back**, in the same change as the code:
 
-- Annotate security-relevant code you write or change — endpoints, authentication and authorization (ownership and tenant checks included), validation, queries, file I/O, external calls, crypto, process spawning, configuration parsing. Keep existing annotations accurate as the code changes, including after each test/fix round. Reuse the ids in \`.guardlink/definitions${project.definitionsExt ?? '.*'}\`; never redefine one.
+- Annotate security-relevant code you write or change — endpoints, authentication and authorization (ownership and tenant checks included), validation, queries, file I/O, external calls, crypto, process spawning, configuration parsing. Keep existing annotations accurate as the code changes, including after each test/fix round. Reuse the ids in \`.guardlink/${definitionsFilename(project)}\`; never redefine one.
 - Code that hands an LLM agent a tool: \`@agents\` on the registration, \`@effects\` on the code that acts, \`@gates\` on an approval step (\`@reaches\` for a principal that is no agent). Syntax: the reference above.
 - **Never write \`@accepts\` or \`@entitles\`** — both are a human's decision. A risk with no control is \`@exposes\` + \`@audit\`; an entitlement is proposed with \`guardlink entitle --propose\`, and a human's acceptance writes it.
 - \`@confirmed\` needs reproduction evidence in hand; reading the code is not reproduction.
@@ -939,7 +943,7 @@ export interface ReadmeContext {
  */
 // @shield:begin -- "README example annotations, excluded from parsing — they would otherwise register as real records"
 export function guardlinkReadmeContent(project: ProjectInfo, ctx: ReadmeContext): string {
-  const defs = `definitions${project.definitionsExt}`;
+  const defs = definitionsFilename(project);
   const m = ctx.model;
   const external = ctx.mode === 'external';
   const referencePath = ctx.referencePath;

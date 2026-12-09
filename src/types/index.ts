@@ -1233,6 +1233,10 @@ export type DiagnosticCode =
   | 'agent-block-stale'
   /** A GuardLink block's contributed pre-PR lines differ from `pre_pr` in `.guardlink/config.json` (src/init/pre-pr.ts). */
   | 'agent-block-pre-pr-stale'
+  /** The file named by config.json definitions is absent. */
+  | 'definitions-file-missing'
+  /** The configured definitions path is invalid or cannot be checked safely. */
+  | 'definitions-file-invalid'
   /** An agent configuration file could not be read. */
   | 'agent-config-unreadable'
   /** An annotation claims reach for a coding agent whose reach is generated from configuration. */

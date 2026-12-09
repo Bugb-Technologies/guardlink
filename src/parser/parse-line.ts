@@ -17,7 +17,7 @@ import type {
   ParseDiagnostic, SourceLocation,
 } from '../types/index.js';
 import { normalizeName, resolveSeverity, unescapeDescription } from './normalize.js';
-import { isArtifactPath } from './gal-path.js';
+import { isPortableRelativePath } from './gal-path.js';
 
 // ─── Shared regex fragments ──────────────────────────────────────────
 
@@ -318,7 +318,7 @@ export function parseLine(
 
   if ((m = trimmed.match(PATTERNS.artifact))) {
     const path = resolveRef(m[4]);
-    if (!isArtifactPath(path)) {
+    if (!isPortableRelativePath(path)) {
       return {
         annotation: null,
         diagnostic: {

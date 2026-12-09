@@ -1,6 +1,6 @@
 %% GENERATED FILE — do not edit. Regenerate with: guardlink artifacts .
 %% artifact:        threat-graph.mmd
-%% annotation_hash: sha256-v3:449555d9e32f5a35e0bbb6974fa9ab77afe1cfaf1f6f00fb337f9706300b6e80
+%% annotation_hash: sha256-v3:cb54a7628a4e4d03d09636a41242a1ee7d0d10af20820ac9a0fcc088602d9593
 %% generator:       guardlink@2.7.2
 %% ---
 %% This diagram is derived from the annotations in this repository. If
@@ -141,10 +141,10 @@ graph LR
   diff -. exposes .-> path_traversal
   gate -. exposes .-> arbitrary_write
   cli -. exposes .-> insecure_deser
+  init -. exposes .-> prompt_injection
   init -. exposes .-> path_traversal
   init -. exposes .-> arbitrary_write
   init -. exposes .-> data_exposure
-  init -. exposes .-> prompt_injection
   init -. exposes .-> dos
   init -. exposes .-> child_proc_injection
   mcp -. exposes .-> path_traversal
@@ -245,8 +245,8 @@ graph LR
   config_validation -. protects .-> cli
   input_sanitize -- mitigates --> arbitrary_write
   input_sanitize -. protects .-> cli
-  path_validation -. protects .-> init
   input_sanitize -. protects .-> init
+  path_validation -. protects .-> init
   config_validation -- mitigates --> arbitrary_write
   config_validation -. protects .-> init
   glob_filtering -- mitigates --> dos

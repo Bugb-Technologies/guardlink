@@ -71,6 +71,10 @@ Append after severity: `cwe:CWE-89`, `owasp:A03:2021`, `capec:CAPEC-66`, `attack
 7. **Declare what an embedded agent can reach.** When code hands an LLM agent a tool, an MCP server, file, shell or database access, write `@agents` on the registration, `@effects` on the code that acts and `@gates` on any approval step. `@reaches` is the same claim for a principal that is not an agent; naming one actor under both verbs is a validation error, because writing `@agents` about an actor is what marks it as an agent. The capability is the token an `@entitles` would use, so `guardlink lookup unentitled reaches` lists the capabilities no human approved (SPEC §3.2.1). `guardlink report` adds an **Agents and LLM Reach** section mapped to the OWASP Top 10 for LLM Applications (`--agents` writes it alone), and the dashboard's **Agents & Reach** page draws the reach map.
 8. **Record tickets your tracker already holds.** `@ticket #threat on Asset SEC-42 sla "High" by owner until 2026-11-30` says a risk already has an open ticket in Jira, Linear, GitHub Issues or similar. GuardLink ships no connector: the line is the record, and removing it is how the ticket leaves the model. `sla` is the tracker's own priority word, kept verbatim. A ticket is not a control — the exposure stays open until a `@mitigates` covers it; once one does, `guardlink lint` notes it (`info`) and you choose whether to keep or remove the line. The dashboard's **Tickets** page, shown only when a `@ticket` exists, lists them with search and each pair's state; `guardlink lookup tickets` answers the same. Never invent an id, SLA, assignee or date (SPEC §3.2).
 
+### Definitions file
+
+`guardlink sync` uses the `definitions` path in `.guardlink/config.json` when generating instructions. That path is relative to `.guardlink/`. If the setting is absent, sync uses the detected language's default. `guardlink validate` warns when the configured file is missing.
+
 ### Artifact digests
 
 Put one declaration per file in the doc-block next to its converter, evaluator, or loader.

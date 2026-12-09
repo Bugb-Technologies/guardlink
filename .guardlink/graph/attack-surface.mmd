@@ -1,6 +1,6 @@
 %% GENERATED FILE — do not edit. Regenerate with: guardlink artifacts .
 %% artifact:        attack-surface.mmd
-%% annotation_hash: sha256-v3:449555d9e32f5a35e0bbb6974fa9ab77afe1cfaf1f6f00fb337f9706300b6e80
+%% annotation_hash: sha256-v3:cb54a7628a4e4d03d09636a41242a1ee7d0d10af20820ac9a0fcc088602d9593
 %% generator:       guardlink@2.7.2
 %% ---
 %% This diagram is derived from the annotations in this repository. If
@@ -84,8 +84,8 @@ graph TB
   subgraph A_init["GuardLink.Init · ⚠ 1 open"]
     direction TB
     E42["✅ Arbitrary_File_Write ×3"]:::sev_high
-    E43["✅ Path_Traversal ×2"]:::sev_med
-    E44["✅ Prompt_Injection"]:::sev_med
+    E43["✅ Prompt_Injection ×2"]:::sev_med
+    E44["✅ Path_Traversal ×3"]:::sev_med
     E45["⚠️ Sensitive_Data_Exposure"]:::sev_low
     E46["✅ Denial_of_Service"]:::sev_low
     E47["✅ Child_Process_Injection"]:::sev_low

@@ -111,9 +111,9 @@ export function normalizeRepoPath(root: string, input: string): string | null {
 }
 
 /**
- * @mitigates #parser against #path-traversal using #path-validation -- "Artifact paths are relative slash-separated segments; reject traversal, drive names, URLs and control characters before assembly"
+ * @mitigates #parser against #path-traversal using #path-validation -- "Artifact and definitions paths use relative slash-separated segments; reject traversal, drive names, URLs and control characters"
  */
-export function isArtifactPath(path: string): boolean {
+export function isPortableRelativePath(path: string): boolean {
   return !/[\\:]/.test(path)
     && ![...path].some(c => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127)
     && path.split('/').every(part => part !== '' && part !== '.' && part !== '..');

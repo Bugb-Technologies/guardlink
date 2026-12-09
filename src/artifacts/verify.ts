@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { constants } from 'node:fs';
 import { lstat, open, realpath } from 'node:fs/promises';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
-import { isArtifactPath } from '../parser/gal-path.js';
+import { isPortableRelativePath } from '../parser/gal-path.js';
 import type { ThreatModelArtifact } from '../types/index.js';
 
 type ArtifactCheck =
@@ -19,7 +19,7 @@ export type ArtifactVerification = ThreatModelArtifact & ArtifactCheck;
  * @flows ModelArtifact -> #cli via createHash -- "Read raw bytes into SHA-256 and emit the digest rather than file contents"
  */
 async function checkArtifact(root: string, artifact: ThreatModelArtifact): Promise<ArtifactCheck> {
-  if (!isArtifactPath(artifact.path)) {
+  if (!isPortableRelativePath(artifact.path)) {
     return { status: 'not-checked', reason: 'Invalid project-relative path.' };
   }
   try {

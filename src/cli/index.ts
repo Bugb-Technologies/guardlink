@@ -58,6 +58,7 @@ import { runCiChecks, formatCiReport, ESTATE_ROUTE } from '../ci/index.js';
 import type { CiWorkspaceScope } from '../ci/index.js';
 import { initProject, detectProject, describeScope, promptAgentSelection, syncAgentFiles } from '../init/index.js';
 import { findPrePrDrift } from '../init/pre-pr.js';
+import { findDefinitionsDiagnostics } from '../init/definitions-path.js';
 import { ensurePromptMd } from '../init/migrate.js';
 import { generateReport, generateMermaid, generateAgentReachReport } from '../report/index.js';
 import { diffModels, formatDiff, formatDiffMarkdown, parseAtRef, getChangedFiles, readFileAtRef } from '../diff/index.js';
@@ -580,7 +581,8 @@ program
     // The block's pre-PR lines against `pre_pr`, which its stamp does not cover.
     const prePrDiags = findPrePrDrift(root);
 
-    const allDiags = [...diagnostics, ...danglingDiags, ...boundarySideDiags, ...acceptAuditDiags, ...acceptanceDiags, ...actorDiags, ...agentReachDiags, ...ticketDiags, ...inertDiags, ...impreciseDiags, ...provenanceDiags, ...galConventionDiags, ...ledgerDiags, ...boundaryDiags, ...agentConfigDiags, ...prePrDiags];
+    const definitionsDiags = findDefinitionsDiagnostics(root);
+    const allDiags = [...diagnostics, ...danglingDiags, ...boundarySideDiags, ...acceptAuditDiags, ...acceptanceDiags, ...actorDiags, ...agentReachDiags, ...ticketDiags, ...inertDiags, ...impreciseDiags, ...provenanceDiags, ...galConventionDiags, ...ledgerDiags, ...boundaryDiags, ...agentConfigDiags, ...prePrDiags, ...definitionsDiags];
 
     // Check for unmitigated exposures
     const unmitigated = findUnmitigatedExposures(model);
