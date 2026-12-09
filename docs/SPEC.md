@@ -1473,7 +1473,8 @@ repository-relative config file and scope narrow attribution. Names never infer
 an actor. Tools may supply `claim_keys` as linkage hints; GuardLink verifies them
 against identity and capability before joining. MCP capabilities join as
 `mcp.<server>.<tool>`; explicit annotation capabilities join by normalized name.
-An `all-tools` server grant covers its tools without inventing individual claims.
+A configured server declaration or an `all-tools` grant covers tools from that
+server without inventing individual claims.
 
 Descriptions are SHA-256 hashes (`sha256:<64 lowercase hex>`) or null with a
 `description_unknown` reason. No description bodies, spans, prompts, arguments,
@@ -1491,7 +1492,14 @@ carry observation identity, source, coverage, window and matched claim keys.
 `declared_not_observed` states its basis (complete available list within a window or complete call window),
 never that a capability is unused. Negative rows require a window even for a
 complete available list. Unmatched identities and invalid claim hints
-remain explicit unknowns.
+remain explicit unknowns. Partial or unknown call coverage also produces an
+unknown row. The `matched_tools` count includes each matched actor and normalized
+tool capability once across observations.
+
+The command prints the report and exits 1 when it contains
+`observed_not_declared`, `declared_not_observed`, or `pin_changed` rows.
+Unknown rows alone allow exit 0. Input refusals print a single error line on
+stderr and exit 1.
 
 A human maintains and commits `.guardlink/tool-pins.json` with shape
 `{ "schema": "guardlink.tool-pins/v1", "pins": [{ "identity": { "actor": "#sample-agent" },
