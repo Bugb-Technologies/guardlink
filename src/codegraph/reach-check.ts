@@ -350,7 +350,10 @@ function token(name: string): string {
 
 /** Graph text quoted into a description: no quote, no control character, bounded. */
 function quoted(text: string, max = 120): string {
-  return text.replace(/[\p{Cc}"\\]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+  const clean = text.replace(/[\p{Cc}"\\]/gu, ' ').replace(/\s+/g, ' ').trim();
+  if (clean.length <= max) return clean;
+  const end = clean.lastIndexOf(' ', max);
+  return clean.slice(0, end > 0 ? end : max).trimEnd();
 }
 
 /** A repository-supplied name in a sentence: one line, control characters gone, bounded. */

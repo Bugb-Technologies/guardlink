@@ -3456,12 +3456,6 @@ program
     const errors = diagnostics.filter(d => d.level === 'error');
     if (errors.length > 0) printDiagnostics(errors);
 
-    // A repository with no annotations still has a page to show when its agent configuration grants something.
-    if (model.annotations_parsed === 0 && !opts.feature && (model.reaches?.length ?? 0) + (model.effects?.length ?? 0) === 0) {
-      console.error('No annotations found. Add GuardLink annotations first.');
-      process.exit(1);
-    }
-
     // @flows GitRepo -> #cli via attachBlame -- "dashboard --blame; identities land in the page, so blame.identity=hash is the setting for a shared dashboard"
     if (opts.blame) attachBlame(root, model);
 

@@ -296,7 +296,7 @@ export function bravosTransport(binary: string, timeoutMs = QUERY_TIMEOUT_MS): C
       const out: ToolAnswer[] = [];
       for (const c of calls) {
         const verb = c.tool.slice('codegraph_'.length).replace(/_/g, '-');
-        const argv = ['graph', '--repo', root, verb, '--json'];
+        const argv = ['graph', '-C', root, verb, '--json'];
         for (const [key, value] of Object.entries(c.args)) {
           if (value === undefined || value === null || Array.isArray(value)) continue;
           argv.push('--' + key.replace(/_/g, '-'), String(value));

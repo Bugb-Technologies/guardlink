@@ -83,6 +83,21 @@ describe('D25 — two generations in separate processes are byte-identical', () 
       await rm(outDir, { recursive: true, force: true });
     }
   }, 180_000);
+
+  it('generates a dashboard for a repository with no annotations', async () => {
+    const empty = await mkdtemp(join(tmpdir(), 'guardlink-dash-empty-'));
+    const outDir = await mkdtemp(join(tmpdir(), 'guardlink-dash-empty-out-'));
+    try {
+      await mkdir(join(empty, 'src'), { recursive: true });
+      await writeFile(join(empty, 'src', 'tool.ts'), 'export const tool = 1;\n');
+      const out = join(outDir, 'dashboard.html');
+      await run('npx', ['tsx', cli, 'dashboard', empty, '-o', out], { cwd: repoRoot });
+      expect(await readFile(out, 'utf-8')).toContain('<!DOCTYPE html>');
+    } finally {
+      await rm(empty, { recursive: true, force: true });
+      await rm(outDir, { recursive: true, force: true });
+    }
+  }, 180_000);
 });
 
 describe('D25 — the volatile fields are gone from the page', () => {

@@ -494,12 +494,16 @@ process.stdin.on('end', () => process.exit(0));
 `;
 }
 
-/** A stand-in bravos: \`bravos graph --repo R <verb> --json [--k v]\`, canned answers. */
+/** A stand-in Bravos 1.29.8: `bravos graph -C R <verb> --json [--k v]`. */
 function fakeBravosScript(answers: Record<string, unknown>, known: string[]) {
   return `#!/usr/bin/env node
 const answers = ${JSON.stringify(answers)};
 const known = ${JSON.stringify(known)};
 const argv = process.argv.slice(2);
+if (argv[1] !== '-C') {
+  process.stderr.write("bravos: expected the repository after -C\\n");
+  process.exit(2);
+}
 const verb = argv[3];
 if (!known.includes(verb)) {
   process.stderr.write("bravos: the code graph has no question called '" + verb + "'\\n");
