@@ -289,7 +289,7 @@ export function generateReport(rawModel: ThreatModel, measured?: ReachCheck | nu
     const reach = summarizeReach(model);
     lines.push(`| Agent and principal reaches | ${reach.totals.reaches} |`);
     lines.push(`| **Unentitled reaches** | **${reach.totals.unentitled}** |`);
-    lines.push(`| **Ungated mutations** | **${reach.totals.ungated}** |`);
+    lines.push(`| **Ungated mutations** | **${reach.all_effects.ungated.length}** |`);
   }
   lines.push('');
 

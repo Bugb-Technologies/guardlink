@@ -267,10 +267,12 @@ export interface ReachSummary {
   owasp: OwaspRow[];
   /** Coding agents configured in this repository (SPEC §5.6). Empty when the reader did not run or found nothing. */
   coding: CodingSummary;
+  /** Effects across annotations and configuration, as counted by reach_analysis. */
+  all_effects: { count: number; mutating: number; ungated: UngatedRow[] };
   totals: {
     agents: number; principals: number; reaches: number; unentitled: number;
     effects: number; mutations: number; ungated: number; gates: number; egress: number; injection: number;
-    /** Coding agents with generated reach, their reaches, and those no cited @entitles covers. */
+    /** Coding agents shown in the configuration section, their reaches, and those no cited @entitles covers. */
     coding_agents: number; coding_reaches: number; coding_unentitled: number;
     /** Mutating effects the configuration grants with nothing in front of them, and commands it runs automatically. */
     coding_ungated: number; coding_automatic: number;
@@ -427,7 +429,7 @@ export function summarizeReach(rawModel: ThreatModel): ReachSummary {
     })),
   }));
 
-  const ungated: UngatedRow[] = gating.filter(g => g.mutating && !g.gated).map(g => ({
+  const ungatedRow = (g: Gated): UngatedRow => ({
     effect: g.effect.effect, asset: assetLabel(g.effect.asset), identity: g.effect.identity,
     description: g.effect.description, loc: loc(g.effect.location),
     via: g.colocated_reaches.map(r => ({ actor: actorLabel(r.actor), agent: r.agent, capability: r.capability })),
@@ -435,7 +437,10 @@ export function summarizeReach(rawModel: ThreatModel): ReachSummary {
       approver: actorLabel(n.gate.approver), capability: n.gate.capability, blocker: n.blocker, reason: GATE_MISS_REASON[n.blocker],
     })),
     agent: g.colocated_reaches.some(r => r.agent),
-  }));
+  });
+  const ungatedEffects = allGating.filter(g => g.mutating && !g.gated);
+  const ungated = ungatedEffects.filter(g => !g.effect.origin).map(ungatedRow);
+  const codingUngated = ungatedEffects.filter(g => g.effect.origin).map(ungatedRow);
 
   const gates: GateRow[] = (model.gates ?? []).map(gate => ({
     asset: assetLabel(gate.asset), approver: actorLabel(gate.approver), capability: gate.capability,
@@ -449,6 +454,13 @@ export function summarizeReach(rawModel: ThreatModel): ReachSummary {
   const injection = findInjectionRoutes(model, allGating, actorKey, assetKey, actorLabel, assetLabel);
   const owasp = mapOwasp(unentitled, gating, injection, actorKey, actorLabel, assetLabel);
   const coding = summarizeCoding(model, allUnentitled, allGating, actorKey, actorLabel, assetLabel);
+  const isProjectConfig = ({ scope }: { scope: string }) => scope === 'root' || scope === 'nested';
+  const automatic = coding.automatic.filter(isProjectConfig);
+  const configuredAgents = new Set([
+    ...coding.agents.map(a => actorKey(a.actor)),
+    ...automatic.map(h => actorKey(`#${h.harness}`)),
+    ...coding.mcp_servers.filter(isProjectConfig).map(m => actorKey(`#${m.harness}`)),
+  ]);
 
   const actors = [...actorRows.values()].sort((a, b) =>
     Number(b.agent) - Number(a.agent) || Number(b.reaches > 0) - Number(a.reaches > 0) || a.ref.localeCompare(b.ref));
@@ -473,6 +485,11 @@ export function summarizeReach(rawModel: ThreatModel): ReachSummary {
     injection,
     owasp,
     coding,
+    all_effects: {
+      count: allGating.length,
+      mutating: allGating.filter(g => g.mutating).length,
+      ungated: [...ungated, ...codingUngated],
+    },
     totals: {
       // An embedded agent is one an annotation says can reach something; coding agents are counted in coding_agents.
       agents: actors.filter(a => a.agent && a.reaches > 0).length,
@@ -485,11 +502,11 @@ export function summarizeReach(rawModel: ThreatModel): ReachSummary {
       gates: gates.length,
       egress: egress.length,
       injection: injection.length,
-      coding_agents: coding.agents.length,
+      coding_agents: configuredAgents.size,
       coding_reaches: coding.reaches.length,
       coding_unentitled: coding.reaches.filter(r => !r.entitled).length,
-      coding_ungated: allGating.filter(g => g.effect.origin && g.mutating && !g.gated).length,
-      coding_automatic: coding.automatic.filter(h => h.scope === 'root' || h.scope === 'nested').length,
+      coding_ungated: codingUngated.length,
+      coding_automatic: automatic.length,
     },
   };
 }

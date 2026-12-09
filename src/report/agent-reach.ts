@@ -55,12 +55,12 @@ export function emitAgentReach(model: ThreatModel, lines: string[], headingSuffi
   lines.push(`| Other principals (\`@reaches\`) | ${s.totals.principals} |`);
   lines.push(`| Reaches | ${s.totals.reaches} |`);
   lines.push(`| **Unentitled reaches** | **${s.totals.unentitled}** |`);
-  lines.push(`| Effects | ${s.totals.effects} (${s.totals.mutations} mutating) |`);
-  lines.push(`| **Ungated mutations** | **${s.totals.ungated}** |`);
+  lines.push(`| Effects | ${s.all_effects.count} (${s.all_effects.mutating} mutating) |`);
+  lines.push(`| **Ungated mutations** | **${s.all_effects.ungated.length}** |`);
   lines.push(`| Gates | ${s.totals.gates} |`);
   lines.push(`| Egress from a reach | ${s.totals.egress} |`);
   lines.push(`| Injection-to-tool routes | ${s.totals.injection} |`);
-  if (s.totals.coding_reaches > 0 || s.coding.automatic.length > 0) {
+  if (s.totals.coding_agents > 0) {
     lines.push(`| Coding agents configured here | ${s.totals.coding_agents} |`);
     lines.push(`| Coding-agent capabilities (from configuration) | ${s.totals.coding_reaches} (**${s.totals.coding_unentitled} unentitled**) |`);
     lines.push(`| Commands the configuration runs automatically | ${s.totals.coding_automatic} |`);
@@ -231,7 +231,7 @@ function emitLists(s: ReachSummary, lines: string[], h3: (t: string) => string):
     lines.push('');
   }
 
-  if (s.ungated.length > 0) {
+  if (s.all_effects.ungated.length > 0) {
     lines.push(h3('Ungated Mutations'));
     lines.push('');
     lines.push('Effects other than `read` with no `@gates` in front of them. A gate suppresses nothing; its absence means');
@@ -239,7 +239,7 @@ function emitLists(s: ReachSummary, lines: string[], h3: (t: string) => string):
     lines.push('');
     lines.push('| Effect | Asset | As | Reached through | Location |');
     lines.push('|--------|-------|----|-----------------|----------|');
-    for (const u of s.ungated) {
+    for (const u of s.all_effects.ungated) {
       const via = (u.via.length === 0
         ? '_no reach on this code_'
         : u.via.map(v => `${v.actor} ${code(v.capability)}`).join(', '))

@@ -310,18 +310,32 @@ program
     if (opts.output) writeFileSync(opts.output, json); else process.stdout.write(json);
   });
 
+/**
+ * @comment -- "attest prints the local comparison before failing on drift; a thrown refusal is reported as a single error message"
+ */
 program
   .command('attest')
-  .description('Import a local observed-reach document; compare declarations and human description pins')
+  .description('Import a local observed-reach document, compare declarations and description pins, and exit 1 on drift')
   .argument('<doc>', 'Observed-reach JSON file')
   .argument('[dir]', 'Project directory', '.')
   .action(async (doc: string, dir: string) => {
-    const { storeObservedReach } = await import('../attest/index.js');
-    storeObservedReach(resolve(dir), doc);
-    const { model, diagnostics } = await parseProject({ root: resolve(dir) });
-    printDiagnostics(diagnostics);
-    console.log(JSON.stringify(model.reach_attestation, null, 2));
-    process.exitCode = diagnostics.some(d => d.level === 'error') ? 1 : 0;
+    try {
+      const { storeObservedReach } = await import('../attest/index.js');
+      const root = resolve(dir);
+      storeObservedReach(root, doc);
+      const { model, diagnostics } = await parseProject({ root });
+      printDiagnostics(diagnostics);
+      const attestation = model.reach_attestation;
+      console.log(JSON.stringify(attestation, null, 2));
+      if (diagnostics.some(d => d.level === 'error') || attestation?.observed_not_declared.length
+        || attestation?.declared_not_observed.length || attestation?.pin_changed.length) {
+        process.exitCode = 1;
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error(`Error: ${message.replace(/[\r\n\u2028\u2029]+/g, ' ')}`);
+      process.exitCode = 1;
+    }
   });
 
 program.command('application-view')
