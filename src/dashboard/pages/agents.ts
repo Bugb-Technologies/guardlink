@@ -130,7 +130,7 @@ function codingSection(s: ReachSummary, loc: (l: ReachLoc) => string): string {
   const servers = c.mcp_servers.filter(m => own(m.scope));
   const rows = c.by_file.flatMap(g => g.reaches.map(r => ({ g, r })));
   return `
-  ${subHead('Coding agents configured here', '', `<span data-count-for="agent-coding">${c.reaches.length}</span>`).replace('<div class="sub-h">', '<div class="sub-h" id="agents-coding">')}
+  ${subHead('Coding agents configured here', '', `<span>${s.totals.coding_agents}</span>`).replace('<div class="sub-h">', '<div class="sub-h" id="agents-coding">')}
   <p class="guide">Generated from the repository's own agent configuration, not from annotations: what ${c.agents.map(a => `<code>${esc(a.actor)}</code>`).join(', ') || 'each coding agent'} may do here, grouped by the file that grants it and read off that line under the agent's documented behaviour. <b>Asks first</b> is whether the agent prompts the developer before using it. A human closes one with <code>@entitles</code>; <code>guardlink entitle --from-config --propose</code> drafts them for review.</p>
   ${rows.length > 0 ? `
   <div class="table-wrap"><table id="agent-coding" class="sortable" data-paginate="50">
@@ -204,7 +204,8 @@ export function renderAgentsPage(ctx: PageContext, s: ReachSummary): string {
   const { scope, links } = ctx;
   const loc = (l: ReachLoc): string => locCellShort(l.file, l.line, links);
   const t = s.totals;
-  const empty = t.reaches === 0 && t.effects === 0 && t.gates === 0
+  const effects = s.all_effects;
+  const empty = t.reaches === 0 && effects.count === 0 && t.gates === 0
     && t.coding_reaches === 0 && s.coding.automatic.length === 0 && s.coding.mcp_servers.length === 0
     && !ctx.model.reach_attestation && !ctx.model.agent_config?.surfaces?.length;
 
@@ -222,8 +223,8 @@ export function renderAgentsPage(ctx: PageContext, s: ReachSummary): string {
   }
 
   const llm = s.owasp.reduce((n, o) => n + o.items.length, 0);
-  // Annotated reach to draw; without it the page is the coding-agent section alone.
   const embedded = t.reaches + t.effects + t.gates > 0;
+  const showMutations = embedded || effects.mutating > 0;
   return `
 <section id="sec-agents" class="section-content" aria-label="Agents and reach">
   ${pageHead('Agents &amp; reach', scope, '', `<span class="muted">${t.agents} ${plural(t.agents, 'agent')} · ${t.principals} other ${plural(t.principals, 'principal')}${t.coding_agents > 0 ? ` · ${t.coding_agents} coding ${plural(t.coding_agents, 'agent')}` : ''}</span>`)}
@@ -231,12 +232,13 @@ export function renderAgentsPage(ctx: PageContext, s: ReachSummary): string {
   <div class="panel tiles">
     ${embedded ? `
     ${tileJump(t.reaches, 'Reaches', 'agents-map', `${t.agents} ${plural(t.agents, 'agent')}, ${t.principals} other`)}
-    ${tileJump(t.unentitled, 'Unentitled', 'agents-unentitled', 'can, but no one approved', true)}
-    ${tileJump(`${t.ungated} of ${t.mutations}`, 'Ungated mutations', 'agents-ungated', 'nothing stands in front of them')}
+    ${tileJump(t.unentitled, 'Unentitled', 'agents-unentitled', 'can, but no one approved', true)}` : ''}
+    ${showMutations ? tileJump(`${effects.ungated.length} of ${effects.mutating}`, 'Ungated mutations', 'agents-ungated', 'nothing stands in front of them') : ''}
+    ${embedded ? `
     ${tileJump(t.gates, 'Gates', 'agents-gates', 'a named approver decides')}
     ${tileJump(t.egress, 'Egress', 'agents-egress', 'leaves the model or a boundary')}` : ''}
     ${tileJump(llm, 'OWASP LLM items', 'agents-owasp', 'LLM06 · LLM01 · LLM05')}
-    ${t.coding_reaches > 0 || s.coding.automatic.length > 0 ? tileJump(`${t.coding_unentitled} of ${t.coding_reaches}`, 'Coding-agent reach', 'agents-coding', 'unentitled, granted by configuration') : ''}
+    ${t.coding_reaches > 0 ? tileJump(`${t.coding_unentitled} of ${t.coding_reaches}`, 'Coding-agent reach', 'agents-coding', 'unentitled, granted by configuration') : ''}
   </div>
   <div class="filter-status" hidden><span class="filter-status-text"></span><button class="btn ghost" data-clear-filters>Clear</button></div>
 
@@ -264,14 +266,16 @@ export function renderAgentsPage(ctx: PageContext, s: ReachSummary): string {
     </tbody>
   </table></div>
   ${pager('agent-unentitled')}` : '<p class="empty-state">Every reach is covered by a cited entitlement.</p>'}
+  ` : ''}
 
-  ${subHead('Ungated mutations', '', `<span data-count-for="agent-ungated">${s.ungated.length}</span>`).replace('<div class="sub-h">', '<div class="sub-h" id="agents-ungated">')}
+  ${showMutations ? `
+  ${subHead('Ungated mutations', '', `<span data-count-for="agent-ungated">${effects.ungated.length}</span>`).replace('<div class="sub-h">', '<div class="sub-h" id="agents-ungated">')}
   <p class="guide">Effects other than <code>read</code> with no <code>@gates</code> in front of them. A gate suppresses nothing; its absence means nothing in the model says a person or a check decides before the effect lands.</p>
-  ${s.ungated.length > 0 ? `
+  ${effects.ungated.length > 0 ? `
   <div class="table-wrap"><table id="agent-ungated" class="sortable" data-paginate="25">
     ${sortableHead([{ key: 'effect', label: 'Effect' }, { key: 'asset', label: 'Asset' }, { key: 'identity', label: 'As' }, { key: 'via', label: 'Reached through' }, { key: 'description', label: 'Description', plain: true }, { key: 'location', label: 'Location', cls: 'loc' }])}
     <tbody>
-    ${s.ungated.map(u => `
+    ${effects.ungated.map(u => `
     <tr ${rowAttrs({ file: u.loc.file, search: ['ungated', u.effect, u.asset, u.identity ?? '', u.description ?? '', ...u.via.flatMap(v => [v.actor, v.capability])] })}>
       <td><span class="reach-chip reach-eff ungated">${esc(u.effect)}</span></td>
       <td><code>${esc(u.asset)}</code></td>
@@ -282,8 +286,10 @@ export function renderAgentsPage(ctx: PageContext, s: ReachSummary): string {
     </tr>`).join('')}
     </tbody>
   </table></div>
-  ${pager('agent-ungated')}` : `<p class="empty-state">${t.mutations > 0 ? 'Every mutation has a gate in front of it.' : 'No mutating effect is declared.'}</p>`}
+  ${pager('agent-ungated')}` : `<p class="empty-state">${effects.mutating > 0 ? 'Every mutation has a gate in front of it.' : 'No mutating effect is declared.'}</p>`}
+  ` : ''}
 
+  ${embedded ? `
   ${subHead('Gates', '', `<span data-count-for="agent-gates">${s.gates.length}</span>`).replace('<div class="sub-h">', '<div class="sub-h" id="agents-gates">')}
   ${s.gates.length > 0 ? `
   <div class="table-wrap"><table id="agent-gates" class="sortable" data-paginate="25">

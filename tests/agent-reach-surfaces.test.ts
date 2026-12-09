@@ -22,6 +22,7 @@ import { fileURLToPath } from 'node:url';
 import { parseProject } from '../src/parser/parse-project.js';
 import { summarizeReach, hasReach } from '../src/reach/index.js';
 import { buildReachAnalysis } from '../src/parser/reach.js';
+import { lookup } from '../src/mcp/lookup.js';
 import { generateReport, generateAgentReachReport, emitAgentReach } from '../src/report/index.js';
 import { generateDashboardHTML } from '../src/dashboard/index.js';
 import { generateReachDiagram } from '../src/dashboard/diagrams.js';
@@ -61,7 +62,9 @@ beforeAll(async () => { model = await parse(FIXTURE); });
 
 describe('summarizeReach over the support-desk fixture', () => {
   it('matches the golden view the dashboard and the report both draw', async () => {
-    await expect(`${JSON.stringify(summarizeReach(model), null, 2)}\n`).toMatchFileSnapshot(`${GOLDEN}/reach-summary.json`);
+    const { all_effects, ...view } = summarizeReach(model);
+    expect(all_effects).toEqual({ count: view.totals.effects, mutating: view.totals.mutations, ungated: view.ungated });
+    await expect(`${JSON.stringify(view, null, 2)}\n`).toMatchFileSnapshot(`${GOLDEN}/reach-summary.json`);
   });
 
   it('agrees with reach_analysis on what is unentitled and ungated', () => {
@@ -111,6 +114,53 @@ describe('summarizeReach over the support-desk fixture', () => {
     // The CI runner is not an agent: its ungated write is listed, but on no OWASP LLM row.
     expect(s.ungated.find(u => u.asset === '#registry')).toMatchObject({ agent: false });
     expect(s.owasp.flatMap(o => o.items).some(i => i.agent === '#ci-runner')).toBe(false);
+  });
+});
+
+describe('Lab 3 coding-agent hooks', () => {
+  function hookProject() {
+    return writeProject({
+      '.claude/settings.json': JSON.stringify({
+        hooks: { PostToolUse: [{ hooks: [{ command: 'pnpm fix', type: 'command' }], matcher: 'Write|Edit' }] },
+      }, null, 2),
+      '.cursor/hooks.json': JSON.stringify({
+        hooks: { afterFileEdit: [{ command: 'pnpm fix' }] }, version: 1,
+      }, null, 2),
+    });
+  }
+
+  it('shows the model and lookup mutation counts in both reports and on the Agents page', async () => {
+    const root = hookProject();
+    const m = await parse(root);
+    const analysis = buildReachAnalysis(m);
+    expect(analysis.summary).toMatchObject({ effects: 2, mutating_effects: 2, ungated_effects: 2 });
+    expect(lookup(m, 'ungated mutations').count).toBe(2);
+
+    for (const report of [generateReport(m), generateAgentReachReport(m)]) {
+      expect(report).toContain('| Effects | 2 (2 mutating) |');
+      expect(report).toContain('| **Ungated mutations** | **2** |');
+      expect(report).toContain('| execute | #dev-workstation | #developer-session | _no reach on this code_ | .claude/settings.json:7 |');
+      expect(report).toContain('| execute | #dev-workstation | #developer-session | _no reach on this code_ | .cursor/hooks.json:5 |');
+    }
+
+    const agents = page(generateDashboardHTML(m, root), 'agents');
+    expect(agents).toContain('data-count-for="agent-ungated">2</span>');
+    expect(agents).toContain('<span class="k">Ungated mutations</span><span class="v">2 of 2</span>');
+    const ungatedTable = agents.match(/<table id="agent-ungated"[\s\S]*?<\/table>/)?.[0];
+    expect(ungatedTable?.match(/<tr data-ff=/g)).toHaveLength(2);
+  });
+
+  it('counts distinct coding agents from the hook table even without capability grants', async () => {
+    const root = hookProject();
+    const m = await parse(root);
+    expect(m.reaches).toHaveLength(0);
+    expect(generateAgentReachReport(m)).toContain('| Coding agents configured here | 2 |');
+    const agents = page(generateDashboardHTML(m, root), 'agents');
+    expect(agents).toContain('2 coding agents');
+    expect(agents).toContain('Coding agents configured here</span><span class="sub-h-right"><span>2</span>');
+    const hookTable = agents.match(/<table id="agent-coding-auto"[\s\S]*?<\/table>/)?.[0];
+    expect(hookTable).toContain('<code>claude-code</code>');
+    expect(hookTable).toContain('<code>cursor</code>');
   });
 });
 
