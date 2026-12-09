@@ -14,7 +14,8 @@
  *
  * The reader never executes, starts, fetches or resolves anything a file names:
  * an MCP launch command is recorded as text, and a hook's script is read as a
- * file to say what it does.
+ * file to say what it does. Standalone Codex hooks use the same static reader;
+ * trust decisions stored by the developer's Codex instance are outside the scan.
  *
  * @exposes #agent-config to #path-traversal [medium] cwe:CWE-22 -- "A hook command or MCP launch names a script path that is then read"
  * @mitigates #agent-config against #path-traversal using #path-validation -- "repoFile rejects absolute paths and any path whose resolved real path leaves the repository root before it is read"
@@ -889,7 +890,7 @@ function jsonHooksFile(b: Builder, ctx: Ctx, harness: string, base = '') {
 
 // ─── Entry point ────────────────────────────────────────────────────
 
-const JSON_KINDS = new Set(['claude-settings', 'mcp', 'vscode-settings', 'vscode-tasks', 'gemini-settings', 'cursor-hooks', 'cursor-env', 'cursor-cli', 'copilot-hooks', 'plugin-hooks', 'plugin-manifest', 'opencode-config', 'kiro-agent', 'q-agent', 'zed-settings']);
+const JSON_KINDS = new Set(['claude-settings', 'mcp', 'vscode-settings', 'vscode-tasks', 'gemini-settings', 'codex-hooks', 'cursor-hooks', 'cursor-env', 'cursor-cli', 'copilot-hooks', 'plugin-hooks', 'plugin-manifest', 'opencode-config', 'kiro-agent', 'q-agent', 'zed-settings']);
 
 /** Read every discovered file into rows and inventory. */
 export function readFiles(
@@ -944,6 +945,7 @@ export function readFiles(
         case 'vscode-settings': vscodeSettings(b, ctx); break;
         case 'vscode-tasks': vscodeTasks(b, ctx); break;
         case 'codex-config': codexConfig(b, ctx); break;
+        case 'codex-hooks': jsonHooksFile(b, ctx, 'codex'); break;
         case 'gemini-settings': geminiSettings(b, ctx); break;
         case 'cursor-hooks': jsonHooksFile(b, ctx, 'cursor'); break;
         case 'copilot-hooks': jsonHooksFile(b, ctx, 'copilot'); break;
