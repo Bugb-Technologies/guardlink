@@ -1,6 +1,6 @@
 %% GENERATED FILE — do not edit. Regenerate with: guardlink artifacts .
 %% artifact:        dataflow.mmd
-%% annotation_hash: sha256-v3:fca32b759de6d544c4fb7396883816d530a4fb68f4995b9392f07113d0e588bf
+%% annotation_hash: sha256-v3:449555d9e32f5a35e0bbb6974fa9ab77afe1cfaf1f6f00fb337f9706300b6e80
 %% generator:       guardlink@2.7.2
 %% ---
 %% This diagram is derived from the annotations in this repository. If
@@ -9,7 +9,7 @@
 %% When it was generated and at which commit: ask git. Those move for reasons
 %% unrelated to the diagram, so they are reported at emission time, not stored.
 %% ---
-%% DRAWS, BUT IS TOO BIG TO READ. dataflow.mmd is 83 nodes / 241 edges, past the 12 / 16 legibility budget (83 nodes against 12, 241 edges against 16).
+%% DRAWS, BUT IS TOO BIG TO READ. dataflow.mmd is 84 nodes / 245 edges, past the 12 / 16 legibility budget (84 nodes against 12, 245 edges against 16).
 %% 12 nodes and 16 edges is what fits a dashboard diagram panel at its
 %% label size; past it a layered layout grows taller than the panel and
 %% fitting it shrinks the labels below reading size. Mermaid will draw this
@@ -96,6 +96,7 @@ graph LR
   blame["🧩 GuardLink.Blame · pii"]
   committrailers["🧩 CommitTrailers"]
   report["🧩 GuardLink.Report · pii"]
+  releaseattestation["🧩 ReleaseAttestation"]
   parsediagnostics["🧩 ParseDiagnostics"]
   sourcefiles["🧩 SourceFiles"]
   userargs["👤 UserArgs"]
@@ -198,6 +199,8 @@ graph LR
   dashboard -- "🗄️ writeFileSync" --> filesystem
   modelartifact -- "📡 createHash" --> cli
   projectfiles -- "📡 readObservedState" --> parser
+  projectfiles -- "📡 readReleaseDeclarations" --> parser
+  modelartifact -- "📡 buildReleaseAttestation" --> cli
   blame -- "📡 attachBlame" --> threatmodel
   threatmodel -- "📡 computeBlame" --> blame
   configfile -- "🗄️ readBlameConfig" --> blame
@@ -208,6 +211,8 @@ graph LR
   blame -- "📡 summarise" --> dashboard
   committrailers -- "📡 parseTrailerBlock" --> blame
   threatmodel -- "📡 generateAiBom" --> report
+  releaseattestation -- "📡 generateReleaseBom" --> report
+  report -- "📡 writeReleasePack" --> filesystem
   threatmodel -- "📡 runCiChecks" --> cli
   parsediagnostics -- "📡 runCiChecks" --> cli
   sourcefiles -- "📡 findAnchorDrift" --> cli

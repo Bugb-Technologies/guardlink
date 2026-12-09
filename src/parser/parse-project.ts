@@ -214,6 +214,8 @@ export interface ParseProjectOptions {
   checkSiblings?: boolean;
   /** Treat unavailable siblings and unresolved sibling refs as errors (validate --workspace). */
   requireSiblings?: boolean;
+  /** Release evidence can report undeclared artifact parents as gaps. Cycles still fail. */
+  allowMissingArtifactParents?: boolean;
 }
 
 /**
@@ -524,7 +526,7 @@ export async function parseProject(options: ParseProjectOptions): Promise<{
 
   // Assemble ThreatModel
   const model = assembleModel(allAnnotations, sourceFiles.size, project, annotatedFiles, unannotatedFiles);
-  allDiagnostics.push(...artifactParentDiagnostics(model.artifacts ?? []));
+  allDiagnostics.push(...artifactParentDiagnostics(model.artifacts ?? [], options.allowMissingArtifactParents));
   model.annotation_scope = {
     view: scope.view,
     excluded: outOfScope.sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : 0)),
@@ -608,7 +610,7 @@ function getAnnotationId(ann: Annotation): string | undefined {
 /**
  * @mitigates #parser against #tag-collision using #prefix-ownership -- "Artifact parents resolve only to artifact IDs in the declaring project; walks reject cyclic lineage"
  */
-function artifactParentDiagnostics(artifacts: ThreatModelArtifact[]): ParseDiagnostic[] {
+function artifactParentDiagnostics(artifacts: ThreatModelArtifact[], allowMissing = false): ParseDiagnostic[] {
   const byId = new Map(artifacts.map(artifact => [`#${artifact.id}`, artifact]));
   const diagnostics: ParseDiagnostic[] = [];
   const checked = new Set<ThreatModelArtifact>();
@@ -620,7 +622,7 @@ function artifactParentDiagnostics(artifacts: ThreatModelArtifact[]): ParseDiagn
       chain.add(current);
       if (!parent || chain.has(parent)) {
         diagnostics.push({
-          level: 'error',
+          level: !parent && allowMissing ? 'warning' : 'error',
           code: parent ? 'artifact-parent-cycle' : 'dangling-ref',
           message: parent
             ? `Artifact #${current.id}: parent ${current.parent} creates a lineage cycle.`

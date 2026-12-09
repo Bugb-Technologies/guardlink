@@ -1,7 +1,7 @@
 %% GENERATED FILE — do not edit. Regenerate with: guardlink artifacts .
 %% artifact:        by-asset/cli.threats.mmd
-%% scope:           PARTIAL — #cli only — its own threats and controls, narrowed to high and critical (16 lower-severity claim(s) omitted to keep it readable)
-%% annotation_hash: sha256-v3:fca32b759de6d544c4fb7396883816d530a4fb68f4995b9392f07113d0e588bf
+%% scope:           PARTIAL — #cli only — its own threats and controls, narrowed to high and critical (17 lower-severity claim(s) omitted to keep it readable)
+%% annotation_hash: sha256-v3:449555d9e32f5a35e0bbb6974fa9ab77afe1cfaf1f6f00fb337f9706300b6e80
 %% generator:       guardlink@2.7.2
 %% ---
 %% This diagram is derived from the annotations in this repository. If
@@ -18,8 +18,8 @@ graph LR
   cmd_injection["🔴 Command_Injection (cwe:CWE-78)"]:::threat
   vacuous_pass["🟠 Vacuous_Pass (cwe:CWE-754)"]:::threat
   path_validation["🛡️ Path_Validation"]:::control
-  key_redaction["🛡️ Key_Redaction"]:::control
   fail_closed["🛡️ Fail_Closed"]:::control
+  key_redaction["🛡️ Key_Redaction"]:::control
   input_sanitize["🛡️ Input_Sanitization"]:::control
   param_commands["🛡️ Parameterized_Commands"]:::control
   cli -. exposes .-> path_traversal
@@ -28,11 +28,11 @@ graph LR
   cli -. exposes .-> cmd_injection
   path_validation -- mitigates --> path_traversal
   path_validation -. protects .-> cli
+  fail_closed -- mitigates --> vacuous_pass
+  fail_closed -. protects .-> cli
   path_validation -- mitigates --> arbitrary_write
   key_redaction -- mitigates --> api_key_exposure
   key_redaction -. protects .-> cli
-  fail_closed -- mitigates --> vacuous_pass
-  fail_closed -. protects .-> cli
   input_sanitize -- mitigates --> arbitrary_write
   input_sanitize -. protects .-> cli
   param_commands -- mitigates --> cmd_injection

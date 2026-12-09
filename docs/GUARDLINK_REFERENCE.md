@@ -85,6 +85,34 @@ Replace the example digest with the SHA-256 of your file. Use a path relative to
 
 Run `guardlink verify-artifacts .` after generating or downloading the release files. It works offline and exits 1 on a mismatch, a missing file, or an incomplete check. Use `--json` for CI output. The model and reports carry the declarations and their source locations. See [the artifact verification contract](SPEC.md#59-artifact-declarations-and-local-verification).
 
+### Release evidence packs
+
+Save release metadata in `.guardlink/releases/<release>.json`. Use the same artifact IDs as in the project annotations. List release files in `artifacts`. GuardLink follows each `from:` reference to include its ancestors. Declare a file in `roots` when your lineage intentionally starts there.
+
+```json
+{
+  "schema": "guardlink.release/v1",
+  "artifacts": ["#evaluation-weights"],
+  "roots": ["#base-weights"],
+  "converter": {
+    "repository": "https://example.org/tools/model-converter",
+    "commit": "0123456789abcdef0123456789abcdef01234567"
+  },
+  "calibration_sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+  "evaluation_runs": ["eval-001"],
+  "licenses": {
+    "#base-weights": "Apache-2.0",
+    "#evaluation-weights": "Apache-2.0"
+  }
+}
+```
+
+```sh
+guardlink release-pack model-v1 . --output ./model-v1-evidence
+```
+
+Run this after the model files are in place. The new directory contains `README.txt`, a CycloneDX 1.6 `ml-bom.cdx.json`, and the `threat-model.json` snapshot. Incomplete evidence still produces a pack and exits 1. The summary shows which files matched, which parent links are missing, and which fields came from your declarations. Generate a second pack at a new path to compare the files. See [the release pack contract](SPEC.md#510-release-evidence-packs).
+
 ### Standalone `.gal` Files
 
 Use the same GAL syntax without language comment prefixes. Definitions still belong in `.guardlink/definitions.*`; `.gal` files are for externalized relationship annotations:
@@ -168,6 +196,7 @@ guardlink lookup <query...> [-d dir]    # The guardlink_lookup forms as JSON, e.
                                         #   (--fail-on-found exits 1 when the query returns anything)
 guardlink verify [dir] [targets...]     # Lock claims to the code beneath them → .guardlink/verified.json
 guardlink verify-artifacts [dir] [--json]  # Check declared SHA-256 digests against local files
+guardlink release-pack <release> [dir] -o <directory>  # Export model lineage, digests and threat model
 guardlink ci [dir] [--strict]           # The gate: parse errors, unmitigated exposures, confirmed
                                         #   exploits, unqualified acceptances, anchor drift, stale claims
 guardlink ci . --strict --severity critical,high   # Gate on risk findings at these severities only

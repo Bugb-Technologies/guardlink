@@ -6,8 +6,8 @@
  * @mitigates #parser against #path-traversal using #path-validation -- "Local metadata realpaths must remain under the selected repository; writes reject symlink destinations and atomically replace the metadata file"
  * @flows ProjectFiles -> #parser via readObservedState -- "Local names, hashes and observation coverage, never server execution"
  */
-import { readFileSync, existsSync, realpathSync, lstatSync, mkdirSync, writeFileSync, statSync, mkdtempSync, renameSync, rmSync } from 'node:fs';
-import { resolve, sep, dirname, join } from 'node:path';
+import { readFileSync, existsSync, realpathSync, lstatSync, mkdirSync, writeFileSync, statSync, mkdtempSync, renameSync, rmSync, constants, openSync, fstatSync, readSync, closeSync } from 'node:fs';
+import { resolve, relative, isAbsolute, sep, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Ajv } from 'ajv';
 import addFormats from 'ajv-formats';
@@ -16,6 +16,9 @@ import { actorResolver } from '../parser/reach.js';
 import { normalizeName } from '../parser/normalize.js';
 import { relationRecords } from '../parser/claim-key.js';
 import type { ObservedReach, Observation, ObservedIdentity, ToolPins } from './types.js';
+import { parseReleaseDeclarations, type ReleaseDeclarations } from './release.js';
+export { buildReleaseAttestation } from './release.js';
+export type { ReleaseAttestation, ReleaseArtifactEvidence } from './release.js';
 export type * from './types.js';
 const ajv = new Ajv({ strict: true });
 (addFormats as unknown as (a: Ajv) => void)(ajv);
@@ -63,7 +66,10 @@ function localPath(root: string, name: string): string {
   const parent = dirname(file);
   if (existsSync(parent)) {
     const real = realpathSync(parent);
-    if (real !== base && !real.startsWith(base + sep)) throw new Error('Attestation directory leaves repository');
+    const rel = relative(base, real);
+    if (rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel)) {
+      throw new Error('Attestation directory leaves repository');
+    }
   }
   try {
     if (lstatSync(file).isSymbolicLink()) throw new Error('Attestation metadata must not be a symlink');
@@ -75,6 +81,56 @@ export function readObservedState(root: string): { observed?: ObservedReach; pin
   const pins = localPath(root, 'tool-pins.json');
   return { ...(existsSync(doc) ? { observed: parseObservedReach(readJson(doc)) } : {}), ...(existsSync(pins) ? { pins: parseToolPins(readJson(pins)) } : {}) };
 }
+
+const MAX_RELEASE_BYTES = 256 * 1024;
+
+/**
+ * @exposes #parser to #path-traversal [medium] -- "A local release-pack invocation selects a path under .guardlink/releases for readReleaseDeclarations to open"
+ * @mitigates #parser against #path-traversal using #path-validation -- "The release name is one validated segment, localPath checks real parent containment, and openSync refuses a symlink leaf"
+ * @exposes #parser to #insecure-deser [medium] -- "readReleaseDeclarations passes the bytes of a local declaration to JSON.parse"
+ * @mitigates #parser against #insecure-deser using #config-validation -- "parseReleaseDeclarations rejects inputs outside the closed release schema"
+ * @exposes #parser to #dos [medium] -- "readReleaseDeclarations opens a repository-supplied input file"
+ * @mitigates #parser against #dos using #resource-limits -- "Nonblocking open, regular-file check and a 256 KiB read limit"
+ * @flows ProjectFiles -> #parser via readReleaseDeclarations -- "Reads only typed release identifiers, digests and licences"
+ */
+export function readReleaseDeclarations(root: string, release: string): { source: string; data: ReleaseDeclarations } | undefined {
+  if (!/^[a-zA-Z0-9][a-zA-Z0-9._@-]{0,127}$/.test(release)) {
+    throw new Error('Invalid release name. Use a single name with letters, digits, dots, underscores, hyphens or @.');
+  }
+  const source = `.guardlink/releases/${release}.json`;
+  const file = localPath(root, `releases/${release}.json`);
+  let fd: number;
+  try {
+    fd = openSync(file, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return;
+    throw error;
+  }
+  try {
+    const stat = fstatSync(fd);
+    if (!stat.isFile() || stat.size > MAX_RELEASE_BYTES) {
+      throw new Error(`${source} must be a regular file of at most 256 KiB.`);
+    }
+    const bytes = Buffer.alloc(MAX_RELEASE_BYTES + 1);
+    let size = 0;
+    while (size < bytes.length) {
+      const count = readSync(fd, bytes, size, bytes.length - size, null);
+      if (!count) break;
+      size += count;
+    }
+    if (size > MAX_RELEASE_BYTES) throw new Error(`${source} exceeds 256 KiB.`);
+    let data: unknown;
+    try {
+      data = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes.subarray(0, size)));
+    } catch {
+      throw new Error(`Invalid JSON in ${source}.`);
+    }
+    return { source, data: parseReleaseDeclarations(data, source) };
+  } finally {
+    closeSync(fd);
+  }
+}
+
 export function storeObservedReach(root: string, input: string): ObservedReach {
   const doc = parseObservedReach(readJson(resolve(input)));
   readObservedState(root);

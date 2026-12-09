@@ -1,12 +1,12 @@
 {
   "provenance": {
-    "annotation_hash": "sha256-v3:fca32b759de6d544c4fb7396883816d530a4fb68f4995b9392f07113d0e588bf",
+    "annotation_hash": "sha256-v3:449555d9e32f5a35e0bbb6974fa9ab77afe1cfaf1f6f00fb337f9706300b6e80",
     "generator": "guardlink@2.7.2"
   },
   "version": "1.2.0",
   "project": "guardlink",
-  "source_files": 200,
-  "annotations_parsed": 1195,
+  "source_files": 202,
+  "annotations_parsed": 1209,
   "annotated_files": [
     ".guardlink/definitions.ts",
     "src/agentconfig/bundle.ts",
@@ -41,6 +41,7 @@
     "src/artifacts/emit.ts",
     "src/artifacts/verify.ts",
     "src/attest/index.ts",
+    "src/attest/release.ts",
     "src/blame/attach.ts",
     "src/blame/compute.ts",
     "src/blame/config.ts",
@@ -51,6 +52,7 @@
     "src/blame/trailers.ts",
     "src/blame/types.ts",
     "src/bom/index.ts",
+    "src/bom/release-pack.ts",
     "src/ci/index.ts",
     "src/cli/index.ts",
     "src/codegraph/boundary-check.ts",
@@ -2007,6 +2009,46 @@
       }
     },
     {
+      "asset": "#parser",
+      "threat": "#path-traversal",
+      "control": "#path-validation",
+      "description": "The release name is one validated segment, localPath checks real parent containment, and openSync refuses a symlink leaf",
+      "location": {
+        "file": "src/attest/index.ts",
+        "line": 89
+      }
+    },
+    {
+      "asset": "#parser",
+      "threat": "#insecure-deser",
+      "control": "#config-validation",
+      "description": "parseReleaseDeclarations rejects inputs outside the closed release schema",
+      "location": {
+        "file": "src/attest/index.ts",
+        "line": 91
+      }
+    },
+    {
+      "asset": "#parser",
+      "threat": "#dos",
+      "control": "#resource-limits",
+      "description": "Nonblocking open, regular-file check and a 256 KiB read limit",
+      "location": {
+        "file": "src/attest/index.ts",
+        "line": 93
+      }
+    },
+    {
+      "asset": "#cli",
+      "threat": "#vacuous-pass",
+      "control": "#fail-closed",
+      "description": "Missing declarations, incomplete file checks and incomplete parent links keep the release attestation incomplete",
+      "location": {
+        "file": "src/attest/release.ts",
+        "line": 96
+      }
+    },
+    {
       "asset": "#blame",
       "threat": "#path-traversal",
       "control": "#path-validation",
@@ -2128,6 +2170,16 @@
     },
     {
       "asset": "#cli",
+      "threat": "#arbitrary-write",
+      "control": "#path-validation",
+      "description": "Only the explicit CLI output path selects a directory; mkdirSync requires it to be new and openSync exclusively creates three fixed filenames",
+      "location": {
+        "file": "src/bom/release-pack.ts",
+        "line": 56
+      }
+    },
+    {
+      "asset": "#cli",
       "threat": "#path-traversal",
       "control": "#path-validation",
       "description": "resolve() canonicalizes paths; cwd-relative by design",
@@ -2160,10 +2212,20 @@
       "asset": "#cli",
       "threat": "#vacuous-pass",
       "control": "#fail-closed",
+      "description": "release-pack exits non-zero on incomplete evidence or if the inputs cannot be read and packaged",
+      "location": {
+        "file": "src/cli/index.ts",
+        "line": 315
+      }
+    },
+    {
+      "asset": "#cli",
+      "threat": "#vacuous-pass",
+      "control": "#fail-closed",
       "description": "verify-artifacts exits non-zero when the declarations cannot be read, the model is invalid, or any file did not match",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 680
+        "line": 720
       }
     },
     {
@@ -2173,7 +2235,7 @@
       "description": "Path is the constant LEDGER_FILE under a root that must already carry .guardlink/; targets only select claims, they are never written to",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 729
+        "line": 769
       }
     },
     {
@@ -2183,7 +2245,7 @@
       "description": "An @entitles counts as approved only when its accepted decision was already in .guardlink/entitlement-proposals.json at the --since commit and is still accepted now; a ledger record written on the branch under check, whose decision.by is free text, cannot approve that branch's own grant",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2082
+        "line": 2122
       }
     },
     {
@@ -3143,7 +3205,7 @@
       "description": "Artifact parents resolve only to artifact IDs in the declaring project; walks reject cyclic lineage",
       "location": {
         "file": "src/parser/parse-project.ts",
-        "line": 609
+        "line": 611
       }
     },
     {
@@ -4181,6 +4243,39 @@
       }
     },
     {
+      "asset": "#parser",
+      "threat": "#path-traversal",
+      "severity": "medium",
+      "external_refs": [],
+      "description": "A local release-pack invocation selects a path under .guardlink/releases for readReleaseDeclarations to open",
+      "location": {
+        "file": "src/attest/index.ts",
+        "line": 88
+      }
+    },
+    {
+      "asset": "#parser",
+      "threat": "#insecure-deser",
+      "severity": "medium",
+      "external_refs": [],
+      "description": "readReleaseDeclarations passes the bytes of a local declaration to JSON.parse",
+      "location": {
+        "file": "src/attest/index.ts",
+        "line": 90
+      }
+    },
+    {
+      "asset": "#parser",
+      "threat": "#dos",
+      "severity": "medium",
+      "external_refs": [],
+      "description": "readReleaseDeclarations opens a repository-supplied input file",
+      "location": {
+        "file": "src/attest/index.ts",
+        "line": 92
+      }
+    },
+    {
       "asset": "#blame",
       "threat": "#path-traversal",
       "severity": "low",
@@ -4312,6 +4407,17 @@
     },
     {
       "asset": "#cli",
+      "threat": "#arbitrary-write",
+      "severity": "medium",
+      "external_refs": [],
+      "description": "A local operator selects the directory where writeReleasePack writes the BOM, threat-model snapshot and summary",
+      "location": {
+        "file": "src/bom/release-pack.ts",
+        "line": 55
+      }
+    },
+    {
+      "asset": "#cli",
       "threat": "#path-traversal",
       "severity": "high",
       "external_refs": [
@@ -4372,7 +4478,7 @@
       "description": "The one command that writes .guardlink/verified.json",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 728
+        "line": 768
       }
     },
     {
@@ -6265,6 +6371,28 @@
       }
     },
     {
+      "source": "ProjectFiles",
+      "target": "#parser",
+      "mechanism": "readReleaseDeclarations",
+      "route": null,
+      "description": "Reads only typed release identifiers, digests and licences",
+      "location": {
+        "file": "src/attest/index.ts",
+        "line": 94
+      }
+    },
+    {
+      "source": "ModelArtifact",
+      "target": "#cli",
+      "mechanism": "buildReleaseAttestation",
+      "route": null,
+      "description": "Reuse local SHA-256 checks and keep declared provenance separate from observed results",
+      "location": {
+        "file": "src/attest/release.ts",
+        "line": 95
+      }
+    },
+    {
       "source": "#blame",
       "target": "ThreatModel",
       "mechanism": "attachBlame",
@@ -6386,6 +6514,28 @@
       }
     },
     {
+      "source": "ReleaseAttestation",
+      "target": "#report",
+      "mechanism": "generateReleaseBom",
+      "route": null,
+      "description": "Exports declared evidence and locally observed hashes as distinct CycloneDX fields",
+      "location": {
+        "file": "src/bom/index.ts",
+        "line": 50
+      }
+    },
+    {
+      "source": "#report",
+      "target": "FileSystem",
+      "mechanism": "writeReleasePack",
+      "route": null,
+      "description": "Offline release evidence and project annotations, with no artifact bytes",
+      "location": {
+        "file": "src/bom/release-pack.ts",
+        "line": 57
+      }
+    },
+    {
       "source": "ThreatModel",
       "target": "#cli",
       "mechanism": "runCiChecks",
@@ -6470,7 +6620,7 @@
       "description": "Opt-in attribution; without --blame the JSON is byte-identical to before",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 380
+        "line": 420
       }
     },
     {
@@ -6481,7 +6631,7 @@
       "description": "status reports verified/stale/unverified claim counts alongside annotation coverage",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 435
+        "line": 475
       }
     },
     {
@@ -6492,7 +6642,7 @@
       "description": "status reports how many exposures were tested, and with what outcome",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 436
+        "line": 476
       }
     },
     {
@@ -6503,7 +6653,7 @@
       "description": "status --blame reads attribution without touching the model",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 438
+        "line": 478
       }
     },
     {
@@ -6514,7 +6664,7 @@
       "description": "Read-only; a corrupt ledger becomes a validate error (ledger-corrupt) instead of being silently treated as absent",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 514
+        "line": 554
       }
     },
     {
@@ -6525,7 +6675,7 @@
       "description": "validate --code-graph: project root; ranked entry points with route access, or a status",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 524
+        "line": 564
       }
     },
     {
@@ -6536,7 +6686,7 @@
       "description": "validate --code-graph: project root; the declared reach measured against the call graph, or a status",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 529
+        "line": 569
       }
     },
     {
@@ -6547,7 +6697,7 @@
       "description": "Targets, --by and mode flags",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 730
+        "line": 770
       }
     },
     {
@@ -6558,7 +6708,7 @@
       "description": "Both ledgers rewritten with keys and claim_key_version changed, nothing else",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 849
+        "line": 889
       }
     },
     {
@@ -6569,7 +6719,7 @@
       "description": "Attribution read from blame, log -L and commit trailers",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 892
+        "line": 932
       }
     },
     {
@@ -6580,7 +6730,7 @@
       "description": "report --blame attaches attribution before the metadata spread, so the shared records carry it",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 1087
+        "line": 1127
       }
     },
     {
@@ -6591,7 +6741,7 @@
       "description": "report and dashboard --code-graph: project root; the declared reach measured against the call graph, or a status",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 1491
+        "line": 1531
       }
     },
     {
@@ -6602,7 +6752,7 @@
       "description": "reach: project root; the declared reach measured against the call graph, or a status",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 1505
+        "line": 1545
       }
     },
     {
@@ -6613,7 +6763,7 @@
       "description": "pentest profile: each claim's tested state goes into the SARIF",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 1600
+        "line": 1640
       }
     },
     {
@@ -6624,7 +6774,7 @@
       "description": "Project root; the graph answers with ranked entry points or a status",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 1961
+        "line": 2001
       }
     },
     {
@@ -6635,7 +6785,7 @@
       "description": "annotate: project root; tool registrations with no declared reach, or a status",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 1968
+        "line": 2008
       }
     },
     {
@@ -6646,7 +6796,7 @@
       "description": "The model before and after the agent",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2013
+        "line": 2053
       }
     },
     {
@@ -6657,7 +6807,7 @@
       "description": "The proposal ledger as committed at the --since commit",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2083
+        "line": 2123
       }
     },
     {
@@ -6668,7 +6818,7 @@
       "description": "Which assets sit on an undefended path, for the ranking",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2167
+        "line": 2207
       }
     },
     {
@@ -6679,7 +6829,7 @@
       "description": "cxg findings recorded as confirmations, joined to claims",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2187
+        "line": 2227
       }
     },
     {
@@ -6690,7 +6840,7 @@
       "description": "Boundary outcomes read back by claim key",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2295
+        "line": 2335
       }
     },
     {
@@ -6701,7 +6851,7 @@
       "description": "Filtered threat model and translate method as a prompt; the same text guardlink_translate returns",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2456
+        "line": 2496
       }
     },
     {
@@ -6712,7 +6862,7 @@
       "description": "dashboard --blame; identities land in the page, so blame.identity=hash is the setting for a shared dashboard",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 3520
+        "line": 3560
       }
     },
     {
@@ -6723,7 +6873,7 @@
       "description": "dashboard --since <ref>: the model at the ref, diffed against this one",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 3523
+        "line": 3563
       }
     },
     {
@@ -7911,7 +8061,7 @@
       "description": "Generated reach rows, actors and the agent_config block join the assembled model",
       "location": {
         "file": "src/parser/parse-project.ts",
-        "line": 574
+        "line": 576
       }
     },
     {
@@ -9315,7 +9465,7 @@
       "description": "Author identities printed or emitted as JSON; --identity hash (or blame.identity in config.json) redacts emails",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 893
+        "line": 933
       }
     },
     {
@@ -9324,7 +9474,7 @@
       "description": "Identity strings printed to the terminal",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 4463
+        "line": 4503
       }
     },
     {
@@ -10210,224 +10360,224 @@
       "description": "attest prints the local comparison before failing on drift; a thrown refusal is reported as a single error message",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 315
+        "line": 355
       }
     },
     {
       "description": "Closes the same blind spot ci's third check already closed (src/ci/index.ts) for the validate/CI-gate surface",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 515
+        "line": 555
       }
     },
     {
       "description": "Re-locking a stale claim is an assertion that the control still holds, so the default form never does it: --stale, --all or a named target is required, and each says so in its output",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 731
+        "line": 771
       }
     },
     {
       "description": "Run it once after upgrading and before editing pointer refs (sast:, record:, ...) on tested claims; a version-1 key cannot be recomputed once such a ref changes. Readers and every ledger write re-key on their own, so it is never required for correctness otherwise",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 850
+        "line": 890
       }
     },
     {
       "description": "Always exits 0 once the model parsed: outside a git checkout every claim reads as unattributed, which is an answer, not a failure. Only an unknown --identity is an error",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 894
+        "line": 934
       }
     },
     {
       "description": "guardlink reach asks an installed code graph to check the declared agent reach and prints what it measured; --drafts prints annotation text for tool registrations nothing declares. It writes no file: a draft is stdout, and a person or the annotate agent decides what goes into source",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 1504
+        "line": 1544
       }
     },
     {
       "description": "guardlink lookup is read-only: it parses the project as parse and validate do and answers with the same pure lookup() the guardlink_lookup MCP tool uses, so it adds no input surface beyond the query text, which lookup's anchored patterns already bound",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 1545
+        "line": 1585
       }
     },
     {
       "description": "--baseline reads a file the caller names, relative to the cwd like any CLI path argument; it is parsed as JSON and only compared, never written or executed",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 1585
+        "line": 1625
       }
     },
     {
       "description": "ONE bound, applied before any renderer runs. `--intake` used to take the whole queue while --json and the table took -n, so the renderer built for the downstream consumer was the one that could not be asked for a bounded brief — `-n 3 --intake` printed all 142 on temporal. A per-renderer slice is the shape that drifts; a renderer added later inherits this one",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2171
+        "line": 2211
       }
     },
     {
       "description": "`key` is the claim key, the same one hypotheses-list/v1 carries and `hypothesis confirm`/`--from-scan` join on, so a consumer can address a queued claim instead of joining back to `hypothesis list` on (asset, threat, file, line). That join is positional and GAP-58 proved it unsafe: this population collides at the coarser (asset, threat, file) tier. The schema stays at v1 deliberately — the field is purely additive, nothing v1 carried is renamed or removed, and a consumer tells whether a build has it by the field's presence; bumping would strand consumers pinned to the v1 string for a change that breaks none of them",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2174
+        "line": 2214
       }
     },
     {
       "description": "`total` is the queue length before the bound, carried into all three renderers because a bounded queue that does not say it is bounded reads as the whole of what there is to test — the failure this guards is an operator handing bugb a 10-item plan off a 142-claim queue believing nothing else is outstanding. It is additive exactly as `key` is, so the schema stays at v1: nothing v1 carried is renamed or removed, and a consumer holding a page tells it apart from a whole queue by the field's presence",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2175
+        "line": 2215
       }
     },
     {
       "description": "`defaultVerifier` already returns `human:<name>` (src/parser/verify.ts:172), so prefixing it here recorded `human:human:<name>` — the form the ledger schema and this command's own --by help both say it is not. Do NOT 'repair' older entries that carry the doubled form: `by` is display and provenance metadata, never a join key — upsert and every reader match on the claim key — so pre-fix and post-fix entries coexist in one ledger and nothing stops matching. An explicit --by is passed through verbatim on this path, which is how `--by cxg:login-sqli` names its scheme",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2182
+        "line": 2222
       }
     },
     {
       "description": "Withheld is a fact about a CLAIM, not about a finding. Several findings can join to one claim — a stamped one beside an unstamped one during a cxg stamp rollout, or two templates probing the same exposure — so a per-finding list printed one claim's remediation command twice and, worse, could report a claim as skipped in the very run that wrote it. Keyed by record.key on the same rule `writes` uses, last occurrence kept because that is the entry the ledger ends up holding",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2190
+        "line": 2230
       }
     },
     {
       "description": "THE one calculation of where a line sits once the writes are done, used by every coordinate this command hands a user: the confirmations that landed, the ones already present, and the by-hand commands for both the withheld and the ambiguous. Each done.line is a PRE-write coordinate — descending order guarantees nothing at or above a target had been spliced when it was written — so an insertion at or at a lower number than a pre-write position pushes that position down by one. Only SUCCESSFUL writes are in `done`, so a write that threw shifts nothing, and with no --write it is empty and this is the identity. Two sites computing this independently is the shape that disagrees silently, and this command has already produced that defect twice",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2193
+        "line": 2233
       }
     },
     {
       "description": "Writes are applied per file in DESCENDING line order. Every record.line was resolved from the PRE-write model and writeConfirmedLine splices at line + 1, so an ascending pass shifts each later target in that file down by one: with consecutive @exposes lines the second write lands beneath the wrong claim's @exposes and its guards all pass, writing a confirmation against a claim the probe never tested. Inserting below a line never moves a line above it, so descending order cannot shift a target it has not written yet",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2197
+        "line": 2237
       }
     },
     {
       "description": "ONE CLAIM, ONE WRITE. Two findings can carry the same claim key — the ordinary shape when two cxg templates probe one exposure — and both resolve to the same record and fold into ONE ledger entry, so writing per finding attempted the same insertion twice and the second was refused as a failure. Keyed by record.key, keeping the LAST occurrence: upsert replaces the entry object on every call, so only the final one is the entry the ledger actually holds",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2198
+        "line": 2238
       }
     },
     {
       "description": "An exit code is a claim about what happened, and it has to be true in BOTH directions: honest about an under-write and honest about a success. A confirmation already in the source is the state we were asked to reach — from an earlier run, or a re-import of the same report — so it is separated from a real failure by the TYPE writeConfirmedLine returns, never by matching the wording of an error. Every remaining throw is a failure and still exits non-zero",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2201
+        "line": 2241
       }
     },
     {
       "description": "Reconciled against what the writes actually did. A claim whose confirmation IS in the source — inserted just now or already there — was not withheld, whatever else joined to it coarsely, so it is neither told to the operator as skipped nor counted toward the exit status. The rule it serves is the one the exit check states: the code is a claim about what happened and has to be true in BOTH directions, and reporting a claim as withheld in the run that wrote it is the half that was still false",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2212
+        "line": 2252
       }
     },
     {
       "description": "An inserted @confirmed comes to rest directly above the line it displaced, so it is that line's new position less one — derived from afterWrites rather than counted a second way. Printed in reading order, not in the order the writes went in",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2214
+        "line": 2254
       }
     },
     {
       "description": "Said in terms of what is true rather than as an error: the confirmation is there. The line an already-present @confirmed was found at is a pre-write coordinate like any other — the scan that found it stops at the next @exposes, and descending order means every insertion so far sits below that — so it goes through the same afterWrites",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2217
+        "line": 2257
       }
     },
     {
       "description": "--write only inserts an UNCONTESTED key-verified confirmation. An @confirmed in source is a claim in this repository that the exposure was tested and proven — later scans, reviewers and the SARIF export all read it, and unlike a ledger entry it never expires. A location- or CWE-joined confirmation may be about a different exposure than the one probed (GAP-58), and a contested one came from a report that named two different claims at once, so identity is in doubt in both cases. Losing that throughput is the point: those are exactly the joins that can be wrong",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2219
+        "line": 2259
       }
     },
     {
       "description": "Reported AFTER the writes, at the line the withheld claim occupies once they have landed. Printing pre-write lines here handed the operator a command naming a line that this same run then moved: with consecutive @exposes the shifted line holds a DIFFERENT claim, resolveTarget finds exactly one @exposes there, and the operator writes a confirmation against an exposure the probe never tested — GAP-58 one layer out, in a human's fingers instead of ours. Documenting the hazard one block down was not guarding against it",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2220
+        "line": 2260
       }
     },
     {
       "description": "GAP-77: `hypothesis confirm` addresses a claim only as file:line, so every command printed here is position-dependent and is correct AT THE MOMENT OF PRINTING and no longer — a later write, or an edit, moves the target again. Tracked there, not widened here",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2221
+        "line": 2261
       }
     },
     {
       "description": "The candidates for an ambiguous finding are by-hand targets like the withheld ones, so they are emitted here rather than inside formatImport: that formatter runs BEFORE the writes, and a key-verified write higher up the same file moves an ambiguous candidate exactly as it moves a withheld claim. With consecutive @exposes the shifted line holds a DIFFERENT claim, resolveTarget finds exactly one @exposes there, and the operator records a confirmation against an exposure the probe never tested — GAP-58 through a human's fingers, on our own instruction. Stays on stdout, where it was",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2233
+        "line": 2273
       }
     },
     {
       "description": "GAP-77: `hypothesis confirm` addresses a claim only as file:line, so these are correct AT THE MOMENT OF PRINTING and no longer. That residue is the addressing scheme and is tracked there; a command this run itself invalidated is a different problem and is fixed here",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2234
+        "line": 2274
       }
     },
     {
       "description": "A scan whose findings were not all recorded exits non-zero: ambiguous, stale (the stamped claim is not in the model any more), malformed (a stamp arrived that is not a claim key) and unmatched each need a human, and a silent 0 would read as 'all imported'. A --write that withheld any confirmation is the same fact about the same run, so it exits non-zero too — PARTIALLY written included, not only the all-withheld case. The reader of this exit code is bravos, which orchestrates this loop and never sees the `! skipped` lines on stderr: give 0 two meanings and a half-written run is indistinguishable from a complete one, and the orchestrator proceeds believing the corpus carries confirmations that are not in it",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2239
+        "line": 2279
       }
     },
     {
       "description": "The by-hand path reads the same typed outcome as --from-scan. A claim whose source already carries this confirmation is in the state that was asked for, so it is reported and exits 0; it used to throw into the ✗ handler and exit non-zero on a run that changed nothing and needed to change nothing",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2251
+        "line": 2291
       }
     },
     {
       "description": "The accepted names and containers are INTERPOLATED from the one shared definition, not written out here. A hand-written copy drifts benignly when the definition widens (the help under-advertises) and harmfully when it narrows: the help then advertises a name the reader refuses, which is the one thing this definition exists to make impossible. The no-stamp banner in format.ts interpolates for the same reason, and both are pinned by tests that take the names out of the text and require the reader to accept them",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2278
+        "line": 2318
       }
     },
     {
       "description": "ONE string stating BOTH behaviours, because --write sits on `confirm` and genuinely serves both paths. An author writing against this flag reads --help, not our runtime output: 'inserts the @confirmed line' alone over-promises on the one surface that writes into someone else's repository, and an operator who believes every joined confirmation landed stops checking the ones that did not — which is exactly the knowledge the withholding rule exists to give them. Two per-path wordings were rejected for the reason this branch has already corrected on names, containers, grammars and positions: two descriptions of one thing can disagree, and one string cannot contradict itself",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2281
+        "line": 2321
       }
     },
     {
       "description": "translate --stdout: prints the generation-only template prompt for an agent already in session and launches no author; refused with --headless or any agent, IDE or clipboard flag",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2455
+        "line": 2495
       }
     },
     {
       "description": "Displays ledger state (absent, corrupt, or counts) computed by the caller; this function performs no I/O of its own",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 4361
+        "line": 4401
       }
     },
     {
       "description": "Prints only what the payload already holds; no I/O here",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 4464
+        "line": 4504
       }
     },
     {
@@ -11526,14 +11676,14 @@
       "description": "Another checkout nested in the tree: Claude Code's per-session worktrees under .claude/worktrees/, each a full copy of the repository with its own definitions, which parsed as source made every definition id a duplicate and every exposure count twice. This is the by-name half of the rule; the .git-file half cannot be a glob and is applied by scanIgnore (nested-checkouts.ts)",
       "location": {
         "file": "src/parser/parse-project.ts",
-        "line": 268
+        "line": 270
       }
     },
     {
       "description": "scanIgnore adds one ignore per nested checkout found under root (a directory holding a .git FILE: a linked worktree or a submodule), so another checkout's source and definitions are never read as this repository's. The same call bounds clear, the fingerprint and init's scope, so the four walks keep one scan set",
       "location": {
         "file": "src/parser/parse-project.ts",
-        "line": 380
+        "line": 382
       }
     },
     {
@@ -11930,7 +12080,7 @@
     }
   ],
   "coverage": {
-    "annotation_count": 1195,
+    "annotation_count": 1209,
     "coverage_percent": 92
   },
   "annotation_scope": {
@@ -12253,7 +12403,7 @@
         "bytes": 4295,
         "guardlink_block": {
           "line": 1,
-          "stamp": "sha256-v3:fca32b759de6d544c4fb7396883816d530a4fb68f4995b9392f07113d0e588bf",
+          "stamp": "sha256-v3:449555d9e32f5a35e0bbb6974fa9ab77afe1cfaf1f6f00fb337f9706300b6e80",
           "agent_config_stamp": "sha256-v1:8f2ce3fa1530ad95a97dc18a67880c540362808b95d3b0cb79f5c973e6427d25",
           "current": true
         },
@@ -12269,7 +12419,7 @@
         "bytes": 4378,
         "guardlink_block": {
           "line": 7,
-          "stamp": "sha256-v3:fca32b759de6d544c4fb7396883816d530a4fb68f4995b9392f07113d0e588bf",
+          "stamp": "sha256-v3:449555d9e32f5a35e0bbb6974fa9ab77afe1cfaf1f6f00fb337f9706300b6e80",
           "agent_config_stamp": "sha256-v1:8f2ce3fa1530ad95a97dc18a67880c540362808b95d3b0cb79f5c973e6427d25",
           "current": true
         },
@@ -12286,7 +12436,7 @@
         "bytes": 4332,
         "guardlink_block": {
           "line": 3,
-          "stamp": "sha256-v3:fca32b759de6d544c4fb7396883816d530a4fb68f4995b9392f07113d0e588bf",
+          "stamp": "sha256-v3:449555d9e32f5a35e0bbb6974fa9ab77afe1cfaf1f6f00fb337f9706300b6e80",
           "agent_config_stamp": "sha256-v1:8f2ce3fa1530ad95a97dc18a67880c540362808b95d3b0cb79f5c973e6427d25",
           "current": true
         },
@@ -12303,7 +12453,7 @@
         "bytes": 4332,
         "guardlink_block": {
           "line": 3,
-          "stamp": "sha256-v3:fca32b759de6d544c4fb7396883816d530a4fb68f4995b9392f07113d0e588bf",
+          "stamp": "sha256-v3:449555d9e32f5a35e0bbb6974fa9ab77afe1cfaf1f6f00fb337f9706300b6e80",
           "agent_config_stamp": "sha256-v1:8f2ce3fa1530ad95a97dc18a67880c540362808b95d3b0cb79f5c973e6427d25",
           "current": true
         },
@@ -12319,7 +12469,7 @@
         "bytes": 4295,
         "guardlink_block": {
           "line": 1,
-          "stamp": "sha256-v3:fca32b759de6d544c4fb7396883816d530a4fb68f4995b9392f07113d0e588bf",
+          "stamp": "sha256-v3:449555d9e32f5a35e0bbb6974fa9ab77afe1cfaf1f6f00fb337f9706300b6e80",
           "agent_config_stamp": "sha256-v1:8f2ce3fa1530ad95a97dc18a67880c540362808b95d3b0cb79f5c973e6427d25",
           "current": true
         },
@@ -12338,7 +12488,7 @@
         "bytes": 4972,
         "guardlink_block": {
           "line": 3,
-          "stamp": "sha256-v3:fca32b759de6d544c4fb7396883816d530a4fb68f4995b9392f07113d0e588bf",
+          "stamp": "sha256-v3:449555d9e32f5a35e0bbb6974fa9ab77afe1cfaf1f6f00fb337f9706300b6e80",
           "agent_config_stamp": "sha256-v1:8f2ce3fa1530ad95a97dc18a67880c540362808b95d3b0cb79f5c973e6427d25",
           "current": true
         },
@@ -12355,7 +12505,7 @@
         "bytes": 4332,
         "guardlink_block": {
           "line": 3,
-          "stamp": "sha256-v3:fca32b759de6d544c4fb7396883816d530a4fb68f4995b9392f07113d0e588bf",
+          "stamp": "sha256-v3:449555d9e32f5a35e0bbb6974fa9ab77afe1cfaf1f6f00fb337f9706300b6e80",
           "agent_config_stamp": "sha256-v1:8f2ce3fa1530ad95a97dc18a67880c540362808b95d3b0cb79f5c973e6427d25",
           "current": true
         },
