@@ -329,8 +329,9 @@ Headless stdout is one JSON object (also the default without `--format json`):
 ```
 
 `template_dir` is the exact per-exposure directory used by the author. Pass that
-directory to `cxg scan --pentest --template-dir`, one exposure at a time; the
-pentest runner may not recurse through the parent `--out` directory.
+directory to `bravos-cxg scan --template-dir` (with the public cxg,
+`cxg scan --pentest --template-dir`), one exposure at a time; the runner may not
+recurse through the parent `--out` directory.
 `templates` paths are absolute and list regular template files created or changed
 during that exposure's run; README indexes and symlinks are excluded. `no_templates`
 means the author exited successfully without writing a template; consult its
