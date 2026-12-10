@@ -3,7 +3,7 @@
  * @exposes #agent-launcher to #insecure-deser [medium] -- "validateScannerYaml parses files written by the author agent"
  * @mitigates #agent-launcher against #insecure-deser using #config-validation -- "Bounded YAML parsing plus explicit AuthorInfo shape check precede the CXG schema validator"
  * @exposes #agent-launcher to #child-proc-injection [high] -- "validateScannerYaml invokes the installed cxg template validator"
- * @mitigates #agent-launcher against #child-proc-injection using #param-commands -- "Fixed cxg binary and template validate subcommand, absolute file path as argv, no shell and update checks disabled"
+ * @mitigates #agent-launcher against #child-proc-injection using #param-commands -- "Fixed executable (bravos-cxg when on PATH, else cxg) and template validate subcommand, absolute file path as argv, no shell and update checks disabled"
  * @flows AgentProcess -> #agent-launcher via validateScannerYaml -- "Author-written YAML is parsed and schema-checked as data, never executed"
  * @effects execute on #agent-launcher -- "Runs cxg template validate only, bounded to 30 seconds and 1 MiB of output; never scans or executes a template"
  * @audit #agent-launcher -- "The installed cxg executable is operator-trusted; schema checks do not prove the detection logic"
@@ -13,6 +13,7 @@ import { readFileSync, statSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseDocument } from 'yaml';
+import { cxgBinary } from './cxg-binary.js';
 
 export function validateScannerYaml(file: string): string[] {
   let validatorHome: string | undefined;
@@ -36,20 +37,21 @@ export function validateScannerYaml(file: string): string[] {
       }
     }
     validatorHome = mkdtempSync(join(tmpdir(), 'guardlink-cxg-validate-'));
-    const result = spawnSync('cxg', ['template', 'validate', resolve(file), '--json', '--disable-update-check'], {
+    const bin = cxgBinary();
+    const result = spawnSync(bin, ['template', 'validate', resolve(file), '--json', '--disable-update-check'], {
       encoding: 'utf8', shell: false, timeout: 30000, maxBuffer: 1024 * 1024,
       // Older validators persist updater preferences even for template validate.
       // This is the child's actual home, not a change to the parent environment.
       env: { ...process.env, CERT_X_GEN_HOME: validatorHome, HOME: validatorHome, USERPROFILE: validatorHome },
     });
-    if (result.error) return [`Cannot validate scanner YAML with cxg: ${result.error.message}`];
-    if (result.status !== 0) return [`cxg template validate failed (${result.signal || result.status}): ${(result.stderr || result.stdout).slice(-2000)}`];
+    if (result.error) return [`Cannot validate scanner YAML with ${bin}: ${result.error.message}`];
+    if (result.status !== 0) return [`${bin} template validate failed (${result.signal || result.status}): ${(result.stderr || result.stdout).slice(-2000)}`];
     // Some installed versions prefix --json output with a banner and progress lines.
     const start = result.stdout.search(/^\[\s*\{/m);
     const end = result.stdout.lastIndexOf(']');
-    if (start < 0 || end < start) return ['cxg template validate returned no JSON validation result'];
+    if (start < 0 || end < start) return [`${bin} template validate returned no JSON validation result`];
     const rows: unknown = JSON.parse(result.stdout.slice(start, end + 1));
-    if (!Array.isArray(rows) || rows.length !== 1) return ['cxg template validate returned an unexpected result count'];
+    if (!Array.isArray(rows) || rows.length !== 1) return [`${bin} template validate returned an unexpected result count`];
     const row = rows[0];
     if (row?.passed !== true || row?.error || row?.diagnostics?.some((d: any) => d.severity === 'error')) {
       return [row?.error || row?.diagnostics?.filter((d: any) => d.severity === 'error').map((d: any) => d.message).join('; ') || 'CXG schema validation did not pass'];

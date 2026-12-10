@@ -878,14 +878,12 @@ For this generation-only task, author the scoped templates and index, then retur
 
 ## Required CXG CLI Discovery (Do This First)
 Before generating final user guidance, discover the actual CLI usage on this machine:
-1. Try: \`cxg --help\`
-2. Try: \`cxg scan --help\`
-3. Try: \`cxg template --help\`
-4. If \`cxg\` is not in PATH, try local binary from source checkout (if present):
-   - \`cxg --help\`
-   - \`cxg scan --help\`
-   - \`cxg template --help\`
-5. Base user instructions on the commands that actually work. If none work, clearly state the blocker and provide install/build steps first.
+1. Try: \`bravos-cxg --help\`. bravos-cxg is the Bravos edition of cxg and takes the same arguments; when it is installed, use it in place of \`cxg\` in every command below.
+2. If it is not installed, try: \`cxg --help\`
+3. Try: \`<cxg> scan --help\`
+4. Try: \`<cxg> template --help\`
+5. If neither is in PATH, try a local binary from a source checkout (if present) with the same three commands.
+6. Base user instructions on the commands that actually work. If none work, clearly state the blocker and provide install/build steps first.
 
 ## Required Decision Rule (Critical)
 For every candidate threat/exposure:
@@ -1098,7 +1096,7 @@ Key rules:
 After writing files, return:
 1. A short "Generated templates" list with file paths.
 2. A short "Audit-only (no template)" list with recommended GuardLink @audit/@comment text.
-3. A "How to run these templates with CXG" section with these **exact steps**:
+3. A "How to run these templates with CXG" section with these **exact steps**, writing \`bravos-cxg\` in place of \`cxg\` throughout when discovery found bravos-cxg installed:
 
    **Step 1 — Prerequisites:**
    \`\`\`bash

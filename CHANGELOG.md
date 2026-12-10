@@ -5,6 +5,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## \[Unreleased\]
 
+### Changed
+
+- **guardlink prefers `bravos-cxg` and falls back to `cxg`.** `bravos-cxg` is the Bravos edition of cxg and takes the same arguments. Scanner-template validation runs `bravos-cxg template validate` when `bravos-cxg` is on PATH and `cxg template validate` otherwise. The translate prompt and playbook tell the agent to use `bravos-cxg` when it is installed. Nothing changes for anyone who has only the public `cxg`.
+
 ## \[2.7.2\] - 2026-12-04
 
 ### Upgrading
