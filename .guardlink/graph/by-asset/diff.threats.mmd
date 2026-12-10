@@ -1,7 +1,7 @@
 %% GENERATED FILE — do not edit. Regenerate with: guardlink artifacts .
 %% artifact:        by-asset/diff.threats.mmd
 %% scope:           PARTIAL — #diff only — its own threats and controls
-%% annotation_hash: sha256-v3:917b0f8169d220649de6318cde76e8fc5202e352fc448d9d09ab1e87decce37c
+%% annotation_hash: sha256-v3:67315d0b478af7316d6618a474e6bb5adc651110d3c9233a4615f2b6797f5c89
 %% generator:       guardlink@2.7.2
 %% ---
 %% This diagram is derived from the annotations in this repository. If
@@ -15,6 +15,8 @@ graph LR
   cmd_injection["🔴 Command_Injection (cwe:CWE-78)"]:::threat
   arbitrary_write["🟠 Arbitrary_File_Write (cwe:CWE-73)"]:::threat
   path_traversal["🟠 Path_Traversal (cwe:CWE-22, cwe:CWE-59)"]:::threat
+  xss["🟠 Cross_Site_Scripting (cwe:CWE-79)"]:::threat
+  output_encoding["🛡️ Output_Encoding"]:::control
   param_commands["🛡️ Parameterized_Commands"]:::control
   input_sanitize["🛡️ Input_Sanitization"]:::control
   path_validation["🛡️ Path_Validation"]:::control
@@ -22,6 +24,8 @@ graph LR
   diff -. exposes .-> cmd_injection
   diff -. exposes .-> arbitrary_write
   diff -. exposes .-> path_traversal
+  output_encoding -- mitigates --> xss
+  output_encoding -. protects .-> diff
   param_commands -- mitigates --> cmd_injection
   param_commands -. protects .-> diff
   input_sanitize -- mitigates --> cmd_injection

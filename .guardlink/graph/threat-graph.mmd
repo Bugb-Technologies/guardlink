@@ -1,6 +1,6 @@
 %% GENERATED FILE — do not edit. Regenerate with: guardlink artifacts .
 %% artifact:        threat-graph.mmd
-%% annotation_hash: sha256-v3:917b0f8169d220649de6318cde76e8fc5202e352fc448d9d09ab1e87decce37c
+%% annotation_hash: sha256-v3:67315d0b478af7316d6618a474e6bb5adc651110d3c9233a4615f2b6797f5c89
 %% generator:       guardlink@2.7.2
 %% ---
 %% This diagram is derived from the annotations in this repository. If
@@ -9,7 +9,7 @@
 %% When it was generated and at which commit: ask git. Those move for reasons
 %% unrelated to the diagram, so they are reported at emission time, not stored.
 %% ---
-%% DRAWS, BUT IS TOO BIG TO READ. threat-graph.mmd is 49 nodes / 224 edges, past the 12 / 16 legibility budget (49 nodes against 12, 224 edges against 16).
+%% DRAWS, BUT IS TOO BIG TO READ. threat-graph.mmd is 49 nodes / 227 edges, past the 12 / 16 legibility budget (49 nodes against 12, 227 edges against 16).
 %% 12 nodes and 16 edges is what fits a dashboard diagram panel at its
 %% label size; past it a layered layout grows taller than the panel and
 %% fitting it shrinks the labels below reading size. Mermaid will draw this
@@ -114,14 +114,16 @@ graph LR
   sarif -. exposes .-> dos
   sarif -. exposes .-> data_exposure
   dashboard -. exposes .-> arbitrary_write
+  cli -. exposes .-> path_traversal
+  cli -. exposes .-> dos
   parser -. exposes .-> insecure_deser
   parser -. exposes .-> path_traversal
+  parser -. exposes .-> dos
   blame -. exposes .-> path_traversal
   blame -. exposes .-> dos
   blame -. exposes .-> redos
   blame -. exposes .-> cmd_injection
   blame -. exposes .-> data_exposure
-  cli -. exposes .-> path_traversal
   cli -. exposes .-> arbitrary_write
   cli -. exposes .-> api_key_exposure
   cli -. exposes .-> cmd_injection
@@ -139,10 +141,10 @@ graph LR
   diff -. exposes .-> path_traversal
   gate -. exposes .-> arbitrary_write
   cli -. exposes .-> insecure_deser
+  init -. exposes .-> prompt_injection
   init -. exposes .-> path_traversal
   init -. exposes .-> arbitrary_write
   init -. exposes .-> data_exposure
-  init -. exposes .-> prompt_injection
   init -. exposes .-> dos
   init -. exposes .-> child_proc_injection
   mcp -. exposes .-> path_traversal
@@ -159,7 +161,6 @@ graph LR
   suggest -. exposes .-> dos
   parser -. exposes .-> config_tamper
   parser -. exposes .-> child_proc_injection
-  parser -. exposes .-> dos
   parser -. exposes .-> arbitrary_write
   parser -. exposes .-> redos
   parser -. exposes .-> data_exposure
@@ -208,8 +209,12 @@ graph LR
   resource_limits -. protects .-> llm_client
   resource_limits -. protects .-> sarif
   path_validation -. protects .-> dashboard
+  path_validation -. protects .-> cli
+  resource_limits -. protects .-> cli
   config_validation -. protects .-> parser
   path_validation -. protects .-> parser
+  resource_limits -. protects .-> parser
+  fail_closed -. protects .-> cli
   path_validation -. protects .-> blame
   resource_limits -. protects .-> blame
   regex_anchoring -- mitigates --> redos
@@ -218,7 +223,6 @@ graph LR
   identity_redaction -- mitigates --> data_exposure
   identity_redaction -. protects .-> blame
   key_redaction -. protects .-> report
-  path_validation -. protects .-> cli
   key_redaction -. protects .-> cli
   config_validation -- mitigates --> config_tamper
   config_validation -. protects .-> gate
@@ -232,6 +236,7 @@ graph LR
   regex_anchoring -- mitigates --> dos
   regex_anchoring -. protects .-> dashboard
   param_commands -. protects .-> dashboard
+  output_encoding -. protects .-> diff
   param_commands -. protects .-> diff
   input_sanitize -- mitigates --> cmd_injection
   input_sanitize -. protects .-> diff
@@ -241,8 +246,8 @@ graph LR
   config_validation -. protects .-> cli
   input_sanitize -- mitigates --> arbitrary_write
   input_sanitize -. protects .-> cli
-  path_validation -. protects .-> init
   input_sanitize -. protects .-> init
+  path_validation -. protects .-> init
   config_validation -- mitigates --> arbitrary_write
   config_validation -. protects .-> init
   glob_filtering -- mitigates --> dos
@@ -260,14 +265,12 @@ graph LR
   input_sanitize -- mitigates --> insecure_deser
   input_sanitize -. protects .-> parser
   regex_anchoring -. protects .-> parser
-  resource_limits -. protects .-> parser
   prefix_ownership -- mitigates --> tag_collision
   prefix_ownership -. protects .-> parser
   param_commands -. protects .-> cli
   regex_anchoring -. protects .-> cli
   output_encoding -. protects .-> report
   resource_limits -- mitigates --> insecure_deser
-  resource_limits -. protects .-> cli
   path_validation -. protects .-> tui
   key_redaction -. protects .-> tui
   resource_limits -. protects .-> tui

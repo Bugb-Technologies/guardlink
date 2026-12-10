@@ -13,10 +13,11 @@
  */
 
 import type {
-  Annotation, DataClassification, EffectClass,
+  Annotation, ArtifactFormat, DataClassification, EffectClass,
   ParseDiagnostic, SourceLocation,
 } from '../types/index.js';
 import { normalizeName, resolveSeverity, unescapeDescription } from './normalize.js';
+import { isPortableRelativePath } from './gal-path.js';
 
 // ─── Shared regex fragments ──────────────────────────────────────────
 
@@ -126,6 +127,7 @@ const PATTERNS: Record<string, RegExp> = {
   threat:  new RegExp(String.raw`^@threat\s+(${NAME})(?:\s+${ID_DEF})?(?:\s+${SEVERITY})?${EXT_REFS_OPT}(?:\s+${DESC})?$`),
   control: new RegExp(String.raw`^@control\s+(${NAME})(?:\s+${ID_DEF})?(?:\s+${DESC})?$`),
   actor:   new RegExp(String.raw`^@actor\s+(${NAME})(?:\s+${ID_DEF})?(?:\s+${DESC})?$`),
+  artifact: new RegExp(String.raw`^@artifact\s+(${NAME})\s+${ID_DEF}\s+sha256:([0-9a-fA-F]{64})\s+file:(${QUOTED_REF}|[^\s"]+)(?:\s+format:(gguf|safetensors|openvino))?(?:\s+from:(#${TAG_SEGMENT}))?(?:\s+${DESC})?$`),
 
   // Relationship — asset positions accept #id OR Dotted.Path via ASSET_REF
   mitigates: new RegExp(String.raw`^@mitigates\s+(${ASSET_REF})\s+against\s+(${THREAT_REF})(?:\s+using\s+(${THREAT_REF}))?(?:\s+${DESC})?$`),
@@ -311,6 +313,25 @@ export function parseLine(
     return ok({
       ...base, verb: 'actor', name, canonical_name: normalizeName(name),
       id: m[2], description: desc(m[3]),
+    });
+  }
+
+  if ((m = trimmed.match(PATTERNS.artifact))) {
+    const path = resolveRef(m[4]);
+    if (!isPortableRelativePath(path)) {
+      return {
+        annotation: null,
+        diagnostic: {
+          level: 'error', code: 'malformed-annotation',
+          message: 'Malformed artifact path: file: must be a project-relative path with forward slashes and no dot segments.',
+          file: location.file, line: location.line, raw: trimmed,
+        },
+        isContinuation: false,
+      };
+    }
+    return ok({
+      ...base, verb: 'artifact', name: m[1], id: m[2], sha256: m[3].toLowerCase(), path,
+      format: m[5] as ArtifactFormat | undefined, parent: m[6], description: desc(m[7]),
     });
   }
 
@@ -631,7 +652,7 @@ function ok(annotation: Annotation): ParseLineResult {
 // ─── D29: prose that starts with a verb vs a broken annotation ───────
 
 const KNOWN_VERBS: ReadonlySet<string> = new Set([
-  'asset', 'threat', 'control', 'actor', 'mitigates', 'exposes', 'confirmed', 'ticket', 'accepts', 'entitles',
+  'asset', 'threat', 'control', 'actor', 'artifact', 'mitigates', 'exposes', 'confirmed', 'ticket', 'accepts', 'entitles',
   'transfers', 'flows', 'boundary', 'validates', 'audit', 'owns',
   'agents', 'reaches', 'effects', 'gates',
   'handles', 'assumes', 'feature', 'source', 'comment', 'shield', 'shield:begin', 'shield:end',
@@ -793,6 +814,7 @@ function nearestVerb(token: string): string | null {
 }
 
 const VERB_KEYWORDS: Readonly<Record<string, readonly string[]>> = {
+  artifact: ['sha256:', 'file:', 'format:', 'from:'],
   exposes: ['to'],
   mitigates: ['against', 'using', 'with'],
   confirmed: ['on'],

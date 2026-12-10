@@ -47,6 +47,8 @@ export interface ProjectInfo {
   commentPrefix: string;
   /** File extension for definitions file */
   definitionsExt: string;
+  /** Configured definitions path used when regenerating instructions. */
+  definitionsFile?: string;
   /** Detected agent instruction files */
   agentFiles: AgentFile[];
   /** Whether .guardlink/ already exists */

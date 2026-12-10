@@ -491,7 +491,7 @@ function allLocations(model: ThreatModel): SourceLocation[] {
     ...model.boundaries, ...model.validations, ...model.audits,
     ...model.ownership, ...model.data_handling, ...model.assumptions,
     ...(model.reaches || []), ...(model.effects || []), ...(model.gates || []), ...(model.tickets || []),
-    ...model.shields, ...model.features, ...model.comments,
+    ...model.shields, ...model.features, ...model.comments, ...(model.artifacts ?? []),
   ].map(a => a.location);
 }
 

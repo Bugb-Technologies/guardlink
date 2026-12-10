@@ -20,6 +20,7 @@
 import { existsSync, readFileSync, mkdirSync, writeFileSync, appendFileSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { detectProject, type ProjectInfo } from './detect.js';
+import { readConfiguredDefinitions } from './definitions-path.js';
 import { detectIncludeScope, type IncludeScope } from './scope.js';
 import {
   agentInstructions,
@@ -884,7 +885,12 @@ export interface SyncResult {
  */
 export function syncAgentFiles(options: SyncOptions): SyncResult {
   const { root, model, dryRun = false } = options;
+  const definitions = readConfiguredDefinitions(root);
+  if (definitions && 'problem' in definitions) {
+    return { updated: [], skipped: [`.guardlink/config.json (${definitions.problem})`] };
+  }
   const project = detectProject(root);
+  project.definitionsFile = definitions?.file;
   const updated: string[] = [];
   const skipped: string[] = [];
 

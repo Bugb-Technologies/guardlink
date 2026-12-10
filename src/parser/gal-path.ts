@@ -109,3 +109,12 @@ export function normalizeRepoPath(root: string, input: string): string | null {
   if (rel === '' || rel.startsWith('../')) return null;
   return rel;
 }
+
+/**
+ * @mitigates #parser against #path-traversal using #path-validation -- "Artifact and definitions paths use relative slash-separated segments; reject traversal, drive names, URLs and control characters"
+ */
+export function isPortableRelativePath(path: string): boolean {
+  return !/[\\:]/.test(path)
+    && ![...path].some(c => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127)
+    && path.split('/').every(part => part !== '' && part !== '.' && part !== '..');
+}

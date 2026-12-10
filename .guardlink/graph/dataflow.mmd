@@ -1,6 +1,6 @@
 %% GENERATED FILE — do not edit. Regenerate with: guardlink artifacts .
 %% artifact:        dataflow.mmd
-%% annotation_hash: sha256-v3:917b0f8169d220649de6318cde76e8fc5202e352fc448d9d09ab1e87decce37c
+%% annotation_hash: sha256-v3:67315d0b478af7316d6618a474e6bb5adc651110d3c9233a4615f2b6797f5c89
 %% generator:       guardlink@2.7.2
 %% ---
 %% This diagram is derived from the annotations in this repository. If
@@ -9,7 +9,7 @@
 %% When it was generated and at which commit: ask git. Those move for reasons
 %% unrelated to the diagram, so they are reported at emission time, not stored.
 %% ---
-%% DRAWS, BUT IS TOO BIG TO READ. dataflow.mmd is 82 nodes / 240 edges, past the 12 / 16 legibility budget (82 nodes against 12, 240 edges against 16).
+%% DRAWS, BUT IS TOO BIG TO READ. dataflow.mmd is 85 nodes / 247 edges, past the 12 / 16 legibility budget (85 nodes against 12, 247 edges against 16).
 %% 12 nodes and 16 edges is what fits a dashboard diagram panel at its
 %% label size; past it a layered layout grows taller than the panel and
 %% fitting it shrinks the labels below reading size. Mermaid will draw this
@@ -92,9 +92,11 @@ graph LR
   baselinesarif["🧩 BaselineSarif"]
   sariflog["🧩 SarifLog"]
   dashboard["🧩 GuardLink.Dashboard · pii, internal"]
+  modelartifact["🧩 ModelArtifact"]
   blame["🧩 GuardLink.Blame · pii"]
   committrailers["🧩 CommitTrailers"]
   report["🧩 GuardLink.Report · pii"]
+  releaseattestation["🧩 ReleaseAttestation"]
   parsediagnostics["🧩 ParseDiagnostics"]
   sourcefiles["🧩 SourceFiles"]
   userargs["👤 UserArgs"]
@@ -106,10 +108,11 @@ graph LR
   html["🧩 HTML"]
   dashboardhtml["🧩 DashboardHTML"]
   diagramsource["🧩 DiagramSource"]
+  artifactdeclaration["🧩 ArtifactDeclaration"]
   tempdir["🧩 TempDir"]
   changedfilelist["🧩 ChangedFileList"]
-  projectroot["🧩 ProjectRoot"]
   init["🧩 GuardLink.Init · internal"]
+  projectroot["🧩 ProjectRoot"]
   agentfiles["🧩 AgentFiles"]
   definitionsfile["🧩 DefinitionsFile"]
   querystring["🧩 QueryString"]
@@ -195,7 +198,10 @@ graph LR
   sarif -- "📡 return" --> sariflog
   threatmodel -- "📡 emitArtifacts" --> dashboard
   dashboard -- "🗄️ writeFileSync" --> filesystem
+  modelartifact -- "📡 createHash" --> cli
   projectfiles -- "📡 readObservedState" --> parser
+  projectfiles -- "📡 readReleaseDeclarations" --> parser
+  modelartifact -- "📡 buildReleaseAttestation" --> cli
   blame -- "📡 attachBlame" --> threatmodel
   threatmodel -- "📡 computeBlame" --> blame
   configfile -- "🗄️ readBlameConfig" --> blame
@@ -206,6 +212,8 @@ graph LR
   blame -- "📡 summarise" --> dashboard
   committrailers -- "📡 parseTrailerBlock" --> blame
   threatmodel -- "📡 generateAiBom" --> report
+  releaseattestation -- "📡 generateReleaseBom" --> report
+  report -- "📡 writeReleasePack" --> filesystem
   threatmodel -- "📡 runCiChecks" --> cli
   parsediagnostics -- "📡 runCiChecks" --> cli
   sourcefiles -- "📡 findAnchorDrift" --> cli
@@ -252,6 +260,7 @@ graph LR
   diagramsource -- "📡 checkRenderBudget" --> dashboard
   gitrepo -- "📡 parseAtRef" --> dashboard
   threatmodel -- "📡 diffModels" --> diff
+  artifactdeclaration -- "📡 diffArtifactClaims" --> diff
   gitref -- "🗄️ execFileSync" --> diff
   diff -- "🗄️ writeFileSync" --> tempdir
   diff -- "📡 parseProject" --> threatmodel
@@ -269,6 +278,7 @@ graph LR
   cli -- "📡 writeConfirmedLine" --> sourcefiles
   cli -- "📡 writeHypotheses" --> ledgerfile
   ledgerfile -- "📡 rekeyLedgers" --> cli
+  configfile -- "📡 readConfiguredDefinitions" --> init
   projectroot -- "📡 detectProject" --> init
   projectroot -- "📡 options.root" --> init
   init -- "🗄️ writeFileSync" --> agentfiles

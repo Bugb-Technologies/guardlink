@@ -453,6 +453,18 @@ Names a principal in the system's authorization model — a **role**, not a pers
 
 `@actor` is *not* `@owns`: `@owns` names the team responsible for reviewing an asset, while `@actor` names authority that code enforces. An actor id declared twice is an error, matching `@asset`/`@threat`/`@control`.
 
+#### `@artifact` — Declare a File Digest and Optional Parent
+
+```
+@artifact <name> (#id) sha256:<hex> file:<path> [format:<format>] [from:#parent] [-- "<description>"]
+```
+
+Declare one file next to the converter, evaluator, or loader that produces or uses it. The name follows the definition name grammar. The ID is required and shares the project's definition namespace. The SHA-256 must contain exactly 64 hexadecimal characters and is normalized to lowercase.
+
+The required `file:` clause identifies the file independently of the annotation's source location. Paths are project-relative, slash-separated, and may be double-quoted for spaces. Empty segments, dot segments, backslashes, colons, and control characters are invalid. The optional format is one of `gguf`, `safetensors`, and `openvino`. Use one declaration per file for a model that spans several files.
+
+The optional `from:` clause records the declared parent artifact. It must reference another artifact by its local `#id`. Forward references are valid. Unresolved references, references to other definition types, and cycles are errors. The relationship records declared lineage. Byte verification checks each declared file independently.
+
 ### 3.2. Relationship Annotations
 
 These annotations connect assets, threats, and controls into a graph.
@@ -1524,6 +1536,63 @@ invented. This is an inventory conversion, not vulnerability analysis, runtime
 attestation or proof of enforcement.
 
 
+### 5.9. Artifact declarations and local verification
+
+The optional `artifacts` array appears in the parsed model, generated model JSON, and JSON reports when declarations exist. Each record has `id` (without `#`), `name`, `path`, `sha256` (lowercase hex without the algorithm prefix), and `location` (§5.2). `format`, `parent` (including `#`), and `description` appear when declared. Older reports and projects without declarations may lack the array. Merged views prefix each path and location with its member path. Artifact IDs and parent references remain local to that member. Markdown reports list the declarations with their source locations.
+
+The annotation hash includes the declared file binding and lineage. The model and its hash describe declarations. Checking file contents is a separate, read-only operation.
+
+`guardlink verify-artifacts [dir] [--json]` reads local regular files and streams their bytes through SHA-256. Symlink targets must stay inside the project directory. Run against a stable checkout and completed artifact files. Verification works offline and reads file bytes directly.
+
+| Result | Meaning |
+|--------|---------|
+| `matched` | The computed SHA-256 equals the declared digest. |
+| `mismatch` | The computed SHA-256 differs. Output includes both digests. |
+| `missing` | The declared path has no file. |
+| `not-checked` | The file could not be checked, for example because it is unreadable, is outside the project, or is a directory. |
+
+The command exits 0 only when at least one artifact was checked and every declaration matched. It exits 1 on mismatches, missing files, unchecked files, parse errors, or an empty declaration set. JSON output has a `results` array with the declarations and per-file `status`. Computed digests appear in `actual_sha256`. Missing and unchecked rows include a `reason`. A project-level inability to check adds a top-level `status: "not-checked"` and `reason`.
+
+### 5.10. Release evidence packs
+
+`guardlink release-pack <release> [dir] --output <directory>` scans one project and verifies selected files with the local verifier in §5.9. The release name is 1–128 ASCII letters, digits, dots, underscores, hyphens or `@`, starting with a letter or digit. The output path is relative to the current working directory unless absolute. Its parent must exist and the destination must be new.
+
+The optional release declaration file is `.guardlink/releases/<release>.json`. It is a UTF-8 JSON object up to 256 KiB with required `"schema": "guardlink.release/v1"` and these optional keys:
+
+| Key | Declaration |
+|-----|-------------|
+| `artifacts` | Nonempty list of release artifact IDs, including `#`. Ancestors are included transitively. When omitted, the inventory includes every project artifact. |
+| `roots` | Nonempty list of selected artifact IDs that explicitly start a lineage. These artifacts have no `from:` reference. |
+| `converter` | Object with optional `repository` (nonblank identifier or URL) and `commit` (full 40- or 64-hex Git object ID). |
+| `calibration_sha256` | Calibration-data SHA-256 as 64 hex digits. |
+| `evaluation_runs` | Nonempty list of nonblank evaluation run identifiers. |
+| `licenses` | Object mapping selected artifact IDs, including `#`, to nonblank licence identifiers or names. |
+
+Unknown keys, duplicate list values, malformed declarations, and licence or origin entries outside the selected artifact set are rejected. Missing values, including an absent declaration file, remain visible as gaps. The converter, calibration, evaluation, and licence fields have a `status`, `source`, and `value`. A supplied value has status `declared` and its project-relative declaration file as the source. A missing value has status `missing` with null source and value. No remote source is fetched.
+
+Each artifact has an independent file status and an immediate parent-link status:
+
+| Status | Meaning |
+|--------|---------|
+| `verified` | The file matched its declared SHA-256. For a parent link, both files matched. This verifies the file bindings of a declared relationship. |
+| `declared-file-not-present` | A file declaration exists but its file is absent. |
+| `missing` | A parent claim is absent or references an undeclared parent ID. |
+| `mismatch` | Observed bytes differ from their declared SHA-256. |
+| `not-checked` | The local verifier could not read or check the file. |
+| `declared` | A lineage origin is explicit in `roots` and has no parent. |
+
+For a declared parent link with two known endpoints, `mismatch` takes precedence over `not-checked`, which takes precedence over `declared-file-not-present` and `verified`. Each underlying file row retains its own result. An undeclared target appears in the release's missing-artifact list.
+
+The pack contains three offline-readable files:
+
+- `ml-bom.cdx.json` follows CycloneDX 1.6. The metadata component represents the model release. File components carry locally observed SHA-256 values in `hashes` and expected values in `guardlink:declared_sha256`. Licences appear as CycloneDX licence names. Dependencies connect the release to its files and each child to its declared parent when that parent has a component. Stable `bom-ref` values are generated by the same reference function used by `ai-bom`.
+- `README.txt` lists the declared and observed hashes, provenance sources, and every file and parent status.
+- `threat-model.json` contains the canonical project annotation snapshot, without the generation clock, code anchors, coding-agent configuration, or observed-reach attestation. The BOM's `guardlink:threat_model_sha256` hashes the exact JSON bytes.
+
+The BOM identifies this contract with `guardlink:release_evidence_version` set to `"1"`. Its `guardlink:parent` file property encodes an object with `status`, `id`, and `source` as a JSON string. `guardlink:file_status` holds the file status. The metadata property `guardlink:artifact_declarations_status` is `missing` when no file declarations were found and `declared` otherwise. Provenance objects and the `guardlink:missing_artifacts` array are also JSON strings in CycloneDX properties. The same inputs produce identical files, independent of the output path and time. The pack contains evidence and annotations only.
+
+The command exits 0 for complete evidence: at least one verified file, all selected files verified, all parent links verified or explicitly declared origins, and all metadata and per-file licences supplied. Supplied metadata retains status `declared` even in a complete pack. Gaps produce an incomplete pack and exit 1. Invalid input, including lineage cycles or duplicate annotation IDs, exits 1 without a pack. An undeclared parent remains a validation error for `validate` and `verify-artifacts`.
+
 ## 6. SARIF Output Mapping
 
 `guardlink sarif` (and the MCP `guardlink_sarif` tool and the TUI `/sarif` command, which produce the same document) exports the threat model as one SARIF 2.1.0 run for GitHub code scanning, VS Code, Azure DevOps and other SARIF consumers. This section describes what that export contains, and what it deliberately leaves out.
@@ -1555,7 +1624,7 @@ Every other annotation is **not** a result:
 | `@assumes`, `@handles`, `@audit` | `relatedLocations` on results for the same asset (§6.6) | Context, not findings. |
 | `@transfers` | `relatedLocations` on results for the same asset and threat (§6.6). A transfer does not cover an exposure. | Context, not findings. |
 | `@ticket` | `properties.tickets` — `[{ref, sla?, assignee?, due?}]` — on each `@exposes` and `@confirmed` result whose pair carries one, appended last and only when present | Work already filed, not a finding. A model without `@ticket` exports byte-identically. |
-| `@validates`, `@owns`, `@feature`, `@comment`, `@shield` | Not exported | — |
+| `@validates`, `@owns`, `@feature`, `@artifact`, `@comment`, `@shield` | Not exported | — |
 | `@actor` / `@entitles` | **Not exported.** No result, no suppression, no property on any result, and nothing in the declared context | See below. |
 | `@agents`, `@reaches`, `@effects`, `@gates` | Not in the `github` profile. The `pentest` profile appends a `guardlink/agent-reach` result per reach and per mutating effect (§6.8). | Targets to test, not findings. A reach result would change the result index every consumer keys on, which is why it is only appended, and only in `pentest`. |
 | Rows generated from agent configuration (§5.6) | Not in either profile. | What configuration *allows* is judged by a scanner that reads it; the export lists the claims people wrote. The rows are in the model export with their `source`, which a scanner's finding joins on through the claim key. |
@@ -2065,6 +2134,8 @@ When comparing threat models between two git refs (e.g., a feature branch vs. `m
 | `MCP_LAUNCH_CHANGED` | An MCP server keeps its name while what it starts (command and arguments, or URL host) changes. A developer approved the old command once, and some harnesses do not ask again | **Warn** |
 | `NEW_AUTOMATIC_COMMAND` | The agent configuration newly runs a command on its own: a hook, a folder-open task, a background-agent install step | **Warn** |
 | `SKILL_BUNDLE_CHANGED` | A script or code file is new beside a skill the repository's agents load, or its content changed (§5.6); an asset, a removal and a packaged skill are not reported | **Warn** |
+
+Artifact declarations are compared by ID. Additions, removals, and modifications contribute to the diff totals and do not change the exposure risk assessment. `lint --since` includes these changes in the reviewed claim count. Text and Markdown display digest changes on separate lines. In JSON, `diff` exposes changes in `artifacts` and `lint --since` exposes them in `artifact_changes` when present. For a modified claim, `previous.sha256` and `item.sha256` carry the full declared digests.
 
 An entitlement whose cited file changed is reported as **stale**, not as removed: the claim still stands, but the basis a reviewer accepted it on has moved, so it needs a fresh look. Because the entitlement itself did not change, this is reported even when the delta is otherwise empty. An uncited (inert) entitlement has no basis and cannot go stale.
 

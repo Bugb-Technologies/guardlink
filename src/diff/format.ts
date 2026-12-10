@@ -6,6 +6,7 @@
  */
 
 import type { ThreatModelDiff, Change } from './engine.js';
+import type { ThreatModelArtifact } from '../types/index.js';
 
 export function formatDiff(diff: ThreatModelDiff): string {
   const lines: string[] = [];
@@ -104,6 +105,11 @@ export function formatDiff(diff: ThreatModelDiff): string {
   emitSection('Effects', diff.effects, lines, e => `${e.effect} on ${e.asset}${e.identity ? ` as ${e.identity}` : ''}`);
   emitSection('Gates', diff.gates, lines, g => `${g.asset} by ${g.approver}${g.capability ? ` for ${g.capability}` : ''}`);
   emitSection('Tickets', diff.tickets ?? [], lines, describeTicket);
+  if (diff.artifacts?.length) {
+    lines.push('── Artifact Claims ──');
+    for (const change of diff.artifacts) for (const line of formatArtifactChange(change)) lines.push(`  ${line}`);
+    lines.push('');
+  }
   emitSection('Flows', diff.flows, lines, f => `${f.source} → ${f.target}${f.mechanism ? ` via ${f.mechanism}` : ''}`);
   emitSection('Boundaries', diff.boundaries, lines, b => (b.directed ? `${b.asset_a} → ${b.asset_b} (outer → inner)` : `${b.asset_a} ↔ ${b.asset_b}`));
   emitSection('Transfers', diff.transfers, lines, t => `${t.source} → ${t.target} (${t.threat})`);
@@ -215,6 +221,28 @@ function emitAgentConfigMarkdown(diff: ThreatModelDiff, lines: string[]): void {
 /** A ticket in its own words: `#sqli on #api SEC-42 sla "Highest" by alice until 2026-11-30`. */
 function describeTicket(t: { threat: string; asset: string; ref: string; sla?: string; assignee?: string; due?: string }): string {
   return `${t.threat} on ${t.asset} ${t.ref}${t.sla ? ` sla "${t.sla}"` : ''}${t.assignee ? ` by ${t.assignee}` : ''}${t.due ? ` until ${t.due}` : ''}`;
+}
+
+export function formatArtifactChange({ kind, item, previous, details }: Change<ThreatModelArtifact>): string[] {
+  const label = `${item.name} (#${item.id}) at ${JSON.stringify(item.path)}`;
+  const lines = [`Artifact ${kind} ${label}${details ? ` (${details})` : ''}`];
+  if (previous && previous.sha256 !== item.sha256) {
+    const firstDifference = [...previous.sha256].findIndex((digit, index) => digit !== item.sha256[index]);
+    // Show a common window that includes the first changed digit, even when
+    // the leading 12 digits are identical.
+    const start = firstDifference < 12 ? 0 : Math.min(firstDifference - 4, previous.sha256.length - 12);
+    const end = start + 12;
+    const short = (digest: string) => `sha256:${start > 0 ? '…' : ''}${digest.slice(start, end)}${end < digest.length ? '…' : ''}`;
+    lines.push(`SHA-256 digest changed for ${label} from ${short(previous.sha256)} to ${short(item.sha256)}`);
+  }
+  return lines;
+}
+
+/**
+ * @mitigates #diff against #xss using #output-encoding -- "Encode Markdown and HTML delimiters in artifact descriptions before emitting PR review lines"
+ */
+function artifactMarkdown(line: string): string {
+  return line.replace(/[&<>`\[\]\\_*~]/g, character => `&#${character.charCodeAt(0)};`);
 }
 
 /** A reach in its own words: `@agents #bot to run-sql on #api as #svc`. */
@@ -351,6 +379,12 @@ export function formatDiffMarkdown(diff: ThreatModelDiff): string {
     lines.push('');
     const mark = (k: string) => (k === 'added' ? '+' : k === 'removed' ? '-' : '~');
     for (const c of diff.tickets) lines.push(`- ${mark(c.kind)} @ticket ${describeTicket(c.item)}${c.details ? ` (${c.details})` : ''}`);
+    lines.push('');
+  }
+
+  if (diff.artifacts?.length) {
+    lines.push('#### Artifact Claims', '');
+    for (const change of diff.artifacts) for (const line of formatArtifactChange(change)) lines.push(`- ${artifactMarkdown(line)}`);
     lines.push('');
   }
 
