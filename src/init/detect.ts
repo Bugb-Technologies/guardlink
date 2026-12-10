@@ -47,6 +47,8 @@ export interface ProjectInfo {
   commentPrefix: string;
   /** File extension for definitions file */
   definitionsExt: string;
+  /** Configured definitions path used when regenerating instructions. */
+  definitionsFile?: string;
   /** Detected agent instruction files */
   agentFiles: AgentFile[];
   /** Whether .guardlink/ already exists */
@@ -72,7 +74,7 @@ const AGENT_FILE_SPECS: Array<{ path: string; platform: string; dirHint?: string
 const LANG_SIGNALS: Array<{ files: string[]; language: ProjectLanguage }> = [
   { files: ['tsconfig.json', 'tsconfig.build.json'],         language: 'typescript' },
   { files: ['package.json'],                                  language: 'javascript' },
-  { files: ['pyproject.toml', 'setup.py', 'requirements.txt'], language: 'python' },
+  { files: ['pyproject.toml', 'setup.py', 'requirements.txt', '*.py'], language: 'python' },
   { files: ['go.mod', 'go.sum'],                              language: 'go' },
   { files: ['Cargo.toml', 'Cargo.lock'],                      language: 'rust' },
   { files: ['pom.xml', 'build.gradle', 'build.gradle.kts'],  language: 'java' },

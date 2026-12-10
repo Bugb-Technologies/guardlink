@@ -13,6 +13,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { mkdtemp, mkdir, rm, readFile, writeFile } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
+import { existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { initProject } from '../src/init/index.js';
 import { detectIncludeScope, describeScope, LANGUAGE_FAMILIES, NOT_INCLUDED_FORMATS } from '../src/init/scope.js';
@@ -108,6 +109,14 @@ describe('mixed TypeScript + Rust repository', () => {
 });
 
 describe('single-language repository', () => {
+  it('uses Python definitions for a Python-only repository without a manifest', async () => {
+    await put({ 'tool.py': 'print(1)\n' });
+    initProject({ root, agentIds: [] });
+    expect((await config()).language).toBe('python');
+    expect(existsSync(join(root, '.guardlink', 'definitions.py'))).toBe(true);
+    expect(existsSync(join(root, '.guardlink', 'definitions.ts'))).toBe(false);
+  });
+
   it('a TypeScript project keeps the include init has always written', async () => {
     await put({
       'package.json': '{"name":"ts-only"}\n',

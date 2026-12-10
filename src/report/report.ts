@@ -202,6 +202,20 @@ export function generateReport(rawModel: ThreatModel, measured?: ReachCheck | nu
     emitDataInventory(model, hasAI, lines);
   }
 
+  if (model.artifacts?.length) {
+    lines.push(h2('Declared Artifacts', slice), '');
+    lines.push('Run `guardlink verify-artifacts` to check the local files against these declarations.', '');
+    lines.push('| Artifact | File | Expected SHA-256 | Format | Parent | Declared at |');
+    lines.push('|----------|------|------------------|--------|--------|-------------|');
+    for (const artifact of model.artifacts) {
+      const { file, line } = artifact.location;
+      const cells = [`${artifact.name} (#${artifact.id})`, artifact.path, artifact.sha256,
+        artifact.format ?? '—', artifact.parent ?? '—', `${file}:${line}`];
+      lines.push(`| ${cells.map(artifactCell).join(' | ')} |`);
+    }
+    lines.push('');
+  }
+
   // ══════════════════════════════════════════════════════════════════════
   // SECTION 6: Roles & Access
   // ══════════════════════════════════════════════════════════════════════
@@ -289,7 +303,7 @@ export function generateReport(rawModel: ThreatModel, measured?: ReachCheck | nu
     const reach = summarizeReach(model);
     lines.push(`| Agent and principal reaches | ${reach.totals.reaches} |`);
     lines.push(`| **Unentitled reaches** | **${reach.totals.unentitled}** |`);
-    lines.push(`| **Ungated mutations** | **${reach.totals.ungated}** |`);
+    lines.push(`| **Ungated mutations** | **${reach.all_effects.ungated.length}** |`);
   }
   lines.push('');
 
@@ -1545,6 +1559,13 @@ function emitAIDetails(model: ThreatModel, lines: string[]): void {
 /** A markdown table cell: pipes and line breaks cannot escape the cell. */
 function mdCell(s: string): string {
   return s.replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
+}
+
+/**
+ * @mitigates #report against #xss using #output-encoding -- "Encode HTML, link and code delimiters in artifact labels, paths and source locations before writing Markdown cells"
+ */
+function artifactCell(value: string): string {
+  return mdCell(value.replace(/[&<>`\[\]]/g, character => `&#${character.charCodeAt(0)};`));
 }
 
 /** `abcdef01 human:Ann +ai claude-code (Claude Opus 5)` for a commit ref, or `—`. */

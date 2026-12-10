@@ -51,15 +51,17 @@ import { resolve, basename, join, isAbsolute, relative } from 'node:path';
 import { readFileSync, writeFileSync, existsSync, mkdirSync, statSync } from 'node:fs';
 import { AGENT_CONFIG_ENV } from '../parser/parse-project.js';
 import { parseProject, findDanglingRefs, findUnmitigatedExposures, findAcceptedWithoutAudit, findAcceptedExposures, findUndeclaredActors, findAgentReachConflicts, findAgentConfigDiagnostics, findInertEntitlements, findImpreciseEntitlements, findOffConventionGalFiles, findUnresolvedBoundarySides, findTicketDiagnostics, ticketStatusResolver, checkHandoff, HANDOFF_COMMAND, findAnchorDrift, applyReanchor, migrateAnnotationMode, annotationsLeftBehind, computeAnnotationHash, computeAnchorHash, canonicalAnchorRecords, countAnchors, lostAnchors, clearAnnotations, listFeatures, filterByFeature, getFeatureSummaries, readAcceptancePolicy, findAcceptanceDefects, acceptanceBlastRadius, formatBlastRadius, DEFAULT_ACCEPTANCE_POLICY, MAX_ACCEPTANCE_WARN_DAYS, ACCEPTANCE_REGISTER_NOTE, ACCEPTANCE_REGISTER_SHORT, readLedger, writeLedger, classifyClaims, migrateClaimKeys, CLAIM_KEY_VERSION, planVerification, applyVerification, defaultVerifier, headCommit, nowIso, LEDGER_FILE, withReachAnalysis } from '../parser/index.js';
+import { verifyArtifacts, type ArtifactVerification } from '../artifacts/verify.js';
 import { diagnosticIcon } from '../parser/format.js';
 import { buildAnnotationWorklist, WORKLIST_SCHEMA, type AnnotationWorklist } from '../parser/annotation-worklist.js';
 import { runCiChecks, formatCiReport, ESTATE_ROUTE } from '../ci/index.js';
 import type { CiWorkspaceScope } from '../ci/index.js';
 import { initProject, detectProject, describeScope, promptAgentSelection, syncAgentFiles } from '../init/index.js';
 import { findPrePrDrift } from '../init/pre-pr.js';
+import { findDefinitionsDiagnostics } from '../init/definitions-path.js';
 import { ensurePromptMd } from '../init/migrate.js';
 import { generateReport, generateMermaid, generateAgentReachReport } from '../report/index.js';
-import { diffModels, formatDiff, formatDiffMarkdown, parseAtRef, getChangedFiles, readFileAtRef } from '../diff/index.js';
+import { diffModels, diffArtifactClaims, formatArtifactChange, formatDiff, formatDiffMarkdown, parseAtRef, getChangedFiles, readFileAtRef } from '../diff/index.js';
 import { findUnmitigatedPaths, classifyEndpoints } from '../paths/index.js';
 import { formatPaths, pathsPayload } from '../paths/format.js';
 import { generateSarif, isSarifProfile, SARIF_PROFILES, MITIGATED_RULE_ID, BOUNDARY_CLAIM_RULE_ID, AGENT_REACH_RULE_ID } from '../analyzer/index.js';
@@ -310,18 +312,72 @@ program
     if (opts.output) writeFileSync(opts.output, json); else process.stdout.write(json);
   });
 
+/**
+ * @mitigates #cli against #vacuous-pass using #fail-closed -- "release-pack exits non-zero on incomplete evidence or if the inputs cannot be read and packaged"
+ */
+program
+  .command('release-pack')
+  .description('Write an offline release evidence pack with a CycloneDX ML-BOM')
+  .argument('<release>', 'Release name used in .guardlink/releases/<release>.json')
+  .argument('[dir]', 'Project directory', '.')
+  .requiredOption('-o, --output <dir>', 'Write the pack to a new directory under an existing parent')
+  .action(async (release: string, dir: string, opts: { output: string }) => {
+    try {
+      const { readReleaseDeclarations, buildReleaseAttestation } = await import('../attest/index.js');
+      const { writeReleasePack } = await import('../bom/release-pack.js');
+      const { workspaceContainer } = await import('../workspace/discovery.js');
+      const root = resolve(dir);
+      if (workspaceContainer(root)) throw new Error('Select one release project within the workspace.');
+      const inputs = readReleaseDeclarations(root, release);
+      const { model, diagnostics } = await parseProject({
+        root,
+        project: readConfiguredProject(root) ?? undefined,
+        application: false,
+        anchors: false,
+        agentConfig: false,
+        checkSiblings: false,
+        allowMissingArtifactParents: true,
+      });
+      printDiagnostics(diagnostics);
+      if (diagnostics.some(d => d.level !== 'warning')) throw new Error('Fix annotation errors before packaging the release.');
+      const evidence = await buildReleaseAttestation(root, model.artifacts ?? [], inputs);
+      writeReleasePack(opts.output, release, model, evidence);
+      console.log(`Release evidence ${evidence.status}: ${JSON.stringify(opts.output)}`);
+      if (evidence.status === 'incomplete') process.exitCode = 1;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      // eslint-disable-next-line no-control-regex -- strip terminal control characters from path errors
+      console.error(`Error: ${message.replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, ' ')}`);
+      process.exitCode = 1;
+    }
+  });
+
+/**
+ * @comment -- "attest prints the local comparison before failing on drift; a thrown refusal is reported as a single error message"
+ */
 program
   .command('attest')
-  .description('Import a local observed-reach document; compare declarations and human description pins')
+  .description('Import a local observed-reach document, compare declarations and description pins, and exit 1 on drift')
   .argument('<doc>', 'Observed-reach JSON file')
   .argument('[dir]', 'Project directory', '.')
   .action(async (doc: string, dir: string) => {
-    const { storeObservedReach } = await import('../attest/index.js');
-    storeObservedReach(resolve(dir), doc);
-    const { model, diagnostics } = await parseProject({ root: resolve(dir) });
-    printDiagnostics(diagnostics);
-    console.log(JSON.stringify(model.reach_attestation, null, 2));
-    process.exitCode = diagnostics.some(d => d.level === 'error') ? 1 : 0;
+    try {
+      const { storeObservedReach } = await import('../attest/index.js');
+      const root = resolve(dir);
+      storeObservedReach(root, doc);
+      const { model, diagnostics } = await parseProject({ root });
+      printDiagnostics(diagnostics);
+      const attestation = model.reach_attestation;
+      console.log(JSON.stringify(attestation, null, 2));
+      if (diagnostics.some(d => d.level === 'error') || attestation?.observed_not_declared.length
+        || attestation?.declared_not_observed.length || attestation?.pin_changed.length) {
+        process.exitCode = 1;
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error(`Error: ${message.replace(/[\r\n\u2028\u2029]+/g, ' ')}`);
+      process.exitCode = 1;
+    }
   });
 
 program.command('application-view')
@@ -525,7 +581,8 @@ program
     // The block's pre-PR lines against `pre_pr`, which its stamp does not cover.
     const prePrDiags = findPrePrDrift(root);
 
-    const allDiags = [...diagnostics, ...danglingDiags, ...boundarySideDiags, ...acceptAuditDiags, ...acceptanceDiags, ...actorDiags, ...agentReachDiags, ...ticketDiags, ...inertDiags, ...impreciseDiags, ...provenanceDiags, ...galConventionDiags, ...ledgerDiags, ...boundaryDiags, ...agentConfigDiags, ...prePrDiags];
+    const definitionsDiags = findDefinitionsDiagnostics(root);
+    const allDiags = [...diagnostics, ...danglingDiags, ...boundarySideDiags, ...acceptAuditDiags, ...acceptanceDiags, ...actorDiags, ...agentReachDiags, ...ticketDiags, ...inertDiags, ...impreciseDiags, ...provenanceDiags, ...galConventionDiags, ...ledgerDiags, ...boundaryDiags, ...agentConfigDiags, ...prePrDiags, ...definitionsDiags];
 
     // Check for unmitigated exposures
     const unmitigated = findUnmitigatedExposures(model);
@@ -659,6 +716,52 @@ program
     // green again — so it stops a pipeline exactly once, with the fix in the
     // message.
     process.exit(errorCount > 0 || artifactDrift || artifactUndrawable || (opts.strict && hasUnmitigated) ? 1 : 0);
+  });
+
+/**
+ * @mitigates #cli against #vacuous-pass using #fail-closed -- "verify-artifacts exits non-zero when the declarations cannot be read, the model is invalid, or any file did not match"
+ */
+program
+  .command('verify-artifacts')
+  .description('Check the SHA-256 of local files declared with @artifact')
+  .argument('[dir]', 'Project directory to scan', '.')
+  .option('--json', 'Emit per-file results as JSON')
+  .action(async (dir: string, opts: { json?: boolean }) => {
+    const root = resolve(dir);
+    let results: ArtifactVerification[] = [];
+    let reason: string | undefined;
+    try {
+      const { model, diagnostics } = await parseProject({
+        root, application: false, anchors: false, agentConfig: false, checkSiblings: false,
+      });
+      const artifacts = model.artifacts ?? [];
+      const errors = diagnostics.filter(diagnostic => diagnostic.level !== 'warning');
+      if (errors.length) {
+        printDiagnostics(errors);
+        reason = 'Fix the annotation errors before checking files.';
+        results = artifacts.map(artifact => ({ ...artifact, status: 'not-checked', reason: 'Invalid annotation model.' }));
+      } else if (!artifacts.length) {
+        reason = 'No artifact declarations found.';
+      } else {
+        results = await verifyArtifacts(root, artifacts);
+      }
+    } catch (error) {
+      reason = (error as Error).message;
+    }
+
+    if (opts.json) {
+      console.log(JSON.stringify({ results, ...(reason ? { status: 'not-checked', reason } : {}) }, null, 2));
+    } else {
+      for (const result of results) {
+        const label = result.status === 'not-checked' ? 'not checked' : result.status;
+        const detail = result.status === 'mismatch' && 'actual_sha256' in result
+          ? ` — expected sha256:${result.sha256}, got sha256:${result.actual_sha256}`
+          : 'reason' in result ? ` — ${result.reason}` : '';
+        console.log(`${label}: #${result.id} ${JSON.stringify(result.path)}${detail}`);
+      }
+      if (reason) console.error(`Artifacts not checked: ${reason}`);
+    }
+    process.exitCode = reason || results.some(result => result.status !== 'matched') ? 1 : 0;
   });
 
 // ─── verify ──────────────────────────────────────────────────────────
@@ -1990,16 +2093,17 @@ program
 
 program
   .command('lint')
-  .description('Check annotations against the evidence bar: exposures that name code and are paired, severities within band, evidence on @confirmed; --since <ref> checks only what a session added, including no @accepts or unapproved @entitles')
+  .description('Check annotation evidence and governance. Use --since <ref> to check new claims and review artifact changes')
   .argument('[dir]', 'Project directory', '.')
   .option('-p, --project <n>', 'Project name (default: the name in .guardlink/config.json)')
-  .option('--since <ref>', 'Only claims added since a git ref (what an agent session wrote)')
+  .option('--since <ref>', 'Check claims added since a git ref and show artifact declaration changes')
   .option('--json', 'Machine-readable output (guardlink.lint/v1)')
   .action(async (dir: string, opts: { project?: string; since?: string; json?: boolean }) => {
     const root = resolve(dir);
     const project = detectProjectName(root, opts.project);
     const { model } = await parseProject({ root, project });
     let only: Set<string> | undefined;
+    let artifactChanges: ReturnType<typeof diffArtifactClaims> = [];
     let scopeClaims = relationRecords(model).length;
     if (opts.since) {
       try {
@@ -2007,7 +2111,8 @@ program
         const beforeKeys = new Set(relationRecords(before).map(r => r.key));
         const added = relationRecords(model).filter(r => !beforeKeys.has(r.key));
         only = new Set(added.map(r => r.key));
-        scopeClaims = added.length;
+        artifactChanges = diffArtifactClaims(before, model);
+        scopeClaims = added.length + artifactChanges.length;
       } catch (e) {
         console.error(`--since ${opts.since}: ${(e as Error).message}`);
         process.exitCode = 1;
@@ -2044,11 +2149,15 @@ program
         scope: { since: opts.since ?? null, claims: scopeClaims },
         summary: { errors, warnings, infos, violations: violations.length },
         violations: violations.map(v => ({ rule: v.rule, level: v.level, verb: v.verb, file: v.file, line: v.line, claim: v.claim, message: v.message, fix: RULE_FIX[v.rule] })),
+        ...(artifactChanges.length ? { artifact_changes: artifactChanges } : {}),
       }, null, 2));
     } else {
       for (const v of violations) console.log(`${v.file}:${v.line}  ${v.level === 'error' ? 'error' : v.level === 'warn' ? 'warn ' : 'info '}  ${v.rule}  ${v.message}`);
       if (violations.length > 0) console.log('');
-      console.log(`${scopeClaims} ${scopeClaims === 1 ? 'claim' : 'claims'}${opts.since ? ` added since ${opts.since}` : ''}: ${errors} ${errors === 1 ? 'error' : 'errors'}, ${warnings} ${warnings === 1 ? 'warning' : 'warnings'}${infos > 0 ? `, ${infos} info` : ''}`);
+      for (const change of artifactChanges) for (const line of formatArtifactChange(change)) console.log(line);
+      if (artifactChanges.length > 0) console.log('');
+      const scope = opts.since ? ` ${artifactChanges.length ? 'reviewed' : 'added'} since ${opts.since}` : '';
+      console.log(`${scopeClaims} ${scopeClaims === 1 ? 'claim' : 'claims'}${scope}: ${errors} ${errors === 1 ? 'error' : 'errors'}, ${warnings} ${warnings === 1 ? 'warning' : 'warnings'}${infos > 0 ? `, ${infos} info` : ''}`);
       if (!opts.since) console.log('(governance verbs are not checked without --since: a person may have written them)');
     }
     if (errors > 0) process.exitCode = 1;
@@ -3456,12 +3565,6 @@ program
     const errors = diagnostics.filter(d => d.level === 'error');
     if (errors.length > 0) printDiagnostics(errors);
 
-    // A repository with no annotations still has a page to show when its agent configuration grants something.
-    if (model.annotations_parsed === 0 && !opts.feature && (model.reaches?.length ?? 0) + (model.effects?.length ?? 0) === 0) {
-      console.error('No annotations found. Add GuardLink annotations first.');
-      process.exit(1);
-    }
-
     // @flows GitRepo -> #cli via attachBlame -- "dashboard --blame; identities land in the page, so blame.identity=hash is the setting for a shared dashboard"
     if (opts.blame) attachBlame(root, model);
 
@@ -4035,6 +4138,11 @@ program
       console.log(EX('    // @actor  Namespace_Writer  (#ns-writer)  -- "Starts and signals workflows"'));
       console.log('');
 
+      console.log(`  ${V('@artifact')}  ${K('<name> (#id) sha256:<hex> file:<path>')}  ${D('[format:<format>] [from:#parent] [-- "description"]')}`);
+      console.log(D('    Pin one local file next to the code that uses it. Check the declared digest with verify-artifacts.'));
+      console.log(D('    Quote paths containing spaces. Formats: gguf, safetensors, openvino.'));
+      console.log('');
+
       // ── RELATIONSHIPS ──
       console.log(H('  ── Relationships ───────────────────────────────────────────'));
       console.log('');
@@ -4356,6 +4464,8 @@ function printStatus(model: ThreatModel, verification?: VerificationReport, hypo
     // Lead with the tag count: that is what the headline counts.
     console.log(`Features:         ${model.features.length} tag${model.features.length > 1 ? 's' : ''} (${uniqueFeatures.size} feature${uniqueFeatures.size > 1 ? 's' : ''})`);
   }
+  const artifactCount = model.artifacts?.length ?? 0;
+  if (artifactCount > 0) console.log(`Artifacts:        ${artifactCount}`);
   console.log(`Comments:         ${model.comments.length}`);
   console.log(`Shields:          ${model.shields.length}`);
   // Anything the headline counted that no row above names, so the rows always
@@ -4366,7 +4476,7 @@ function printStatus(model: ThreatModel, verification?: VerificationReport, hypo
     + (model.reaches || []).length + (model.effects || []).length + (model.gates || []).length
     + model.transfers.length + model.flows.length + model.boundaries.length + model.validations.length
     + model.audits.length + model.ownership.length + model.data_handling.length + model.assumptions.length
-    + model.features.length + model.comments.length + model.shields.length;
+    + model.features.length + artifactCount + model.comments.length + model.shields.length;
   const other = model.annotations_parsed - listed;
   if (other !== 0) console.log(`Other:            ${other}`);
 }

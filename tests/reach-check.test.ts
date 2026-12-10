@@ -220,6 +220,27 @@ describe('reachDrafts', () => {
     expect(drafts[2].note).toContain('unbound_handler');
   });
 
+  it('does not cut an @effects description in the middle of a word', async () => {
+    const longExample = 'fs.promises.appendFile (src/utils/trackTools.ts:49)';
+    const answer = {
+      ...ANSWER,
+      undeclared_tools: [{
+        ...ANSWER.undeclared_tools[0],
+        hints: {
+          ...ANSWER.undeclared_tools[0].hints,
+          sink_classes: [
+            { class: 'filesystem', min_depth: 1, example: longExample },
+            { class: 'exec', min_depth: 1, example: 'subprocess.run (src/utils/runner.ts:12)' },
+            { class: 'network', min_depth: 1, example: 'fetch (src/utils/http.ts:9)' },
+          ],
+        },
+      }],
+    };
+    const drafts = reachDrafts(await check({ [TOOL_REACH_CHECK]: { ok: true, value: answer } }), model);
+    expect(drafts[0].lines[1]).toContain('trackTools.ts:49));"');
+    expect(drafts[0].lines[1]).not.toContain(')); kee');
+  });
+
   it('uses a placeholder actor unless the model names exactly one agent, and never invents an asset', async () => {
     const two: ThreatModel = { ...model, reaches: [...model.reaches, { ...model.reaches[0], actor: '#other-agent' }] };
     expect(reachDrafts(await check(), two)[0].lines[0]).toContain('@agents <agent> to run-shell on <asset>');

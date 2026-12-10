@@ -612,6 +612,10 @@ export function combineModels(reports: LoadedReport[], options: { preserveConfli
     combined.exposures.push(...prefixAll(m.exposures, repo));
     combined.confirmed.push(...prefixAll(m.confirmed || [], repo));
     combined.tickets!.push(...prefixAll(m.tickets || [], repo));
+    if (m.artifacts?.length) {
+      const artifacts = prefixAll(m.artifacts, repo).map(artifact => ({ ...artifact, path: `${repo}/${artifact.path}` }));
+      (combined.artifacts ??= []).push(...artifacts);
+    }
     combined.acceptances.push(...prefixAll(m.acceptances, repo));
     combined.entitlements!.push(...prefixAll(m.entitlements || [], repo));
     // Like every relation, the location is prefixed and the refs are not: one

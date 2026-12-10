@@ -44,6 +44,7 @@ LIFECYCLE
          @assumes <Asset> -- "unverified assumption"
 
 METADATA @feature "Feature Name" -- "tag code with a feature for filtering"
+         @artifact <name> (#id) sha256:<hex> file:<path> [format:<format>] [from:#parent]
 
 COMMENT  @comment -- "security-relevant developer note"
 
@@ -69,6 +70,54 @@ Append after severity: `cwe:CWE-89`, `owasp:A03:2021`, `capec:CAPEC-66`, `attack
 6. **`@entitles` is proposed, never written by hand.** An over-grant closes a real privilege escalation as by-design, so the claim goes through a review artifact: propose it (`guardlink entitle --propose`, or the `guardlink_entitlement_propose` MCP tool), and a human accepts it with `guardlink entitle` — acceptance is what writes the annotation, with their name next to it. An `@entitles` in source with no accepted proposal behind it is a validation error. The rationale must cite the authz code (`Authz: common/api/metadata.go:189`); without a `file:line` pointer the claim is **inert** — parsed but ignored — and accepting it takes an explicit acknowledgement of that. It never hides a finding and never gates testing; it only changes what triage recommends. Never propose one for an ownership question (IDOR, tenant isolation): both peers hold the capability, so entitlement cannot answer *whose object it was*.
 7. **Declare what an embedded agent can reach.** When code hands an LLM agent a tool, an MCP server, file, shell or database access, write `@agents` on the registration, `@effects` on the code that acts and `@gates` on any approval step. `@reaches` is the same claim for a principal that is not an agent; naming one actor under both verbs is a validation error, because writing `@agents` about an actor is what marks it as an agent. The capability is the token an `@entitles` would use, so `guardlink lookup unentitled reaches` lists the capabilities no human approved (SPEC §3.2.1). `guardlink report` adds an **Agents and LLM Reach** section mapped to the OWASP Top 10 for LLM Applications (`--agents` writes it alone), and the dashboard's **Agents & Reach** page draws the reach map.
 8. **Record tickets your tracker already holds.** `@ticket #threat on Asset SEC-42 sla "High" by owner until 2026-11-30` says a risk already has an open ticket in Jira, Linear, GitHub Issues or similar. GuardLink ships no connector: the line is the record, and removing it is how the ticket leaves the model. `sla` is the tracker's own priority word, kept verbatim. A ticket is not a control — the exposure stays open until a `@mitigates` covers it; once one does, `guardlink lint` notes it (`info`) and you choose whether to keep or remove the line. The dashboard's **Tickets** page, shown only when a `@ticket` exists, lists them with search and each pair's state; `guardlink lookup tickets` answers the same. Never invent an id, SLA, assignee or date (SPEC §3.2).
+
+### Definitions file
+
+`guardlink sync` uses the `definitions` path in `.guardlink/config.json` when generating instructions. That path is relative to `.guardlink/`. If the setting is absent, sync uses the detected language's default. `guardlink validate` warns when the configured file is missing.
+
+### Artifact digests
+
+Put one declaration per file in the doc-block next to its converter, evaluator, or loader.
+
+```ts
+/**
+ * @artifact Evaluation Weights (#evaluation-weights) sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad file:"models/evaluation weights.gguf" format:gguf
+ */
+```
+
+Replace the example digest with the SHA-256 of your file. Use a path relative to the project root, with forward slashes. Quote paths containing spaces. Optional formats are `gguf`, `safetensors`, and `openvino`. Add `from:#base-weights` to cite another artifact declaration in the same project.
+
+Run `guardlink verify-artifacts .` after generating or downloading the release files. It works offline and exits 1 on a mismatch, a missing file, or an incomplete check. Use `--json` for CI output. The model and reports carry the declarations and their source locations. See [the artifact verification contract](SPEC.md#59-artifact-declarations-and-local-verification).
+
+`guardlink diff <ref>` and `guardlink lint . --since <ref>` report added, removed, and modified artifact claims, with a separate line for each changed SHA-256 digest. The lines show the artifact name, path, and shortened old and new digests. JSON output carries the full digests.
+
+### Release evidence packs
+
+Save release metadata in `.guardlink/releases/<release>.json`. Use the same artifact IDs as in the project annotations. List release files in `artifacts`. GuardLink follows each `from:` reference to include its ancestors. Declare a file in `roots` when your lineage intentionally starts there.
+
+```json
+{
+  "schema": "guardlink.release/v1",
+  "artifacts": ["#evaluation-weights"],
+  "roots": ["#base-weights"],
+  "converter": {
+    "repository": "https://example.org/tools/model-converter",
+    "commit": "0123456789abcdef0123456789abcdef01234567"
+  },
+  "calibration_sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+  "evaluation_runs": ["eval-001"],
+  "licenses": {
+    "#base-weights": "Apache-2.0",
+    "#evaluation-weights": "Apache-2.0"
+  }
+}
+```
+
+```sh
+guardlink release-pack model-v1 . --output ./model-v1-evidence
+```
+
+Run this after the model files are in place. The new directory contains `README.txt`, a CycloneDX 1.6 `ml-bom.cdx.json`, and the `threat-model.json` snapshot. Incomplete evidence still produces a pack and exits 1. The summary shows which files matched, which parent links are missing, and which fields came from your declarations. Generate a second pack at a new path to compare the files. See [the release pack contract](SPEC.md#510-release-evidence-packs).
 
 ### Standalone `.gal` Files
 
@@ -152,6 +201,8 @@ guardlink reach [dir] [--drafts]        # The same reach check on its own; --dra
 guardlink lookup <query...> [-d dir]    # The guardlink_lookup forms as JSON, e.g. lookup unentitled reaches
                                         #   (--fail-on-found exits 1 when the query returns anything)
 guardlink verify [dir] [targets...]     # Lock claims to the code beneath them → .guardlink/verified.json
+guardlink verify-artifacts [dir] [--json]  # Check declared SHA-256 digests against local files
+guardlink release-pack <release> [dir] -o <directory>  # Export model lineage, digests and threat model
 guardlink ci [dir] [--strict]           # The gate: parse errors, unmitigated exposures, confirmed
                                         #   exploits, unqualified acceptances, anchor drift, stale claims
 guardlink ci . --strict --severity critical,high   # Gate on risk findings at these severities only
@@ -173,7 +224,7 @@ guardlink paths [dir] [--all]           # Undefended source-to-sink routes, deri
 guardlink threat-report <fw> [focus…] [--shape full|executive|pr|audit]  # AI threat report (see frameworks below); free text is a focus, the shape is the audience
 guardlink threat-reports                # List saved threat reports
 guardlink annotate <prompt> [--playbook map|exploitable|chains|diff|coverage|verify|logic] [--mode inline|external]  # Launch coding agent; the playbook is the method, the prompt is scope; the gate checks the result
-guardlink lint [dir] [--since <ref>] [--json]   # Check annotations against the evidence bar; --since checks only what a session added
+guardlink lint [dir] [--since <ref>] [--json]   # Check annotation evidence; with --since, check new claims and list artifact changes
 guardlink hypothesis list|next|refute|confirm   # What happened when an exposure was tested (see below)
 guardlink hypothesis boundaries|support|contradict   # ...and when a declared @boundary was tested
 guardlink translate --stdout "<changed paths and threats>" # Print the scanner-template prompt for you to author; review/validate, then run separately

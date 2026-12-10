@@ -1,7 +1,7 @@
 %% GENERATED FILE — do not edit. Regenerate with: guardlink artifacts .
 %% artifact:        by-asset/init.flows.mmd
 %% scope:           PARTIAL — #init and its flow neighbourhood, grown until the drawing stopped fitting — 7 neighbour(s) one hop out are not shown
-%% annotation_hash: sha256-v3:d38e1e8bd5de37347e4cbb49dc5c4c2b7a8b86159ae753f7b2f9457fe7f3e07b
+%% annotation_hash: sha256-v3:715d6643a41c3aa6d51fbcc0fbcd96ff0fd7899766a156d7b05078ba9410f64e
 %% generator:       guardlink@2.7.2
 %% ---
 %% This diagram is derived from the annotations in this repository. If
@@ -9,13 +9,14 @@
 %% diagram is STALE — regenerate rather than trusting it.
 %% When it was generated and at which commit: ask git. Those move for reasons
 %% unrelated to the diagram, so they are reported at emission time, not stored.
-%%{init: {"flowchart": {"nodeSpacing": 44, "rankSpacing": 58, "curve": "basis", "htmlLabels": false}}}%%
+%%{init: {"flowchart": {"nodeSpacing": 45, "rankSpacing": 61, "curve": "basis", "htmlLabels": false}}}%%
 graph LR
-  projectroot["🧩 ProjectRoot"]
-  init["🧩 GuardLink.Init"]
-  agentfiles["🧩 AgentFiles"]
   configfile["🧩 ConfigFile"]
+  init["🧩 GuardLink.Init"]
+  projectroot["🧩 ProjectRoot"]
+  agentfiles["🧩 AgentFiles"]
   definitionsfile["🧩 DefinitionsFile"]
+  configfile -- "📡 readConfiguredDefinitions" --> init
   projectroot -- "📡 detectProject" --> init
   projectroot -- "📡 options.root" --> init
   init -- "🗄️ writeFileSync" --> agentfiles

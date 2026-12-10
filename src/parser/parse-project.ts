@@ -37,6 +37,7 @@ import type {
   ValidatesAnnotation, AuditAnnotation, OwnsAnnotation,
   HandlesAnnotation, AssumesAnnotation, ShieldAnnotation,
   FeatureAnnotation, CommentAnnotation,
+  ThreatModelArtifact,
   DataClassification,
   ExternalRef,
   ThreatModelEntitlement, EntitlementDemotionBlocker, AnnotationScopeRecord,
@@ -213,6 +214,8 @@ export interface ParseProjectOptions {
   checkSiblings?: boolean;
   /** Treat unavailable siblings and unresolved sibling refs as errors (validate --workspace). */
   requireSiblings?: boolean;
+  /** Release evidence can report undeclared artifact parents as gaps. Cycles still fail. */
+  allowMissingArtifactParents?: boolean;
 }
 
 /**
@@ -523,6 +526,7 @@ export async function parseProject(options: ParseProjectOptions): Promise<{
 
   // Assemble ThreatModel
   const model = assembleModel(allAnnotations, sourceFiles.size, project, annotatedFiles, unannotatedFiles);
+  allDiagnostics.push(...artifactParentDiagnostics(model.artifacts ?? [], options.allowMissingArtifactParents));
   model.annotation_scope = {
     view: scope.view,
     excluded: outOfScope.sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : 0)),
@@ -601,6 +605,38 @@ function normalizeLocationPath(locationFile: string, physicalFile: string, root:
 function getAnnotationId(ann: Annotation): string | undefined {
   if ('id' in ann) return (ann as any).id;
   return undefined;
+}
+
+/**
+ * @mitigates #parser against #tag-collision using #prefix-ownership -- "Artifact parents resolve only to artifact IDs in the declaring project; walks reject cyclic lineage"
+ */
+function artifactParentDiagnostics(artifacts: ThreatModelArtifact[], allowMissing = false): ParseDiagnostic[] {
+  const byId = new Map(artifacts.map(artifact => [`#${artifact.id}`, artifact]));
+  const diagnostics: ParseDiagnostic[] = [];
+  const checked = new Set<ThreatModelArtifact>();
+  for (const artifact of artifacts) {
+    const chain = new Set<ThreatModelArtifact>();
+    let current: ThreatModelArtifact | undefined = artifact;
+    while (current?.parent && !checked.has(current)) {
+      const parent = byId.get(current.parent);
+      chain.add(current);
+      if (!parent || chain.has(parent)) {
+        diagnostics.push({
+          level: !parent && allowMissing ? 'warning' : 'error',
+          code: parent ? 'artifact-parent-cycle' : 'dangling-ref',
+          message: parent
+            ? `Artifact #${current.id}: parent ${current.parent} creates a lineage cycle.`
+            : `Artifact #${current.id}: parent ${current.parent} is not a declared artifact.`,
+          file: current.location.origin_file ?? current.location.file,
+          line: current.location.origin_line ?? current.location.line,
+        });
+        break;
+      }
+      current = parent;
+    }
+    for (const entry of chain) checked.add(entry);
+  }
+  return diagnostics;
 }
 
 function assembleModel(annotations: Annotation[], fileCount: number, project: string, annotatedFiles: string[], unannotatedFiles: string[]): ThreatModel {
@@ -862,6 +898,11 @@ function assembleModel(annotations: Annotation[], fileCount: number, project: st
           feature: feat.feature,
           description: feat.description, location: feat.location,
         });
+        break;
+      }
+      case 'artifact': {
+        const { id, name, path, sha256, format, parent, description, location } = ann;
+        (model.artifacts ??= []).push({ id, name, path, sha256, format, parent, description, location });
         break;
       }
       case 'comment': {

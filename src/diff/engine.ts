@@ -24,7 +24,7 @@ import type {
   ThreatModel,
   ThreatModelAsset, ThreatModelThreat, ThreatModelControl, ThreatModelActor,
   ThreatModelMitigation, ThreatModelExposure, ThreatModelConfirmed, ThreatModelAcceptance,
-  ThreatModelEntitlement, ThreatModelReach, ThreatModelEffect, ThreatModelGate, ThreatModelTicket,
+  ThreatModelEntitlement, ThreatModelReach, ThreatModelEffect, ThreatModelGate, ThreatModelTicket, ThreatModelArtifact,
   ThreatModelFlow, ThreatModelBoundary, ThreatModelTransfer,
   AgentConfigHook, AgentConfigMcpServer, AgentConfigBundledFile,
 } from '../types/index.js';
@@ -63,6 +63,7 @@ export interface ThreatModelDiff {
   gates: Change<ThreatModelGate>[];
   /** Tracker tickets (@ticket). A changed sla, assignee or due date is a modification. */
   tickets: Change<ThreatModelTicket>[];
+  artifacts: Change<ThreatModelArtifact>[];
   flows: Change<ThreatModelFlow>[];
   boundaries: Change<ThreatModelBoundary>[];
   transfers: Change<ThreatModelTransfer>[];
@@ -175,6 +176,7 @@ export function diffModels(before: ThreatModel, after: ThreatModel, options: Dif
   const effects = diffByKey(annotated(before.effects), annotated(after.effects), effectKey, effectChanged);
   const gates = diffByKey(annotated(before.gates), annotated(after.gates), gateKey, gateChanged);
   const tickets = diffByKey(before.tickets || [], after.tickets || [], ticketKey, ticketChanged);
+  const artifacts = diffArtifactClaims(before, after);
   const agentConfig = diffAgentConfig(before, after);
   const driftRows = (m: ThreatModel) => {
     const block = m.observed_reach ? buildReachAttestation(m, m.observed_reach, m.tool_pins) : m.reach_attestation;
@@ -209,7 +211,7 @@ export function diffModels(before: ThreatModel, after: ThreatModel, options: Dif
 
   const staleEntitlements = findStaleEntitlements(after, options.changedFiles);
 
-  const allChanges = [assets, threats, controls, actors, mitigations, exposures, confirmed, acceptances, entitlements, reaches, effects, gates, tickets, flows, boundaries, transfers];
+  const allChanges = [assets, threats, controls, actors, mitigations, exposures, confirmed, acceptances, entitlements, reaches, effects, gates, tickets, artifacts, flows, boundaries, transfers];
   const totalChanges = allChanges.reduce((sum, c) => sum + c.length, 0);
   const added = allChanges.reduce((sum, c) => sum + c.filter(x => x.kind === 'added').length, 0);
   const removed = allChanges.reduce((sum, c) => sum + c.filter(x => x.kind === 'removed').length, 0);
@@ -230,7 +232,7 @@ export function diffModels(before: ThreatModel, after: ThreatModel, options: Dif
       agentConfigChanges: agentConfig.newReach.length + agentConfig.removedReach.length + agentConfig.launchChanges.length
         + agentConfig.newMcpServers.length + agentConfig.newHooks.length + agentConfig.bundledChanges.length + (agentConfig.surfaceChanges?.length ?? 0),
     },
-    assets, threats, controls, actors, mitigations, exposures, confirmed, acceptances, entitlements, reaches, effects, gates, tickets, flows, boundaries, transfers,
+    assets, threats, controls, actors, mitigations, exposures, confirmed, acceptances, entitlements, reaches, effects, gates, tickets, artifacts, flows, boundaries, transfers,
     newUnmitigatedExposures,
     resolvedExposures,
     newUnentitledReaches,
@@ -435,6 +437,25 @@ function ticketChanged(a: ThreatModelTicket, b: ThreatModelTicket): string | nul
   if (a.due !== b.due) changes.push(`due: ${a.due || 'none'} → ${b.due || 'none'}`);
   if (a.description !== b.description) changes.push('description changed');
   return changes.length > 0 ? changes.join('; ') : null;
+}
+
+/**
+ * @flows ArtifactDeclaration -> #diff via diffArtifactClaims -- "Compare stored artifact declarations by ID so re-pinning the same artifact is a modification"
+ */
+export function diffArtifactClaims(before: ThreatModel, after: ThreatModel): Change<ThreatModelArtifact>[] {
+  const key = (artifact: ThreatModelArtifact) => `${artifact.location.memberId ?? ''}:${artifact.id}`;
+  return diffByKey(before.artifacts ?? [], after.artifacts ?? [], key, (a, b) => {
+    const changes = [
+      a.sha256 !== b.sha256 && 'SHA-256 digest changed',
+      a.name !== b.name && 'name changed',
+      a.path !== b.path && 'path changed',
+      a.format !== b.format && 'format changed',
+      a.parent !== b.parent && 'parent changed',
+      a.description !== b.description && 'description changed',
+      a.location.file !== b.location.file && 'declaring file changed',
+    ].filter(Boolean);
+    return changes.join(', ') || null;
+  });
 }
 
 function mitigationKey(m: ThreatModelMitigation): string {

@@ -19,6 +19,14 @@
       "doc": "https://developers.openai.com/codex/config-reference"
     },
     {
+      "kind": "codex-hooks",
+      "pattern": "(^|/)\\.codex/hooks\\.json$",
+      "loaded_when": [
+        "after-trust"
+      ],
+      "doc": "https://developers.openai.com/codex/hooks"
+    },
+    {
       "kind": "instructions",
       "pattern": "(^|/)AGENTS(\\.override)?\\.md$",
       "loaded_when": [
@@ -82,6 +90,16 @@
         "arbitrary-execution"
       ],
       "note": "Runs the program on agent events."
+    },
+    "hook": {
+      "doc": "https://developers.openai.com/codex/hooks#review-and-trust-hooks",
+      "loaded_when": [
+        "after-trust"
+      ],
+      "admits": [
+        "arbitrary-execution"
+      ],
+      "note": "Runs when the event matches a trusted hook definition. Hook approval is local to Codex."
     },
     "model-provider": {
       "doc": "https://developers.openai.com/codex/config-reference",

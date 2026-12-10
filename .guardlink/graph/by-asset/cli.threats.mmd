@@ -1,7 +1,7 @@
 %% GENERATED FILE — do not edit. Regenerate with: guardlink artifacts .
 %% artifact:        by-asset/cli.threats.mmd
-%% scope:           PARTIAL — #cli only — its own threats and controls, narrowed to high and critical (14 lower-severity claim(s) omitted to keep it readable)
-%% annotation_hash: sha256-v3:d38e1e8bd5de37347e4cbb49dc5c4c2b7a8b86159ae753f7b2f9457fe7f3e07b
+%% scope:           PARTIAL — #cli only — its own threats and controls, narrowed to high and critical (17 lower-severity claim(s) omitted to keep it readable)
+%% annotation_hash: sha256-v3:715d6643a41c3aa6d51fbcc0fbcd96ff0fd7899766a156d7b05078ba9410f64e
 %% generator:       guardlink@2.7.2
 %% ---
 %% This diagram is derived from the annotations in this repository. If
@@ -16,7 +16,9 @@ graph LR
   arbitrary_write["🟠 Arbitrary_File_Write (cwe:CWE-73, cwe:CWE-74)"]:::threat
   api_key_exposure["🟠 API_Key_Exposure (cwe:CWE-798)"]:::threat
   cmd_injection["🔴 Command_Injection (cwe:CWE-78)"]:::threat
+  vacuous_pass["🟠 Vacuous_Pass (cwe:CWE-754)"]:::threat
   path_validation["🛡️ Path_Validation"]:::control
+  fail_closed["🛡️ Fail_Closed"]:::control
   key_redaction["🛡️ Key_Redaction"]:::control
   input_sanitize["🛡️ Input_Sanitization"]:::control
   param_commands["🛡️ Parameterized_Commands"]:::control
@@ -26,6 +28,8 @@ graph LR
   cli -. exposes .-> cmd_injection
   path_validation -- mitigates --> path_traversal
   path_validation -. protects .-> cli
+  fail_closed -- mitigates --> vacuous_pass
+  fail_closed -. protects .-> cli
   path_validation -- mitigates --> arbitrary_write
   key_redaction -- mitigates --> api_key_exposure
   key_redaction -. protects .-> cli

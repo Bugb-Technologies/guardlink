@@ -252,6 +252,7 @@ export function filterByFeature(model: ThreatModel, featureNames: string[]): Thr
     exposures,
     confirmed,
     tickets,
+    ...(model.artifacts ? { artifacts: inFeature(model.artifacts) } : {}),
     acceptances,
     transfers,
     flows,
