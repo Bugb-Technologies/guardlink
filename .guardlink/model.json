@@ -1,12 +1,12 @@
 {
   "provenance": {
-    "annotation_hash": "sha256-v3:9bd7b88260db570ab9abe1a02f6b6e22dae0109ac23cf1ce1b475e6772cd6eda",
+    "annotation_hash": "sha256-v3:d38e1e8bd5de37347e4cbb49dc5c4c2b7a8b86159ae753f7b2f9457fe7f3e07b",
     "generator": "guardlink@2.7.2"
   },
   "version": "1.2.0",
   "project": "guardlink",
-  "source_files": 199,
-  "annotations_parsed": 1185,
+  "source_files": 200,
+  "annotations_parsed": 1186,
   "annotated_files": [
     ".guardlink/definitions.ts",
     "src/agentconfig/bundle.ts",
@@ -19,6 +19,7 @@
     "src/agentconfig/surfaces.ts",
     "src/agentconfig/toml.ts",
     "src/agents/config.ts",
+    "src/agents/cxg-binary.ts",
     "src/agents/index.ts",
     "src/agents/launcher.ts",
     "src/agents/prompts.ts",
@@ -1849,7 +1850,7 @@
       "asset": "#agent-launcher",
       "threat": "#child-proc-injection",
       "control": "#param-commands",
-      "description": "Fixed cxg binary and template validate subcommand, absolute file path as argv, no shell and update checks disabled",
+      "description": "Fixed executable (bravos-cxg when on PATH, else cxg) and template validate subcommand, absolute file path as argv, no shell and update checks disabled",
       "location": {
         "file": "src/agents/translate-yaml.ts",
         "line": 6
@@ -9759,6 +9760,13 @@
       }
     },
     {
+      "description": "Only the executable name is chosen here, from PATH lookup; callers still pass it to spawnSync with an argv array and shell: false",
+      "location": {
+        "file": "src/agents/cxg-binary.ts",
+        "line": 5
+      }
+    },
+    {
       "description": "Agent binaries are hardcoded; no user-controlled binary names",
       "location": {
         "file": "src/agents/index.ts",
@@ -11825,32 +11833,12 @@
     }
   ],
   "coverage": {
-    "annotation_count": 1185,
+    "annotation_count": 1186,
     "coverage_percent": 92
   },
   "annotation_scope": {
     "view": "git",
     "excluded": [
-      {
-        "file": ".claude/skills/bravos-annotate/scripts/lib/gate.mjs",
-        "reason": "gitignored",
-        "detail": "untracked and matched by .gitignore"
-      },
-      {
-        "file": ".claude/skills/bravos-annotate/scripts/lib/pick.mjs",
-        "reason": "gitignored",
-        "detail": "untracked and matched by .gitignore"
-      },
-      {
-        "file": ".claude/skills/bravos-annotate/scripts/slice.mjs",
-        "reason": "gitignored",
-        "detail": "untracked and matched by .gitignore"
-      },
-      {
-        "file": ".claude/skills/bravos-env/scope.example.yaml",
-        "reason": "gitignored",
-        "detail": "untracked and matched by .gitignore"
-      },
       {
         "file": ".github/ISSUE_TEMPLATE/bug_report.yml",
         "reason": "outside-config-include",
@@ -12170,7 +12158,7 @@
           "line": 1,
           "stamp": "sha256-v3:9bd7b88260db570ab9abe1a02f6b6e22dae0109ac23cf1ce1b475e6772cd6eda",
           "agent_config_stamp": "sha256-v1:8f2ce3fa1530ad95a97dc18a67880c540362808b95d3b0cb79f5c973e6427d25",
-          "current": true
+          "current": false
         },
         "hidden_unicode": []
       },
@@ -12186,7 +12174,7 @@
           "line": 7,
           "stamp": "sha256-v3:9bd7b88260db570ab9abe1a02f6b6e22dae0109ac23cf1ce1b475e6772cd6eda",
           "agent_config_stamp": "sha256-v1:8f2ce3fa1530ad95a97dc18a67880c540362808b95d3b0cb79f5c973e6427d25",
-          "current": true
+          "current": false
         },
         "hidden_unicode": []
       },
@@ -12203,7 +12191,7 @@
           "line": 3,
           "stamp": "sha256-v3:9bd7b88260db570ab9abe1a02f6b6e22dae0109ac23cf1ce1b475e6772cd6eda",
           "agent_config_stamp": "sha256-v1:8f2ce3fa1530ad95a97dc18a67880c540362808b95d3b0cb79f5c973e6427d25",
-          "current": true
+          "current": false
         },
         "hidden_unicode": []
       },
@@ -12220,7 +12208,7 @@
           "line": 3,
           "stamp": "sha256-v3:9bd7b88260db570ab9abe1a02f6b6e22dae0109ac23cf1ce1b475e6772cd6eda",
           "agent_config_stamp": "sha256-v1:8f2ce3fa1530ad95a97dc18a67880c540362808b95d3b0cb79f5c973e6427d25",
-          "current": true
+          "current": false
         },
         "hidden_unicode": []
       },
@@ -12236,7 +12224,7 @@
           "line": 1,
           "stamp": "sha256-v3:9bd7b88260db570ab9abe1a02f6b6e22dae0109ac23cf1ce1b475e6772cd6eda",
           "agent_config_stamp": "sha256-v1:8f2ce3fa1530ad95a97dc18a67880c540362808b95d3b0cb79f5c973e6427d25",
-          "current": true
+          "current": false
         },
         "hidden_unicode": []
       },
@@ -12255,7 +12243,7 @@
           "line": 3,
           "stamp": "sha256-v3:9bd7b88260db570ab9abe1a02f6b6e22dae0109ac23cf1ce1b475e6772cd6eda",
           "agent_config_stamp": "sha256-v1:8f2ce3fa1530ad95a97dc18a67880c540362808b95d3b0cb79f5c973e6427d25",
-          "current": true
+          "current": false
         },
         "hidden_unicode": []
       },
@@ -12272,7 +12260,7 @@
           "line": 3,
           "stamp": "sha256-v3:9bd7b88260db570ab9abe1a02f6b6e22dae0109ac23cf1ce1b475e6772cd6eda",
           "agent_config_stamp": "sha256-v1:8f2ce3fa1530ad95a97dc18a67880c540362808b95d3b0cb79f5c973e6427d25",
-          "current": true
+          "current": false
         },
         "hidden_unicode": []
       },

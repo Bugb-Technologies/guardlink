@@ -10,8 +10,8 @@ decisions that are not visible there, such as which risks a human has accepted.
 
 This file is generated. Run `guardlink sync` to refresh it; do not edit it by hand.
 
-Current model: 1185 annotations · 21 assets · 16 threats · 14 controls · 170 exposures · 256 flows
-Content hash: `sha256-v3:9bd7b88260db570ab9abe1a02f6b6e22dae0109ac23cf1ce1b475e6772cd6eda` — identical hash means identical hashed annotation content, not unchanged code, anchors or agent configuration.
+Current model: 1186 annotations · 21 assets · 16 threats · 14 controls · 170 exposures · 256 flows
+Content hash: `sha256-v3:d38e1e8bd5de37347e4cbb49dc5c4c2b7a8b86159ae753f7b2f9457fe7f3e07b` — identical hash means identical hashed annotation content, not unchanged code, anchors or agent configuration.
 
 ---
 
@@ -193,7 +193,7 @@ Use a fast, per-change annotate → translate → test → fix cycle for everyda
 1. Keep code and its annotations current in the same change, including after each test/fix round. Run `guardlink validate .` and `guardlink lint . --since <base>`.
 2. Request `guardlink_translate` with the changed paths and threats, or run `guardlink translate --stdout "<changed paths and threats>"` without MCP; both return the prompt for you, the calling agent. A bare `guardlink translate` (or `--headless --agent`) launches a separate authoring agent instead. Translation defaults to polyglot scanner templates; `--contract probe` selects JavaScript probes. Both are generation-only: no scan, test execution or runtime confirmation. There is no translate `--since` flag; scope the request explicitly (or use the CLI's `--feature` filter).
 3. Author templates under `.guardlink/cxg-templates/` and an index mapping exposures to files, including audit-only items and gaps. Preserve unrelated templates and authored tests. Review the index against the requested change, inspect the generated code, and validate templates with the installed cxg template commands discovered through help.
-4. Execute the selected tests separately with `cxg scan` or the repository's configured runner, using its actual scope and target options. Scanner templates are distinct from browser pentest probes. Save cxg findings under `.guardlink/pentest-findings/`. Record what ran, evidence, failures, skips and prerequisites; generated files alone prove no behavior.
+4. Execute the selected tests separately with `bravos-cxg scan` (or `cxg scan` when bravos-cxg is not installed) or the repository's configured runner, using its actual scope and target options. Scanner templates are distinct from browser pentest probes. Save cxg findings under `.guardlink/pentest-findings/`. Record what ran, evidence, failures, skips and prerequisites; generated files alone prove no behavior.
 5. Retain useful regression tests in the repository's durable suite. Generated templates under `.guardlink/cxg-templates/` do not automatically become curated tests in `security/`. Keep the regression after a fix: a mitigation can remove an exposure from translation's candidate list. Before opening or updating a pull request, run the entire configured `security/` suite (`security_tests_dir` in `.guardlink/config.json`, default `security`) with its configured runner. A pre-review tool's recorded complete execution satisfies this once. Report absent suites as not applicable and skipped, partial or unavailable execution as incomplete, never a pass. For live regressions, you may start a target and use already configured auth profiles: tell the user when doing so, and never fabricate credentials or authorization.
 
 Generation is complete when the requested scope is accounted for in the template index or explicit gaps. Execution is a separate result with its own evidence and coverage.
