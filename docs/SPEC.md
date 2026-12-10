@@ -2135,6 +2135,8 @@ When comparing threat models between two git refs (e.g., a feature branch vs. `m
 | `NEW_AUTOMATIC_COMMAND` | The agent configuration newly runs a command on its own: a hook, a folder-open task, a background-agent install step | **Warn** |
 | `SKILL_BUNDLE_CHANGED` | A script or code file is new beside a skill the repository's agents load, or its content changed (§5.6); an asset, a removal and a packaged skill are not reported | **Warn** |
 
+Artifact declarations are compared by ID. Additions, removals, and modifications contribute to the diff totals and do not change the exposure risk assessment. `lint --since` includes these changes in the reviewed claim count. Text and Markdown display digest changes on separate lines. In JSON, `diff` exposes changes in `artifacts` and `lint --since` exposes them in `artifact_changes` when present. For a modified claim, `previous.sha256` and `item.sha256` carry the full declared digests.
+
 An entitlement whose cited file changed is reported as **stale**, not as removed: the claim still stands, but the basis a reviewer accepted it on has moved, so it needs a fresh look. Because the entitlement itself did not change, this is reported even when the delta is otherwise empty. An uncited (inert) entitlement has no basis and cannot go stale.
 
 

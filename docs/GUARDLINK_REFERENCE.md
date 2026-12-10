@@ -89,6 +89,8 @@ Replace the example digest with the SHA-256 of your file. Use a path relative to
 
 Run `guardlink verify-artifacts .` after generating or downloading the release files. It works offline and exits 1 on a mismatch, a missing file, or an incomplete check. Use `--json` for CI output. The model and reports carry the declarations and their source locations. See [the artifact verification contract](SPEC.md#59-artifact-declarations-and-local-verification).
 
+`guardlink diff <ref>` and `guardlink lint . --since <ref>` report added, removed, and modified artifact claims, with a separate line for each changed SHA-256 digest. The lines show the artifact name, path, and shortened old and new digests. JSON output carries the full digests.
+
 ### Release evidence packs
 
 Save release metadata in `.guardlink/releases/<release>.json`. Use the same artifact IDs as in the project annotations. List release files in `artifacts`. GuardLink follows each `from:` reference to include its ancestors. Declare a file in `roots` when your lineage intentionally starts there.
@@ -222,7 +224,7 @@ guardlink paths [dir] [--all]           # Undefended source-to-sink routes, deri
 guardlink threat-report <fw> [focus…] [--shape full|executive|pr|audit]  # AI threat report (see frameworks below); free text is a focus, the shape is the audience
 guardlink threat-reports                # List saved threat reports
 guardlink annotate <prompt> [--playbook map|exploitable|chains|diff|coverage|verify|logic] [--mode inline|external]  # Launch coding agent; the playbook is the method, the prompt is scope; the gate checks the result
-guardlink lint [dir] [--since <ref>] [--json]   # Check annotations against the evidence bar; --since checks only what a session added
+guardlink lint [dir] [--since <ref>] [--json]   # Check annotation evidence; with --since, check new claims and list artifact changes
 guardlink hypothesis list|next|refute|confirm   # What happened when an exposure was tested (see below)
 guardlink hypothesis boundaries|support|contradict   # ...and when a declared @boundary was tested
 guardlink translate --stdout "<changed paths and threats>" # Print the scanner-template prompt for you to author; review/validate, then run separately

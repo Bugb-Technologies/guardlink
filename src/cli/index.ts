@@ -61,7 +61,7 @@ import { findPrePrDrift } from '../init/pre-pr.js';
 import { findDefinitionsDiagnostics } from '../init/definitions-path.js';
 import { ensurePromptMd } from '../init/migrate.js';
 import { generateReport, generateMermaid, generateAgentReachReport } from '../report/index.js';
-import { diffModels, formatDiff, formatDiffMarkdown, parseAtRef, getChangedFiles, readFileAtRef } from '../diff/index.js';
+import { diffModels, diffArtifactClaims, formatArtifactChange, formatDiff, formatDiffMarkdown, parseAtRef, getChangedFiles, readFileAtRef } from '../diff/index.js';
 import { findUnmitigatedPaths, classifyEndpoints } from '../paths/index.js';
 import { formatPaths, pathsPayload } from '../paths/format.js';
 import { generateSarif, isSarifProfile, SARIF_PROFILES, MITIGATED_RULE_ID, BOUNDARY_CLAIM_RULE_ID, AGENT_REACH_RULE_ID } from '../analyzer/index.js';
@@ -2093,16 +2093,17 @@ program
 
 program
   .command('lint')
-  .description('Check annotations against the evidence bar: exposures that name code and are paired, severities within band, evidence on @confirmed; --since <ref> checks only what a session added, including no @accepts or unapproved @entitles')
+  .description('Check annotation evidence and governance. Use --since <ref> to check new claims and review artifact changes')
   .argument('[dir]', 'Project directory', '.')
   .option('-p, --project <n>', 'Project name (default: the name in .guardlink/config.json)')
-  .option('--since <ref>', 'Only claims added since a git ref (what an agent session wrote)')
+  .option('--since <ref>', 'Check claims added since a git ref and show artifact declaration changes')
   .option('--json', 'Machine-readable output (guardlink.lint/v1)')
   .action(async (dir: string, opts: { project?: string; since?: string; json?: boolean }) => {
     const root = resolve(dir);
     const project = detectProjectName(root, opts.project);
     const { model } = await parseProject({ root, project });
     let only: Set<string> | undefined;
+    let artifactChanges: ReturnType<typeof diffArtifactClaims> = [];
     let scopeClaims = relationRecords(model).length;
     if (opts.since) {
       try {
@@ -2110,7 +2111,8 @@ program
         const beforeKeys = new Set(relationRecords(before).map(r => r.key));
         const added = relationRecords(model).filter(r => !beforeKeys.has(r.key));
         only = new Set(added.map(r => r.key));
-        scopeClaims = added.length;
+        artifactChanges = diffArtifactClaims(before, model);
+        scopeClaims = added.length + artifactChanges.length;
       } catch (e) {
         console.error(`--since ${opts.since}: ${(e as Error).message}`);
         process.exitCode = 1;
@@ -2147,11 +2149,15 @@ program
         scope: { since: opts.since ?? null, claims: scopeClaims },
         summary: { errors, warnings, infos, violations: violations.length },
         violations: violations.map(v => ({ rule: v.rule, level: v.level, verb: v.verb, file: v.file, line: v.line, claim: v.claim, message: v.message, fix: RULE_FIX[v.rule] })),
+        ...(artifactChanges.length ? { artifact_changes: artifactChanges } : {}),
       }, null, 2));
     } else {
       for (const v of violations) console.log(`${v.file}:${v.line}  ${v.level === 'error' ? 'error' : v.level === 'warn' ? 'warn ' : 'info '}  ${v.rule}  ${v.message}`);
       if (violations.length > 0) console.log('');
-      console.log(`${scopeClaims} ${scopeClaims === 1 ? 'claim' : 'claims'}${opts.since ? ` added since ${opts.since}` : ''}: ${errors} ${errors === 1 ? 'error' : 'errors'}, ${warnings} ${warnings === 1 ? 'warning' : 'warnings'}${infos > 0 ? `, ${infos} info` : ''}`);
+      for (const change of artifactChanges) for (const line of formatArtifactChange(change)) console.log(line);
+      if (artifactChanges.length > 0) console.log('');
+      const scope = opts.since ? ` ${artifactChanges.length ? 'reviewed' : 'added'} since ${opts.since}` : '';
+      console.log(`${scopeClaims} ${scopeClaims === 1 ? 'claim' : 'claims'}${scope}: ${errors} ${errors === 1 ? 'error' : 'errors'}, ${warnings} ${warnings === 1 ? 'warning' : 'warnings'}${infos > 0 ? `, ${infos} info` : ''}`);
       if (!opts.since) console.log('(governance verbs are not checked without --since: a person may have written them)');
     }
     if (errors > 0) process.exitCode = 1;
