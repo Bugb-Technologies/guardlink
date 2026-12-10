@@ -113,11 +113,12 @@ on another resource. Where possible compare entitled and unauthorized access to
 the same resource as a negative control; missing context means unevaluated or
 audit-only, rather than inventing endpoints or confirming on a version banner.
 `cxg scan` runs scanner templates in multiple languages, where templates send
-their own requests and declare findings. **`cxg pentest` runs JavaScript probes
-only**, in the form `async function cxgProbe(cxg)`. Its engine owns requests,
-sessions and proof, and adjudicates candidate findings; a template's own
+their own requests and declare findings. **Probes are JavaScript only**, in the
+form `async function cxgProbe(cxg)`: `bravos-cxg scan --template-dir` runs them,
+and with the public cxg they run under `cxg pentest`. The probe engine owns
+requests, sessions and proof, and adjudicates candidate findings; a template's own
 `confirmed: true` is not trusted proof. Other scanner languages need re-authoring
-before they can be used with pentest.
+before they can be used as probes.
 
 `--contract probe` requests JavaScript with `async function cxgProbe(cxg)` and
 single-line metadata headers including `@id`, `@vuln_class`, `@severity`,
