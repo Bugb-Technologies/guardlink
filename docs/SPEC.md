@@ -346,7 +346,7 @@ Verb keyword sets:
 |---|---|
 | `@exposes`, `@connects` | `to` |
 | `@mitigates` | `against`, `using`, `with` |
-| `@confirmed`, `@handles` | `on` |
+| `@confirmed`, `@verified`, `@handles` | `on` |
 | `@ticket` | `on`, `sla` |
 | `@accepts` | `on`, `to`, `by`, `until` |
 | `@transfers` | `from`, `to` |
@@ -511,6 +511,20 @@ The optional `[severity]` reflects **observed** impact from verification; it may
 
 ```typescript
 // @confirmed #secret-exposure on App.Config [critical] cwe:CWE-798 -- "TruffleHog + manual: live API key in committed .env.example, verified against provider"
+```
+
+#### `@verified` — Tested, Guard Held
+
+```
+@verified <threat> on <asset> [<external-refs>] [-- "<description>"]
+```
+
+The counterpart of `@confirmed` for a test that was **refuted**: the threat was attacked on this asset and the guard held. Only `guardlink hypothesis refute <file:line> --evidence "…" --write` writes one, beneath the `@exposes` it tested, from the outcome it has just recorded in the hypothesis ledger; agents and people do not write it by hand. It carries no severity, since a guard that held has no exploit to grade.
+
+The ledger stays the record; the line makes it visible where the code is read. `guardlink validate` warns (`verified-stale`) when no `@exposes` on the pair holds a current refuted outcome — the code under the claim changed and the outcome lapsed, or none was recorded — so a `@verified` cannot outlive its evidence silently. A refutation is never written beside an `@confirmed` for the same pair (removing a confirmed exploit is a person's act after the fix); a later confirmation replaces the `@verified` in place.
+
+```typescript
+// @verified #path-traversal on #artifacts -- "clean name served 200 as the licensed user; ../ name refused 400 as the same user; engine-observed"
 ```
 
 #### `@ticket` — Tracked Ticket

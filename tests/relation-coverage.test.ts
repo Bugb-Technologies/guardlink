@@ -34,6 +34,7 @@ const QUERY_FOR: Record<string, string> = {
   mitigations: 'mitigations for #api',
   exposures: 'exposures for #api',
   confirmed: 'confirmed',
+  verified: 'verified',
   acceptances: 'acceptances for #api',
   transfers: 'transfers for #api',
   flows: 'flows into #api',
@@ -91,6 +92,7 @@ const SOURCE = `/**
  * @agents #support-agent to query-users on #api as #agent-session -- "Registered as a tool"
  * @effects write on #db as #agent-session -- "UPDATE under the caller's own token"
  * @gates #db by #oncall for query-users -- "Blocking approval before the write lands"
+ * @verified #sqli on #api -- "Quote-laden email refused 400, clean one served 200"
  * @ticket #sqli on #api SEC-42 sla "Highest" by alice -- "Tracked in Jira"
  * @flows "#sibling-lib.tokens" -> #api via header -- "Cross-repo token handoff (quoted: the unquoted form does not parse — see report)"
  */

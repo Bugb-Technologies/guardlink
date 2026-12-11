@@ -122,6 +122,11 @@ export function canonicalAnnotationRecords(model: ThreatModel): string[] {
   for (const c of model.confirmed ?? []) {
     out.push(record('confirmed', s(c.asset), s(c.threat), s(c.severity), refs(c.external_refs), s(c.description), f(c.location.file)));
   }
+  // Like tickets, @verified records exist only where one is written, so a model
+  // without one hashes as it did before the verb existed.
+  for (const v of model.verified ?? []) {
+    out.push(record('verified', s(v.asset), s(v.threat), refs(v.external_refs), s(v.description), f(v.location.file)));
+  }
   // Ticket records exist only where @ticket is written, so a model without one
   // hashes exactly as it did before the verb existed. Moving a due date or
   // reassigning a ticket is an annotation change and moves the hash.

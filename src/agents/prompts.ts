@@ -540,7 +540,7 @@ Leaving exposures unmitigated is HONEST. The dashboard and reports will surface 
 
 ### Pentest-Confirmable vs Governance-Only Gaps
 When documenting threats, distinguish between:
-1. **Pentest-confirmable findings**: testable with concrete I/O behavior (e.g., injection, auth bypass, IDOR, exposed service, unsafe deserialization). Document the risk with @exposes (hypothesis). After a pentest, CXG scan, or manual reproduction **proves** exploitability with evidence, add @confirmed #threat on Asset [severity] -- "evidence summary" — never use @confirmed for guesses or scanner noise without verification.
+1. **Pentest-confirmable findings**: testable with concrete I/O behavior (e.g., injection, auth bypass, IDOR, exposed service, unsafe deserialization). Document the risk with @exposes (hypothesis). After a pentest, CXG scan, or manual reproduction **proves** exploitability with evidence, add @confirmed #threat on Asset [severity] -- "evidence summary" — never use @confirmed for guesses or scanner noise without verification. A test that was attacked and held is recorded with \`guardlink hypothesis refute <file:line> --evidence "…" --write\`, which writes @verified beside the claim; never write @verified by hand.
 2. **Governance/design gaps**: important risks that are not directly testable as a penetration test template (e.g., missing ownership process, policy-only controls, broad architectural assumptions with no direct exploit path).
 
 For governance/design gaps:
