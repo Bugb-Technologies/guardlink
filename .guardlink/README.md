@@ -10,8 +10,8 @@ decisions that are not visible there, such as which risks a human has accepted.
 
 This file is generated. Run `guardlink sync` to refresh it; do not edit it by hand.
 
-Current model: 1216 annotations · 21 assets · 16 threats · 14 controls · 178 exposures · 263 flows
-Content hash: `sha256-v3:67315d0b478af7316d6618a474e6bb5adc651110d3c9233a4615f2b6797f5c89` — identical hash means identical hashed annotation content, not unchanged code, anchors or agent configuration.
+Current model: 1227 annotations · 21 assets · 16 threats · 14 controls · 178 exposures · 264 flows
+Content hash: `sha256-v3:b2ef55835340f79f725dca92e2576abe0d1b24c0abb0af275dd576d0189eaaa0` — identical hash means identical hashed annotation content, not unchanged code, anchors or agent configuration.
 
 ---
 
@@ -120,6 +120,7 @@ Assets are referenced as `#id` or as a `Dotted.Path`; both resolve to the same n
 | `@exposes` | `@exposes <asset> to <threat> [severity] cwe:CWE-89 -- "why"` |
 | `@mitigates` | `@mitigates <asset> against <threat> using <control> -- "how"` |
 | `@confirmed` | `@confirmed <threat> on <asset> [severity] cwe:CWE-89 -- "evidence"` |
+| `@verified` | `@verified <threat> on <asset> cwe:CWE-89 -- "evidence"` — attacked, guard held; **written only by `guardlink hypothesis refute --write`, never by hand** |
 | `@ticket` | `@ticket <threat> on <asset> <id-or-url> sla "<label>" by <assignee> until <YYYY-MM-DD> -- "what it covers"` — an open tracker ticket; remove it when the ticket closes |
 | `@flows` | `@flows <A> -> <B> via <mechanism> -- "what moves"` — chains allowed: `A -> B -> C` |
 | `@boundary` | `@boundary from <outer> to <inner> (#id) -- "what changes across it"` when you know which side is less trusted; `@boundary between <A> and <B>` when you do not |
@@ -137,8 +138,8 @@ Assets are referenced as `#id` or as a `Dotted.Path`; both resolve to the same n
 | `@comment` | `@comment -- "context that fits no other verb"` |
 | `@accepts` | `@accepts <threat> on <asset> by "<who>" until <YYYY-MM-DD> -- "why"` — **human only, never write this** |
 
-One note that catches people out: `@confirmed` and `@exposes` take their arguments in
-**opposite orders** — exposes is asset-then-threat, confirmed is threat-then-asset.
+One note that catches people out: `@confirmed` (and `@verified`) and `@exposes` take their arguments in
+**opposite orders** — exposes is asset-then-threat, confirmed and verified are threat-then-asset.
 
 Cross-repo references use flat globally unique ids, unquoted in any reference position:
 `@flows #other-repo-tokens -> #api via header`, and equally
@@ -193,7 +194,7 @@ Use a fast, per-change annotate → translate → test → fix cycle for everyda
 1. Keep code and its annotations current in the same change, including after each test/fix round. Run `guardlink validate .` and `guardlink lint . --since <base>`.
 2. Request `guardlink_translate` with the changed paths and threats, or run `guardlink translate --stdout "<changed paths and threats>"` without MCP; both return the prompt for you, the calling agent. A bare `guardlink translate` (or `--headless --agent`) launches a separate authoring agent instead. Translation defaults to polyglot scanner templates; `--contract probe` selects JavaScript probes. Both are generation-only: no scan, test execution or runtime confirmation. There is no translate `--since` flag; scope the request explicitly (or use the CLI's `--feature` filter).
 3. Author templates under `.guardlink/cxg-templates/` and an index mapping exposures to files, including audit-only items and gaps. Preserve unrelated templates and authored tests. Review the index against the requested change, inspect the generated code, and validate templates with the installed cxg template commands discovered through help.
-4. Execute the selected tests separately with `cxg scan` or the repository's configured runner, using its actual scope and target options. Scanner templates are distinct from browser pentest probes. Save cxg findings under `.guardlink/pentest-findings/`. Record what ran, evidence, failures, skips and prerequisites; generated files alone prove no behavior.
+4. Execute the selected tests separately with `bravos-cxg scan` (or `cxg scan` when bravos-cxg is not installed) or the repository's configured runner, using its actual scope and target options. Scanner templates are distinct from browser pentest probes. Save cxg findings under `.guardlink/pentest-findings/`. Record what ran, evidence, failures, skips and prerequisites; generated files alone prove no behavior.
 5. Retain useful regression tests in the repository's durable suite. Generated templates under `.guardlink/cxg-templates/` do not automatically become curated tests in `security/`. Keep the regression after a fix: a mitigation can remove an exposure from translation's candidate list. Before opening or updating a pull request, run the entire configured `security/` suite (`security_tests_dir` in `.guardlink/config.json`, default `security`) with its configured runner. A pre-review tool's recorded complete execution satisfies this once. Report absent suites as not applicable and skipped, partial or unavailable execution as incomplete, never a pass. For live regressions, you may start a target and use already configured auth profiles: tell the user when doing so, and never fabricate credentials or authorization.
 
 Generation is complete when the requested scope is accounted for in the template index or explicit gaps. Execution is a separate result with its own evidence and coverage.
@@ -265,7 +266,8 @@ rather than guessing**. Send it a deliberately bad query and it returns the full
 Representative forms:
 
 ```
-unmitigated                     confirmed                  features
+unmitigated                     confirmed                  verified
+features                        actors                     tickets [for <asset>]
 asset <id>                      threat <id>                control <id>
 threats for <asset>             exposures for <asset>      mitigations for <asset>
 flows into <asset>              flows from <asset>         boundary for <asset>

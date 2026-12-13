@@ -346,7 +346,7 @@ Verb keyword sets:
 |---|---|
 | `@exposes`, `@connects` | `to` |
 | `@mitigates` | `against`, `using`, `with` |
-| `@confirmed`, `@handles` | `on` |
+| `@confirmed`, `@verified`, `@handles` | `on` |
 | `@ticket` | `on`, `sla` |
 | `@accepts` | `on`, `to`, `by`, `until` |
 | `@transfers` | `from`, `to` |
@@ -511,6 +511,22 @@ The optional `[severity]` reflects **observed** impact from verification; it may
 
 ```typescript
 // @confirmed #secret-exposure on App.Config [critical] cwe:CWE-798 -- "TruffleHog + manual: live API key in committed .env.example, verified against provider"
+```
+
+#### `@verified` — Tested, Guard Held
+
+```
+@verified <threat> on <asset> [<external-refs>] [-- "<description>"]
+```
+
+The counterpart of `@confirmed` for a test that was **refuted**: the threat was attacked on this asset and the guard held. Only `guardlink hypothesis refute <file:line> --evidence "…" --write` writes one, beneath the `@exposes` it tested, from the outcome it has just recorded in the hypothesis ledger; agents and people do not write it by hand. It carries no severity, since a guard that held has no exploit to grade.
+
+An `@verified` is **not a control** and covers nothing: an `@exposes` beside it stays open to `ci`, `diff` and coverage exactly as before, and is shown as refuted only while its ledger outcome in `.guardlink/hypotheses.json` is current. It is not counted as a confirmed finding, is emitted as no SARIF result, and `guardlink diff` lists it (added, removed, or its evidence restated) without moving the risk verdict. Its operands are validated like `@confirmed`'s: an undeclared `#id` is a dangling reference. The model carries the lines in an optional `verified[]` array, absent from a model written before the verb existed, and the annotation hash includes them only where one is written.
+
+The ledger stays the record; the line makes it visible where the code is read. `guardlink validate` warns (`verified-stale`) when no `@exposes` on the pair holds a current refuted outcome — the code under the claim changed and the outcome lapsed, or none was recorded — so a `@verified` cannot outlive its evidence silently. A refutation is never written beside an `@confirmed` for the same pair (removing a confirmed exploit is a person's act after the fix); a later confirmation replaces the `@verified` in place.
+
+```typescript
+// @verified #path-traversal on #artifacts -- "clean name served 200 as the licensed user; ../ name refused 400 as the same user; engine-observed"
 ```
 
 #### `@ticket` — Tracked Ticket
@@ -1185,6 +1201,16 @@ Parsing all annotations in a codebase produces a **ThreatModel** — a typed dat
       "due": "2026-11-30",
       "description": "Q3 pentest finding",
       "location": { "file": "src/api/search.ts", "line": 7, "parent_symbol": null }
+    }
+  ],
+
+  "verified": [
+    {
+      "threat": "#path-traversal",
+      "asset": "#artifacts",
+      "external_refs": ["cwe:CWE-22"],
+      "description": "clean name 200, ../ name 400, same user; engine-observed",
+      "location": { "file": "src/api/artifacts.ts", "line": 13, "parent_symbol": "serveArtifact" }
     }
   ],
 

@@ -92,6 +92,10 @@ export function findDanglingRefs(model: ThreatModel): ParseDiagnostic[] {
     checkRef(c.asset, c.location);
     checkRef(c.threat, c.location);
   }
+  for (const v of model.verified || []) {
+    checkRef(v.asset, v.location);
+    checkRef(v.threat, v.location);
+  }
   for (const t of model.tickets || []) {
     checkRef(t.asset, t.location);
     checkRef(t.threat, t.location);
@@ -486,7 +490,7 @@ export function findOffConventionGalFiles(model: ThreatModel): ParseDiagnostic[]
 function allLocations(model: ThreatModel): SourceLocation[] {
   return [
     ...model.assets, ...model.threats, ...model.controls,
-    ...model.mitigations, ...model.exposures, ...(model.confirmed || []),
+    ...model.mitigations, ...model.exposures, ...(model.confirmed || []), ...(model.verified || []),
     ...model.acceptances, ...model.transfers, ...model.flows,
     ...model.boundaries, ...model.validations, ...model.audits,
     ...model.ownership, ...model.data_handling, ...model.assumptions,

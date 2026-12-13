@@ -565,6 +565,7 @@ export function combineModels(reports: LoadedReport[], options: { preserveConfli
     mitigations: [],
     exposures: [],
     confirmed: [],
+    verified: [],
     tickets: [],
     acceptances: [],
     transfers: [],
@@ -611,6 +612,7 @@ export function combineModels(reports: LoadedReport[], options: { preserveConfli
     combined.mitigations.push(...prefixAll(m.mitigations, repo));
     combined.exposures.push(...prefixAll(m.exposures, repo));
     combined.confirmed.push(...prefixAll(m.confirmed || [], repo));
+    combined.verified!.push(...prefixAll(m.verified || [], repo));
     combined.tickets!.push(...prefixAll(m.tickets || [], repo));
     if (m.artifacts?.length) {
       const artifacts = prefixAll(m.artifacts, repo).map(artifact => ({ ...artifact, path: `${repo}/${artifact.path}` }));
@@ -707,6 +709,7 @@ export function computeTotals(
     exposures: model.exposures.length,
     unmitigated_exposures: openExposuresIn(model, scope).length,
     confirmed: (model.confirmed || []).length,
+    verified: (model.verified || []).length,
     // Summed over the repos that answered; the ones that did not are counted
     // separately rather than contributing a zero.
     unparsed_annotations: loadedStatuses.reduce((n, s) => n + (s.parse?.unparsed_annotations ?? 0), 0),
@@ -1090,7 +1093,7 @@ function emptyMergedReport(workspace: string, statuses: RepoStatus[]): MergedRep
       assets: [], threats: [], controls: [], actors: [], entitlements: [],
       reaches: [], effects: [], gates: [], tickets: [],
       mitigations: [], exposures: [],
-      confirmed: [], acceptances: [], transfers: [], flows: [], boundaries: [],
+      confirmed: [], verified: [], acceptances: [], transfers: [], flows: [], boundaries: [],
       validations: [], audits: [], ownership: [], data_handling: [],
       assumptions: [], shields: [], features: [], comments: [],
       coverage: { annotation_count: 0, coverage_percent: 0 },

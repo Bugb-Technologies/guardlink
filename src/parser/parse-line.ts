@@ -134,6 +134,8 @@ const PATTERNS: Record<string, RegExp> = {
   mitigates_v1: new RegExp(String.raw`^@mitigates\s+(${ASSET_REF})\s+against\s+(${THREAT_REF})(?:\s+with\s+(${THREAT_REF}))?(?:\s+${DESC})?$`),
   exposes: new RegExp(String.raw`^@exposes\s+(${ASSET_REF})\s+to\s+(${THREAT_REF})(?:\s+${SEVERITY})?${EXT_REFS_OPT}(?:\s+${DESC})?$`),
   confirmed: new RegExp(String.raw`^@confirmed\s+(${THREAT_REF})\s+on\s+(${ASSET_REF})(?:\s+${SEVERITY})?${EXT_REFS_OPT}(?:\s+${DESC})?$`),
+  // @comment -- "@verified mirrors @confirmed's operands without a severity: a held guard has no exploit to grade. Written only by hypothesis refute --write, from a ledger outcome."
+  verified: new RegExp(String.raw`^@verified\s+(${THREAT_REF})\s+on\s+(${ASSET_REF})${EXT_REFS_OPT}(?:\s+${DESC})?$`),
   // `sla`, `by` and `until` reuse the @accepts clause shapes: the tracker's own
   // priority label (quoted, kept verbatim), the assignee, and the due date.
   ticket: new RegExp(String.raw`^@ticket\s+(${THREAT_REF})\s+on\s+(${ASSET_REF})\s+(${TICKET_REF})(?:\s+sla\s+(${QUOTED_REF}))?(?:\s+by\s+(${AUTHOR}))?(?:\s+until\s+(${ISO_DATE}))?(?:\s+${DESC})?$`),
@@ -359,6 +361,14 @@ export function parseLine(
       ...base, verb: 'confirmed', threat: resolveRef(m[1]), asset: resolveRef(m[2]),
       severity: m[3] ? resolveSeverity(m[3]) : undefined,
       external_refs: extractExternalRefs(m[4]), description: desc(m[5]),
+    });
+  }
+
+  // ── @verified ──
+  if ((m = trimmed.match(PATTERNS.verified))) {
+    return ok({
+      ...base, verb: 'verified', threat: resolveRef(m[1]), asset: resolveRef(m[2]),
+      external_refs: extractExternalRefs(m[3]), description: desc(m[4]),
     });
   }
 
@@ -652,7 +662,7 @@ function ok(annotation: Annotation): ParseLineResult {
 // ─── D29: prose that starts with a verb vs a broken annotation ───────
 
 const KNOWN_VERBS: ReadonlySet<string> = new Set([
-  'asset', 'threat', 'control', 'actor', 'artifact', 'mitigates', 'exposes', 'confirmed', 'ticket', 'accepts', 'entitles',
+  'asset', 'threat', 'control', 'actor', 'artifact', 'mitigates', 'exposes', 'confirmed', 'verified', 'ticket', 'accepts', 'entitles',
   'transfers', 'flows', 'boundary', 'validates', 'audit', 'owns',
   'agents', 'reaches', 'effects', 'gates',
   'handles', 'assumes', 'feature', 'source', 'comment', 'shield', 'shield:begin', 'shield:end',
@@ -818,6 +828,7 @@ const VERB_KEYWORDS: Readonly<Record<string, readonly string[]>> = {
   exposes: ['to'],
   mitigates: ['against', 'using', 'with'],
   confirmed: ['on'],
+  verified: ['on'],
   // `sla` is GuardLink's own word, so it counts; `by` and `until` do not, for
   // the reason they are absent from @accepts below.
   ticket: ['on', 'sla'],

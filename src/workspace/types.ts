@@ -169,6 +169,8 @@ export interface MergeTotals {
    * the previous shape finds every key it had, unrenamed.
    */
   confirmed: number;
+  /** Refuted tests written back as `@verified` in the combined model: tested, guard held. Optional so a reader of an older merged JSON is unaffected. */
+  verified?: number;
   /**
    * Annotation lines the member repos' parses could not read, summed over the
    * repositories that said. See `repos_parse_unknown` for the rest — the two

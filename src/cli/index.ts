@@ -86,7 +86,7 @@ import { lintAnnotations, runGate, formatGateReport, buildGateFollowUp, stripVio
 import { relationRecords, CLAIM_KEY_NAMES, CLAIM_KEY_SURFACES } from '../parser/claim-key.js';
 import { lookup } from '../mcp/lookup.js';
 import { parseFindingsBlock, validateFindings } from '../analyze/findings.js';
-import { rekeyLedgers, readHypotheses, classifyHypotheses, attachHypotheses, rankUntested, recordOutcome, importScan, confirmedLine, writeConfirmedLine, formatHypothesisList, formatQueue, formatIntake, formatOutcome, formatImport, HYPOTHESES_FILE, classifyBoundaryClaims, recordBoundaryOutcome, formatBoundaryOutcome, formatBoundaryList, BOUNDARY_CLAIM_KEY_NAMES } from '../hypothesis/index.js';
+import { rekeyLedgers, readHypotheses, classifyHypotheses, attachHypotheses, rankUntested, findStaleVerified, recordOutcome, importScan, confirmedLine, writeConfirmedLine, verifiedLine, writeVerifiedLine, formatHypothesisList, formatQueue, formatIntake, formatOutcome, formatImport, HYPOTHESES_FILE, classifyBoundaryClaims, recordBoundaryOutcome, formatBoundaryOutcome, formatBoundaryList, BOUNDARY_CLAIM_KEY_NAMES } from '../hypothesis/index.js';
 import type { HypothesisClassification } from '../hypothesis/index.js';
 import { resolveConfig, saveProjectConfig, saveGlobalConfig, loadProjectConfig, loadGlobalConfig, maskKey, describeConfigSource } from '../agents/config.js';
 import {
@@ -556,6 +556,8 @@ program
     // @comment -- "Closes the same blind spot ci's third check already closed (src/ci/index.ts) for the validate/CI-gate surface"
     const ledgerRead = readLedger(root);
     const ledgerDiags = ledgerRead.diagnostic ? [ledgerRead.diagnostic] : [];
+    // @flows LedgerFile -> #cli via readHypotheses -- "An @verified is checked against a current refuted outcome on its pair; read-only"
+    const verifiedDiags = (model.verified ?? []).length ? findStaleVerified(model, classifyHypotheses(model, readHypotheses(root))) : [];
 
     // Opt-in, so validate without the flag never consults a graph and prints what
     // it always printed. The checks are warnings: the graph's measurement
@@ -582,7 +584,7 @@ program
     const prePrDiags = findPrePrDrift(root);
 
     const definitionsDiags = findDefinitionsDiagnostics(root);
-    const allDiags = [...diagnostics, ...danglingDiags, ...boundarySideDiags, ...acceptAuditDiags, ...acceptanceDiags, ...actorDiags, ...agentReachDiags, ...ticketDiags, ...inertDiags, ...impreciseDiags, ...provenanceDiags, ...galConventionDiags, ...ledgerDiags, ...boundaryDiags, ...agentConfigDiags, ...prePrDiags, ...definitionsDiags];
+    const allDiags = [...diagnostics, ...danglingDiags, ...boundarySideDiags, ...acceptAuditDiags, ...acceptanceDiags, ...actorDiags, ...agentReachDiags, ...ticketDiags, ...inertDiags, ...impreciseDiags, ...provenanceDiags, ...galConventionDiags, ...ledgerDiags, ...verifiedDiags, ...boundaryDiags, ...agentConfigDiags, ...prePrDiags, ...definitionsDiags];
 
     // Check for unmitigated exposures
     const unmitigated = findUnmitigatedExposures(model);
@@ -2248,11 +2250,13 @@ const outcomeAction = (outcome: 'refuted' | 'confirmed') => async (target: strin
           .sort((a, b) => (a.record.file < b.record.file ? -1 : a.record.file > b.record.file ? 1 : b.record.line - a.record.line));
         // @comment -- "An exit code is a claim about what happened, and it has to be true in BOTH directions: honest about an under-write and honest about a success. A confirmation already in the source is the state we were asked to reach — from an earlier run, or a re-import of the same report — so it is separated from a real failure by the TYPE writeConfirmedLine returns, never by matching the wording of an error. Every remaining throw is a failure and still exits non-zero"
         const present: { file: string; line: number }[] = [];
+        // @comment -- "A confirmation that replaced an @verified in place moved no line, so it shifts nothing; it is reported after the writes through afterWrites like `present`, never as already confirmed, because it was not"
+        const replaced: { file: string; line: number }[] = [];
         const reached = new Set<string>();
         for (const c of writes) {
           try {
             const w = writeConfirmedLine(root, c.record, confirmedLine(c.record, c.entry));
-            (w.outcome === 'inserted' ? done : present).push({ file: w.file, line: w.line });
+            (w.outcome === 'inserted' ? done : w.outcome === 'replaced' ? replaced : present).push({ file: w.file, line: w.line });
             reached.add(c.record.key);
           }
           catch (e) { console.error(`  ! ${(e as Error).message}`); process.exitCode = 1; }
@@ -2264,6 +2268,7 @@ const outcomeAction = (outcome: 'refuted' | 'confirmed') => async (target: strin
         for (const w of landed.sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : a.line - b.line))) console.log(`  wrote ${w.file}:${w.line}`);
         // @comment -- "Said in terms of what is true rather than as an error: the confirmation is there. The line an already-present @confirmed was found at is a pre-write coordinate like any other — the scan that found it stops at the next @exposes, and descending order means every insertion so far sits below that — so it goes through the same afterWrites"
         for (const w of present.map(p => ({ file: p.file, line: afterWrites(p.file, p.line) })).sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : a.line - b.line))) console.log(`  already confirmed ${w.file}:${w.line}`);
+        for (const w of replaced.map(p => ({ file: p.file, line: afterWrites(p.file, p.line) })).sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : a.line - b.line))) console.log(`  replaced the @verified at ${w.file}:${w.line} with @confirmed: the guard no longer holds`);
         // @comment -- "--write only inserts an UNCONTESTED key-verified confirmation. An @confirmed in source is a claim in this repository that the exposure was tested and proven — later scans, reviewers and the SARIF export all read it, and unlike a ledger entry it never expires. A location- or CWE-joined confirmation may be about a different exposure than the one probed (GAP-58), and a contested one came from a report that named two different claims at once, so identity is in doubt in both cases. Losing that throughput is the point: those are exactly the joins that can be wrong"
         // @comment -- "Reported AFTER the writes, at the line the withheld claim occupies once they have landed. Printing pre-write lines here handed the operator a command naming a line that this same run then moved: with consecutive @exposes the shifted line holds a DIFFERENT claim, resolveTarget finds exactly one @exposes there, and the operator writes a confirmation against an exposure the probe never tested — GAP-58 one layer out, in a human's fingers instead of ours. Documenting the hazard one block down was not guarding against it"
         // @comment -- "GAP-77: `hypothesis confirm` addresses a claim only as file:line, so every command printed here is position-dependent and is correct AT THE MOMENT OF PRINTING and no longer — a later write, or an edit, moves the target again. Tracked there, not widened here"
@@ -2298,7 +2303,18 @@ const outcomeAction = (outcome: 'refuted' | 'confirmed') => async (target: strin
     if (outcome === 'confirmed' && opts.write) {
       // @comment -- "The by-hand path reads the same typed outcome as --from-scan. A claim whose source already carries this confirmation is in the state that was asked for, so it is reported and exits 0; it used to throw into the ✗ handler and exit non-zero on a run that changed nothing and needed to change nothing"
       const w = writeConfirmedLine(root, record, offered!);
-      console.log(w.outcome === 'already-present' ? `\n${w.file}:${w.line} already carries this confirmation` : `\nWrote ${w.file}:${w.line}`);
+      console.log(w.outcome === 'already-present' ? `\n${w.file}:${w.line} already carries this confirmation`
+        : w.outcome === 'replaced' ? `\nReplaced the @verified at ${w.file}:${w.line}: the guard no longer holds` : `\nWrote ${w.file}:${w.line}`);
+    }
+    // @comment -- "refute --write puts the refutation beside its claim as @verified, written from the ledger entry just recorded, so the source and the ledger say the same thing. An @verified already there is the asked-for state and exits 0; an @confirmed still there refuses, since removing a confirmed exploit is a person's act"
+    if (outcome === 'refuted' && opts.write) {
+      const w = writeVerifiedLine(root, record, verifiedLine(record, entry));
+      console.log(w.outcome === 'already-present' ? `\n${w.file}:${w.line} already carries this @verified` : `\nWrote ${w.file}:${w.line}`);
+      // @comment -- "Where a claim has no syntax tree (no grammar for the language), its anchor is a hash of the whole file, comments included, so the line just written expires the refutation it states. The outcome is re-recorded against the file as it now reads, with the same evidence: only a comment changed, and leaving it would make every such @verified stale on arrival"
+      if (w.outcome === 'inserted' && entry.anchor?.scope === 'file') {
+        const { model: after } = await hypothesisContext(dir, opts.project);
+        recordOutcome(root, after, `${record.file}:${record.line}`, 'refuted', { evidence: opts.evidence, by, at });
+      }
     }
   } catch (e) {
     console.error(`✗ ${(e as Error).message}`);
@@ -2308,12 +2324,13 @@ const outcomeAction = (outcome: 'refuted' | 'confirmed') => async (target: strin
 
 hypothesis
   .command('refute')
-  .description('Record that an exposure was tested and is not exploitable, with the evidence')
+  .description('Record that an exposure was tested and is not exploitable, with the evidence (--write also states it in source as @verified)')
   .argument('<target>', 'The exposure as file:line')
   .argument('[dir]', 'Project directory', '.')
   .option('-p, --project <n>', 'Project name (default: the name in .guardlink/config.json)')
   .option('--evidence <text>', 'What was tried and what came back (required)')
   .option('--by <name>', 'Who tested it (default: human:<git user.name>)')
+  .option('--write', 'Also insert an @verified line beneath the @exposes, so the source says the guard held. Refused while an @confirmed for the same pair is still there')
   .action(outcomeAction('refuted'));
 
 hypothesis
@@ -2327,7 +2344,7 @@ hypothesis
   .option('--from-scan <file>', `A cxg scan report (JSON). A finding carrying the claim key (${CLAIM_KEY_NAMES.join(', ')} — at the finding's top level or in its annotation, spread or as a forwarded ${CLAIM_KEY_SURFACES.map(s => s.container).join('/')} map) resolves to the claim with that key, or is reported stale; only an unstamped finding falls to the weaker joins — location, then asset and threat, then CWE. A key that names a @boundary, or one under ${BOUNDARY_CLAIM_KEY_NAMES.join('/')} beside the exposure's, records that boundary contradicted (supported when the finding's boundary_outcome says so), in the ledger only`)
   .option('--by <name>', 'Who tested it (default: human:<git user.name>; cxg for --from-scan)')
   // @comment -- "ONE string stating BOTH behaviours, because --write sits on `confirm` and genuinely serves both paths. An author writing against this flag reads --help, not our runtime output: 'inserts the @confirmed line' alone over-promises on the one surface that writes into someone else's repository, and an operator who believes every joined confirmation landed stops checking the ones that did not — which is exactly the knowledge the withholding rule exists to give them. Two per-path wordings were rejected for the reason this branch has already corrected on names, containers, grammars and positions: two descriptions of one thing can disagree, and one string cannot contradict itself"
-  .option('--write', 'Also insert the @confirmed line into the source. On the manual confirm <file:line> path it goes beneath that @exposes; under --from-scan only uncontested key-verified confirmations are written — the rest stay in the ledger alone and are reported with the command to record them by hand')
+  .option('--write', 'Also insert the @confirmed line into the source. On the manual confirm <file:line> path it goes beneath that @exposes, replacing an @verified for the same pair in place, since the guard no longer holds; under --from-scan only uncontested key-verified confirmations are written — the rest stay in the ledger alone and are reported with the command to record them by hand')
   .action(outcomeAction('confirmed'));
 
 hypothesis
@@ -4169,6 +4186,12 @@ program
       console.log(EX('    // @confirmed  #secret-exposure  on  App.Config  [critical]  -- "Live key in repo; verified with provider"'));
       console.log('');
 
+      console.log(`  ${V('@verified')}  ${K('<threat>')}  ${D('on')}  ${K('<asset>')}  ${D('[ext-refs]')}  ${D('[-- "evidence"]')}`);
+      console.log(D('    The threat was attacked here and the guard held (a refuted test). Written only by'));
+      console.log(D('    hypothesis refute --write, from the ledger; validate warns once no current refutation backs it.'));
+      console.log(EX('    // @verified  #path-traversal  on  #artifacts  -- "clean name 200, ../ name 400, same user; engine-observed"'));
+      console.log('');
+
       console.log(`  ${V('@ticket')}  ${K('<threat>')}  ${D('on')}  ${K('<asset>')}  ${K('<id-or-url>')}  ${D('[sla "<label>"]')}  ${D('[by')}  ${K('<assignee>')}${D(']')}  ${D('[until YYYY-MM-DD]')}  ${D('[-- "description"]')}`);
       console.log(D('    Record that a threat on an asset has an open ticket in your tracker (Jira, Linear, GitHub...).'));
       console.log(D('    The line is the whole record: GuardLink never calls the tracker. Remove it when the ticket closes.'));
@@ -4426,6 +4449,8 @@ function printStatus(model: ThreatModel, verification?: VerificationReport, hypo
   const refuted = hypotheses ? hypotheses.summary.refuted : 0;
   console.log(`Exposures:        ${model.exposures.length}${refuted > 0 ? ` (${refuted} refuted with evidence)` : ''}`);
   if ((model.confirmed || []).length > 0) console.log(`Confirmed:        ${model.confirmed.length} 🔴`);
+  // @verified lines, not the verification ledger above: a refuted test written back beside its claim.
+  if ((model.verified || []).length > 0) console.log(`Held (@verified): ${model.verified!.length} 🟢`);
   // Tickets on a pair that is now mitigated or accepted are the ones to ask about closing.
   if ((model.tickets || []).length > 0) {
     const status = ticketStatusResolver(model);
@@ -4472,7 +4497,7 @@ function printStatus(model: ThreatModel, verification?: VerificationReport, hypo
   // reconcile with it instead of silently falling short.
   const listed = model.assets.length + model.threats.length + model.controls.length
     + (model.actors || []).length + model.mitigations.length + model.exposures.length
-    + (model.confirmed || []).length + (model.tickets || []).length + model.acceptances.length + (model.entitlements || []).length
+    + (model.confirmed || []).length + (model.verified || []).length + (model.tickets || []).length + model.acceptances.length + (model.entitlements || []).length
     + (model.reaches || []).length + (model.effects || []).length + (model.gates || []).length
     + model.transfers.length + model.flows.length + model.boundaries.length + model.validations.length
     + model.audits.length + model.ownership.length + model.data_handling.length + model.assumptions.length

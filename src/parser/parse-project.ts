@@ -31,7 +31,7 @@ import { isAbsolute, join, relative } from 'node:path';
 import type {
   Annotation, ThreatModel, ParseDiagnostic,
   AssetAnnotation, ThreatAnnotation, ControlAnnotation, ActorAnnotation,
-  MitigatesAnnotation, ExposesAnnotation, ConfirmedAnnotation, TicketAnnotation, AcceptsAnnotation,
+  MitigatesAnnotation, ExposesAnnotation, ConfirmedAnnotation, VerifiedAnnotation, TicketAnnotation, AcceptsAnnotation,
   EntitlesAnnotation, ReachesAnnotation, EffectsAnnotation, GatesAnnotation,
   TransfersAnnotation, FlowsAnnotation, BoundaryAnnotation,
   ValidatesAnnotation, AuditAnnotation, OwnsAnnotation,
@@ -660,6 +660,7 @@ function assembleModel(annotations: Annotation[], fileCount: number, project: st
     exposures: [],
     confirmed: [],
     tickets: [],
+    verified: [],
     acceptances: [],
     transfers: [],
     flows: [],
@@ -804,6 +805,14 @@ function assembleModel(annotations: Annotation[], fileCount: number, project: st
           threat: cf.threat, asset: cf.asset, severity: cf.severity,
           external_refs: cf.external_refs,
           description: cf.description, location: cf.location,
+        });
+        break;
+      }
+      case 'verified': {
+        const v = ann as VerifiedAnnotation;
+        model.verified!.push({
+          threat: v.threat, asset: v.asset, external_refs: v.external_refs,
+          description: v.description, location: v.location,
         });
         break;
       }

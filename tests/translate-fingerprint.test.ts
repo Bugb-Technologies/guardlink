@@ -18,8 +18,8 @@ describe('reviewed scanner workflow fingerprint', () => {
       expect(prompt).toContain(SCANNER_SAFETY_REQUIREMENTS);
       // Change these reviewed baselines only with intentional prompt changes.
       expect(fingerprint(prompt.replace(SCANNER_SAFETY_REQUIREMENTS, '')))
-        .toBe('4ed3254447cab4bdf9eafdf97f2c1ab33e02e1c9f1d7064d2525495d566d3a6e');
-      expect(fingerprint(prompt)).toBe('b4543e71377a5054e58c879704676fcfc8b210ae5b98f1cf79e69be398ebe6a3');
+        .toBe('0d86750160c61c8e396f3afa4dd3ea791169f775e1ecd16448cd0affd8c809d2');
+      expect(fingerprint(prompt)).toBe('a538082297f4ebe62b0936ba51731aea68462906ae51aa0b8a6030e57125c19f');
       expect(buildTranslatePrompt('Generate templates', '/project', null, { contract: 'scanner' })).toBe(prompt);
     } finally {
       vi.unstubAllEnvs();

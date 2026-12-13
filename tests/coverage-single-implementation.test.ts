@@ -89,6 +89,11 @@ const ALLOWED: { file: string; snippet: string; why: string }[] = [
   },
   {
     file: 'src/diff/engine.ts',
+    snippet: '`${v.asset}::${v.threat}`',
+    why: 'verified diff key — record identity of an @verified line, not coverage (an @verified covers nothing)',
+  },
+  {
+    file: 'src/diff/engine.ts',
     snippet: '`${normalizeRef(t.asset)}::${normalizeRef(t.threat)}::${t.ref}`',
     why: 'ticketKey — record identity for the @ticket diff (pair plus ref), so a changed sla, assignee or due date reads as a modification; whether the pair is covered comes from ticketStatusResolver in coverage.ts',
   },

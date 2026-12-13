@@ -11,6 +11,7 @@
  *   - "flows from #config" → data flows with source = config
  *   - "unmitigated" → all unmitigated exposures
  *   - "confirmed" → @confirmed verified exploitable findings
+ *   - "verified" → @verified claims: tested, guard held (a refuted test written back by refute --write)
  *   - "actors" → declared principals (@actor) with the capabilities each is entitled to
  *   - "entitlements" / "entitlements for #actor" → @entitles claims, with citation and inert flag
  *   - "reaches [for #actor]" / "agents [for #actor]" → @agents/@reaches claims: what a principal can invoke
@@ -84,6 +85,7 @@ export const SUPPORTED_QUERY_FORMS = [
   'reach drift',
   'unmitigated',
   'confirmed',
+  'verified',
   'features',
   'asset <id>',
   'threat <id>',
@@ -202,6 +204,11 @@ export function lookup(model: ThreatModel, query: string): LookupResult {
   // ── "confirmed" (verified exploitable @confirmed annotations) ──
   if (/^confirmed(\s|$)/.test(q)) {
     return lookupConfirmed(model, query);
+  }
+
+  // @comment -- "The refuted tests written back beside their claims; validate says which no longer have a current refutation behind them"
+  if (/^verified(\s|$)/.test(q)) {
+    return lookupVerified(model, query);
   }
 
   // ── "actors" (declared principals) ──
@@ -729,6 +736,18 @@ function lookupConfirmed(model: ThreatModel, query: string): LookupResult {
   return { query, type: 'confirmed_exploitable', count: results.length, results };
 }
 
+function lookupVerified(model: ThreatModel, query: string): LookupResult {
+  const results = (model.verified || []).map(v => ({
+    asset: v.asset,
+    threat: v.threat,
+    description: v.description,
+    external_refs: v.external_refs,
+    file: v.location.file,
+    line: v.location.line,
+  }));
+  return { query, type: 'verified_held', count: results.length, results };
+}
+
 type Resolver = (ref: string) => string[];
 
 /**
@@ -837,6 +856,7 @@ function assetRelationRefs(model: ThreatModel): string[] {
     ...model.flows.map(f => f.target),
     ...model.flows.map(f => f.source),
     ...(model.confirmed || []).map(c => c.asset),
+    ...(model.verified || []).map(v => v.asset),
     ...model.acceptances.map(a => a.asset),
     ...model.audits.map(a => a.asset),
     ...model.boundaries.flatMap(b => [b.asset_a, b.asset_b]),
@@ -1242,6 +1262,7 @@ function lookupThreat(model: ThreatModel, query: string, ref: string, resolve: R
     ...model.exposures.map(e => e.threat),
     ...model.mitigations.map(m => m.threat),
     ...(model.confirmed || []).map(c => c.threat),
+    ...(model.verified || []).map(v => v.threat),
     ...model.acceptances.map(a => a.threat),
     ...model.transfers.map(t => t.threat),
     ...(model.tickets || []).map(t => t.threat),
@@ -1415,6 +1436,7 @@ function lookupFuzzy(model: ThreatModel, query: string, q: string): LookupResult
     const referencedRefs = [
       ...model.exposures.flatMap(e => [e.asset, e.threat]),
       ...(model.confirmed || []).flatMap(c => [c.asset, c.threat]),
+      ...(model.verified || []).flatMap(v => [v.asset, v.threat]),
       ...model.mitigations.flatMap(m => [m.asset, m.threat, m.control || '']),
       ...model.acceptances.flatMap(a => [a.asset, a.threat]),
       ...model.flows.flatMap(f => [f.source, f.target]),
