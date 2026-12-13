@@ -86,7 +86,7 @@ import { lintAnnotations, runGate, formatGateReport, buildGateFollowUp, stripVio
 import { relationRecords, CLAIM_KEY_NAMES, CLAIM_KEY_SURFACES } from '../parser/claim-key.js';
 import { lookup } from '../mcp/lookup.js';
 import { parseFindingsBlock, validateFindings } from '../analyze/findings.js';
-import { rekeyLedgers, readHypotheses, classifyHypotheses, attachHypotheses, rankUntested, recordOutcome, importScan, confirmedLine, writeConfirmedLine, formatHypothesisList, formatQueue, formatIntake, formatOutcome, formatImport, HYPOTHESES_FILE, classifyBoundaryClaims, recordBoundaryOutcome, formatBoundaryOutcome, formatBoundaryList, BOUNDARY_CLAIM_KEY_NAMES } from '../hypothesis/index.js';
+import { rekeyLedgers, readHypotheses, classifyHypotheses, attachHypotheses, rankUntested, findStaleVerified, recordOutcome, importScan, confirmedLine, writeConfirmedLine, verifiedLine, writeVerifiedLine, formatHypothesisList, formatQueue, formatIntake, formatOutcome, formatImport, HYPOTHESES_FILE, classifyBoundaryClaims, recordBoundaryOutcome, formatBoundaryOutcome, formatBoundaryList, BOUNDARY_CLAIM_KEY_NAMES } from '../hypothesis/index.js';
 import type { HypothesisClassification } from '../hypothesis/index.js';
 import { resolveConfig, saveProjectConfig, saveGlobalConfig, loadProjectConfig, loadGlobalConfig, maskKey, describeConfigSource } from '../agents/config.js';
 import {
@@ -556,6 +556,8 @@ program
     // @comment -- "Closes the same blind spot ci's third check already closed (src/ci/index.ts) for the validate/CI-gate surface"
     const ledgerRead = readLedger(root);
     const ledgerDiags = ledgerRead.diagnostic ? [ledgerRead.diagnostic] : [];
+    // @flows LedgerFile -> #cli via readHypotheses -- "An @verified is checked against a current refuted outcome on its pair; read-only"
+    const verifiedDiags = (model.verified ?? []).length ? findStaleVerified(model, classifyHypotheses(model, readHypotheses(root))) : [];
 
     // Opt-in, so validate without the flag never consults a graph and prints what
     // it always printed. The checks are warnings: the graph's measurement
@@ -582,7 +584,7 @@ program
     const prePrDiags = findPrePrDrift(root);
 
     const definitionsDiags = findDefinitionsDiagnostics(root);
-    const allDiags = [...diagnostics, ...danglingDiags, ...boundarySideDiags, ...acceptAuditDiags, ...acceptanceDiags, ...actorDiags, ...agentReachDiags, ...ticketDiags, ...inertDiags, ...impreciseDiags, ...provenanceDiags, ...galConventionDiags, ...ledgerDiags, ...boundaryDiags, ...agentConfigDiags, ...prePrDiags, ...definitionsDiags];
+    const allDiags = [...diagnostics, ...danglingDiags, ...boundarySideDiags, ...acceptAuditDiags, ...acceptanceDiags, ...actorDiags, ...agentReachDiags, ...ticketDiags, ...inertDiags, ...impreciseDiags, ...provenanceDiags, ...galConventionDiags, ...ledgerDiags, ...verifiedDiags, ...boundaryDiags, ...agentConfigDiags, ...prePrDiags, ...definitionsDiags];
 
     // Check for unmitigated exposures
     const unmitigated = findUnmitigatedExposures(model);
@@ -2252,6 +2254,7 @@ const outcomeAction = (outcome: 'refuted' | 'confirmed') => async (target: strin
         for (const c of writes) {
           try {
             const w = writeConfirmedLine(root, c.record, confirmedLine(c.record, c.entry));
+            if (w.outcome === 'replaced') console.log(`  replaced the @verified at ${w.file}:${w.line}: the guard no longer holds`);
             (w.outcome === 'inserted' ? done : present).push({ file: w.file, line: w.line });
             reached.add(c.record.key);
           }
@@ -2298,7 +2301,18 @@ const outcomeAction = (outcome: 'refuted' | 'confirmed') => async (target: strin
     if (outcome === 'confirmed' && opts.write) {
       // @comment -- "The by-hand path reads the same typed outcome as --from-scan. A claim whose source already carries this confirmation is in the state that was asked for, so it is reported and exits 0; it used to throw into the ✗ handler and exit non-zero on a run that changed nothing and needed to change nothing"
       const w = writeConfirmedLine(root, record, offered!);
-      console.log(w.outcome === 'already-present' ? `\n${w.file}:${w.line} already carries this confirmation` : `\nWrote ${w.file}:${w.line}`);
+      console.log(w.outcome === 'already-present' ? `\n${w.file}:${w.line} already carries this confirmation`
+        : w.outcome === 'replaced' ? `\nReplaced the @verified at ${w.file}:${w.line}: the guard no longer holds` : `\nWrote ${w.file}:${w.line}`);
+    }
+    // @comment -- "refute --write puts the refutation beside its claim as @verified, written from the ledger entry just recorded, so the source and the ledger say the same thing. An @verified already there is the asked-for state and exits 0; an @confirmed still there refuses, since removing a confirmed exploit is a person's act"
+    if (outcome === 'refuted' && opts.write) {
+      const w = writeVerifiedLine(root, record, verifiedLine(record, entry));
+      console.log(w.outcome === 'already-present' ? `\n${w.file}:${w.line} already carries this @verified` : `\nWrote ${w.file}:${w.line}`);
+      // @comment -- "Where a claim has no syntax tree (no grammar for the language), its anchor is a hash of the whole file, comments included, so the line just written expires the refutation it states. The outcome is re-recorded against the file as it now reads, with the same evidence: only a comment changed, and leaving it would make every such @verified stale on arrival"
+      if (w.outcome === 'inserted' && entry.anchor?.scope === 'file') {
+        const { model: after } = await hypothesisContext(dir, opts.project);
+        recordOutcome(root, after, `${record.file}:${record.line}`, 'refuted', { evidence: opts.evidence, by, at });
+      }
     }
   } catch (e) {
     console.error(`✗ ${(e as Error).message}`);
@@ -2314,6 +2328,7 @@ hypothesis
   .option('-p, --project <n>', 'Project name (default: the name in .guardlink/config.json)')
   .option('--evidence <text>', 'What was tried and what came back (required)')
   .option('--by <name>', 'Who tested it (default: human:<git user.name>)')
+  .option('--write', 'Also insert an @verified line beneath the @exposes, so the source says the guard held. Refused while an @confirmed for the same pair is still there')
   .action(outcomeAction('refuted'));
 
 hypothesis
@@ -4167,6 +4182,12 @@ program
       console.log(D('    Not a false positive — use observed severity. Distinct from @exposes (hypothesis).'));
       console.log(EX('    // @confirmed  SQL Injection  on  api.auth  [critical]  cwe:CWE-89  -- "Pen test: blind SQLi on /login"'));
       console.log(EX('    // @confirmed  #secret-exposure  on  App.Config  [critical]  -- "Live key in repo; verified with provider"'));
+      console.log('');
+
+      console.log(`  ${V('@verified')}  ${K('<threat>')}  ${D('on')}  ${K('<asset>')}  ${D('[ext-refs]')}  ${D('[-- "evidence"]')}`);
+      console.log(D('    The threat was attacked here and the guard held (a refuted test). Written only by'));
+      console.log(D('    hypothesis refute --write, from the ledger; validate warns once no current refutation backs it.'));
+      console.log(EX('    // @verified  #path-traversal  on  #artifacts  -- "clean name 200, ../ name 400, same user; engine-observed"'));
       console.log('');
 
       console.log(`  ${V('@ticket')}  ${K('<threat>')}  ${D('on')}  ${K('<asset>')}  ${K('<id-or-url>')}  ${D('[sla "<label>"]')}  ${D('[by')}  ${K('<assignee>')}${D(']')}  ${D('[until YYYY-MM-DD]')}  ${D('[-- "description"]')}`);

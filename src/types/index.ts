@@ -19,7 +19,7 @@ export type AnnotationVerb =
   // Reach — what a principal can invoke, what code does, and who approves it
   | 'agents' | 'reaches' | 'effects' | 'gates'
   // Evidence
-  | 'confirmed'
+  | 'confirmed' | 'verified'
   // Tracking — an open ticket in an external tracker
   | 'ticket'
   // Lifecycle
@@ -148,6 +148,21 @@ export interface ConfirmedAnnotation extends BaseAnnotation {
   threat: string;
   asset: string;
   severity?: Severity;
+  external_refs: string[];
+}
+
+/**
+ * "This threat on this asset was attacked and the guard held."
+ *
+ * The counterpart of `@confirmed` for a refuted test. Only `guardlink
+ * hypothesis refute --write` writes one, from a ledger outcome, so the line
+ * mirrors the ledger and never stands on its own: `validate` warns when the
+ * ledger no longer holds a current refutation behind it.
+ */
+export interface VerifiedAnnotation extends BaseAnnotation {
+  verb: 'verified';
+  threat: string;
+  asset: string;
   external_refs: string[];
 }
 
@@ -368,6 +383,7 @@ export type Annotation =
   | MitigatesAnnotation
   | ExposesAnnotation
   | ConfirmedAnnotation
+  | VerifiedAnnotation
   | TicketAnnotation
   | AcceptsAnnotation
   | EntitlesAnnotation
@@ -732,6 +748,8 @@ export interface ThreatModel {
   confirmed: ThreatModelConfirmed[];
   /** Open tracker tickets (@ticket). Optional so report JSON written before it still satisfies the schema. */
   tickets?: ThreatModelTicket[];
+  /** `@verified` lines: a refuted test written back beside its claim. */
+  verified?: ThreatModelVerified[];
   /** File digest declarations. Absent in older models and projects with no declarations. */
   artifacts?: ThreatModelArtifact[];
   acceptances: ThreatModelAcceptance[];
@@ -956,6 +974,15 @@ export interface ThreatModelConfirmed {
   blame?: import('../blame/types.js').ExposureBlame;
 }
 
+/** One `@verified` line: the guard on <threat> for <asset> held when tested. */
+export interface ThreatModelVerified {
+  threat: string;
+  asset: string;
+  external_refs: string[];
+  description?: string;
+  location: SourceLocation;
+}
+
 /** One `@ticket` claim: an open tracker ticket for <threat> on <asset>. */
 export interface ThreatModelTicket {
   threat: string;
@@ -1170,6 +1197,8 @@ export interface CoverageStats {
  * breaks when the text is reworded.
  */
 export type DiagnosticCode =
+  /** An `@verified` with no current refuted ledger outcome on its pair. */
+  | 'verified-stale'
   // ── Parse-time (src/parser/parse-line.ts, parse-project.ts) ──
   /** Line starts with a known verb, carries structural evidence, and failed to parse. */
   | 'malformed-annotation'

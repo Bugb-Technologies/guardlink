@@ -11,6 +11,7 @@
  *   - "flows from #config" → data flows with source = config
  *   - "unmitigated" → all unmitigated exposures
  *   - "confirmed" → @confirmed verified exploitable findings
+ *   - "verified" → @verified claims: tested, guard held (a refuted test written back by refute --write)
  *   - "actors" → declared principals (@actor) with the capabilities each is entitled to
  *   - "entitlements" / "entitlements for #actor" → @entitles claims, with citation and inert flag
  *   - "reaches [for #actor]" / "agents [for #actor]" → @agents/@reaches claims: what a principal can invoke
@@ -84,6 +85,7 @@ export const SUPPORTED_QUERY_FORMS = [
   'reach drift',
   'unmitigated',
   'confirmed',
+  'verified',
   'features',
   'asset <id>',
   'threat <id>',
@@ -202,6 +204,11 @@ export function lookup(model: ThreatModel, query: string): LookupResult {
   // ── "confirmed" (verified exploitable @confirmed annotations) ──
   if (/^confirmed(\s|$)/.test(q)) {
     return lookupConfirmed(model, query);
+  }
+
+  // @comment -- "The refuted tests written back beside their claims; validate says which no longer have a current refutation behind them"
+  if (/^verified(\s|$)/.test(q)) {
+    return lookupVerified(model, query);
   }
 
   // ── "actors" (declared principals) ──
@@ -727,6 +734,18 @@ function lookupConfirmed(model: ThreatModel, query: string): LookupResult {
     line: c.location.line,
   }));
   return { query, type: 'confirmed_exploitable', count: results.length, results };
+}
+
+function lookupVerified(model: ThreatModel, query: string): LookupResult {
+  const results = (model.verified || []).map(v => ({
+    asset: v.asset,
+    threat: v.threat,
+    description: v.description,
+    external_refs: v.external_refs,
+    file: v.location.file,
+    line: v.location.line,
+  }));
+  return { query, type: 'verified_held', count: results.length, results };
 }
 
 type Resolver = (ref: string) => string[];

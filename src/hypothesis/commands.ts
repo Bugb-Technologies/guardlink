@@ -601,7 +601,19 @@ function writtenProvenance(entry: HypothesisEntry): string {
  * matching on English is a defect waiting for a reword. Every other refusal below
  * stays a throw: nothing landed and nothing is going to.
  */
-export type ConfirmedWrite = { file: string; line: number; outcome: 'inserted' | 'already-present' };
+export type ConfirmedWrite = { file: string; line: number; outcome: 'inserted' | 'already-present' | 'replaced' };
+
+/**
+ * The `@verified` line a refuted outcome writes beside its claim: the
+ * counterpart of `confirmedLine`, with the same sanitisation, and no severity
+ * because a guard that held has no exploit to grade.
+ */
+// @comment -- "verifiedLine() carries the refutation's evidence into source through the same oneLine/hostSafe/escapeDesc path confirmedLine uses, so a refute --write cannot place evidence text in code position any more than a confirm --write can."
+export function verifiedLine(record: HypothesisRecord, entry: HypothesisEntry): string {
+  const cwe = record.refs;
+  const desc = escapeDesc(hostSafe(oneLine(entry.evidence), record.file));
+  return `@verified ${record.threat} on ${record.asset}${cwe.length ? ` ${cwe.join(' ')}` : ''} -- "${desc}"`;
+}
 
 /**
  * Insert the line directly beneath the @exposes, with the same comment
@@ -624,6 +636,20 @@ export type ConfirmedWrite = { file: string; line: number; outcome: 'inserted' |
  * and cannot be forgotten halfway.
  */
 export function writeConfirmedLine(root: string, record: HypothesisRecord, line: string): ConfirmedWrite {
+  return writeOutcomeLine(root, record, line, 'confirmed');
+}
+
+/**
+ * Write a refuted outcome's `@verified` beneath its `@exposes`. Refuses where an
+ * `@confirmed` for the pair is still there: a confirmed exploit is removed by a
+ * person after the fix, and a source that says both would contradict itself.
+ */
+// @comment -- "A refutation never removes an @confirmed: removing a confirmed exploit stays a person's act after the fix. A confirmation does replace an @verified, because a guard that no longer holds must stop claiming it does."
+export function writeVerifiedLine(root: string, record: HypothesisRecord, line: string): ConfirmedWrite {
+  return writeOutcomeLine(root, record, line, 'verified');
+}
+
+function writeOutcomeLine(root: string, record: HypothesisRecord, line: string, verb: 'confirmed' | 'verified'): ConfirmedWrite {
   const abs = inside(root, record.file);
   const lines = readFileSync(abs, 'utf-8').split('\n');
   const idx = record.line - 1;
@@ -643,13 +669,22 @@ export function writeConfirmedLine(root: string, record: HypothesisRecord, line:
   // breaks the scan before it compares anything, which disabled the guard for
   // external mode entirely. Same asymmetry, same branch, as `parseFile`.
   const bare = isStandaloneAnnotationFile(record.file);
-  const pair = `@confirmed ${record.threat} on ${record.asset}`;
+  const pairOf = (v: string) => `@${v} ${record.threat} on ${record.asset}`;
+  const pair = pairOf(verb);
+  const other = pairOf(verb === 'confirmed' ? 'verified' : 'confirmed');
+  let supersede = -1;
   for (let i = idx + 1; i < lines.length; i++) {
     const inner = bare ? lines[i] : stripCommentPrefix(lines[i]);
     // A `@source` starts a new anchoring block, so anything past it describes a
     // different location — the `.gal` counterpart of the next `@exposes`.
     if (inner === null || inner.includes('@exposes') || inner.includes('@source')) break;
     if (inner.includes(pair)) return { file: record.file, line: i + 1, outcome: 'already-present' };
+    if (inner.includes(other)) {
+      if (verb === 'verified') {
+        throw new Error(`${record.file}:${i + 1} still carries an @confirmed for ${record.threat} on ${record.asset}; a person removes it after the fix, then the refutation can be written`);
+      }
+      supersede = i;
+    }
   }
   // One derivation of the comment form being written into answers both host-
   // grammar questions: which delimiters would end or reopen this comment, and
@@ -660,8 +695,8 @@ export function writeConfirmedLine(root: string, record: HypothesisRecord, line:
   const form = commentFormAt(lines, idx, record.file);
   const safe = breakCommentDelimiters(line, form.delimiters);
   const reparsed = parseLine(safe, { file: record.file, line: record.line + 1 });
-  if (reparsed.annotation?.verb !== 'confirmed') {
-    throw new Error(`Refusing to write a line that does not parse back as one @confirmed: ${JSON.stringify(safe.slice(0, 120))}`);
+  if (reparsed.annotation?.verb !== verb) {
+    throw new Error(`Refusing to write a line that does not parse back as one @${verb}: ${JSON.stringify(safe.slice(0, 120))}`);
   }
   // The treatment belongs to the LINE, not to the value that is obviously
   // external. The prefix used to be copied off the source line verbatim, so an
@@ -681,6 +716,13 @@ export function writeConfirmedLine(root: string, record: HypothesisRecord, line:
   }
   if (!form.selfClosing) prefix = breakCommentDelimiters(prefix, form.delimiters);
   const close = form.selfClosing ? ` ${form.closers[0]}` : '';
+  if (supersede >= 0) {
+    // The @verified this confirmation contradicts is replaced where it stands, so
+    // no line moves and every coordinate the caller computed stays true.
+    lines.splice(supersede, 1, `${prefix}${safe}${close}`);
+    writeFileSync(abs, lines.join('\n'));
+    return { file: record.file, line: supersede + 1, outcome: 'replaced' };
+  }
   lines.splice(idx + 1, 0, `${prefix}${safe}${close}`);
   writeFileSync(abs, lines.join('\n'));
   return { file: record.file, line: record.line + 1, outcome: 'inserted' };
