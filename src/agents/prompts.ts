@@ -798,6 +798,7 @@ Declare every required non-HTTP engine capability with // @requires_capability: 
 The trusted @threat_id and @exposure_* stamps are reserved for cxg; do not forge them.
 The engine owns requests, sessions and proof. Use cxg.fetch/cxg.fetchAs, raw, oracles, page and other engine primitives only as documented in the installed guide, with concrete payloads and success conditions from the evidence. Never use an independent HTTP client or global fetch.
 Do not infer privilege from profile index. Missing identities or capabilities mean unevaluated, never refuted.
+For a threat proven by the target calling out (SSRF, blind XXE, blind command or SQL injection, a webhook, a DNS lookup, a link in an email, a model made to fetch a URL), plant cxg.oast.url(label) and read it back with cxg.oast.poll(label, {timeoutMs}); the engine supplies the canary. Never host a listener of your own or use a request bin: a callback the engine's canary did not receive is not proof.
 Return candidate findings for engine adjudication; a template's own confirmed:true is not trusted proof. Response-body matching alone must never be written as proof. Prefer the matching cxg oracle for the vulnerability class; use its documented evidence contract. Status codes and prior claims alone are insufficient. If no supported oracle or proof mechanism exists, explain the limitation instead of claiming confirmation.
 Keep probes bounded and non-destructive. If the requested target kind has no supported bridge capability, explain why no probe was written.
 
