@@ -93,3 +93,98 @@ describe('@verified', () => {
     expect(stale[0].code).toBe('verified-stale');
   });
 });
+
+// @comment -- "Pins that every surface reading a model carries @verified: dangling-ref validation, lookup, file context, subgraph, feature slice, diff, report, the synced agent block and the workspace merge. A surface that drops it shows a refuted test as if it had never been run."
+describe('@verified reaches every surface that reads a model', () => {
+  async function withVerified(): Promise<{ root: string; model: Awaited<ReturnType<typeof parse>> }> {
+    const root = await project();
+    const lines = SOURCE.split('\n');
+    lines.splice(4, 0, ' * @verified #sqli on #api cwe:CWE-89 -- "quote-laden email refused 400 as alice"');
+    lines.splice(2, 0, '// @feature "Login"');
+    await writeFile(join(root, 'src', 'a.ts'), lines.join('\n'));
+    return { root, model: await parse(root) };
+  }
+
+  it('validate reports an undeclared #id on it as dangling', async () => {
+    const { findDanglingRefs } = await import('../src/parser/validate.js');
+    const root = await project();
+    const lines = SOURCE.split('\n');
+    lines.splice(4, 0, ' * @verified #nope on #api -- "held"');
+    await writeFile(join(root, 'src', 'a.ts'), lines.join('\n'));
+    const d = findDanglingRefs(await parse(root));
+    expect(d.some(x => x.message.includes('#nope'))).toBe(true);
+  });
+
+  it('lookup, context, subgraph and the feature slice all carry it', async () => {
+    const { model } = await withVerified();
+    const { lookup } = await import('../src/mcp/lookup.js');
+    const { fileContext } = await import('../src/mcp/context.js');
+    const { selectSubgraph } = await import('../src/mcp/subgraph.js');
+    const { filterByFeature } = await import('../src/parser/feature-filter.js');
+    const r = lookup(model, 'verified');
+    expect(r.count).toBe(1);
+    const ctx = fileContext(model, { file: 'src/a.ts', exists: true });
+    expect(JSON.stringify(ctx)).toContain('"verb":"verified"');
+    expect(selectSubgraph(model, { from: '#api', depth: 1 }).verified).toHaveLength(1);
+    expect(selectSubgraph(model, { from: '#api', depth: 1, kinds: ['exposures'] }).verified).toHaveLength(0);
+    expect(filterByFeature(model, ['Login']).verified).toHaveLength(1);
+  });
+
+  it('diff lists it added and removed without moving the risk verdict', async () => {
+    const { diffModels } = await import('../src/diff/engine.js');
+    const { formatDiff, formatDiffMarkdown } = await import('../src/diff/format.js');
+    const before = await parse(await project());
+    const { model: after } = await withVerified();
+    const d = diffModels(before, after);
+    expect(d.verified.map(c => c.kind)).toEqual(['added']);
+    expect(d.summary.riskDelta).toBe('unchanged');
+    expect(formatDiff(d)).toContain('#sqli on #api (guard held)');
+    expect(formatDiffMarkdown(d)).toContain('@verified #sqli on #api');
+    expect(diffModels(after, before).verified.map(c => c.kind)).toEqual(['removed']);
+  });
+
+  it('the report, the synced agent block and the merge totals count it', async () => {
+    const { model } = await withVerified();
+    const { generateReport } = await import('../src/report/report.js');
+    const { buildModelContext } = await import('../src/init/templates.js');
+    const { combineModels } = await import('../src/workspace/merge.js');
+    expect(generateReport(model)).toContain('Tested, Guard Held');
+    const block = buildModelContext(model);
+    expect(block).toContain('#api held against #sqli');
+    expect(block).toContain('1 verified');
+    const combined = combineModels([{ repo: 'r', model } as never]);
+    expect(combined.verified).toHaveLength(1);
+  });
+
+  it('a model without one hashes and reads as it did before the verb existed', async () => {
+    const model = await parse(await project());
+    expect(model.verified).toEqual([]);
+    const { buildModelContext } = await import('../src/init/templates.js');
+    expect(buildModelContext(model)).not.toContain('verified');
+  });
+});
+
+describe('@verified in external mode', () => {
+  it('refute --write puts it in the .gal block beneath the @exposes, and it parses back', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'guardlink-verified-gal-'));
+    await mkdir(join(root, '.guardlink', 'annotations', 'src'), { recursive: true });
+    await mkdir(join(root, 'src'), { recursive: true });
+    await writeFile(join(root, '.guardlink', 'definitions.ts'), DEFINITIONS);
+    await writeFile(join(root, 'src', 'a.ts'), 'export function login(email: string) {\n  return email;\n}\n');
+    await writeFile(join(root, '.guardlink', 'annotations', 'src', 'a.ts.gal'),
+      '@source file:src/a.ts line:1 symbol:login\n'
+      + '@exposes #api to #sqli [critical] cwe:CWE-89 -- "req.body.email concatenated into findUser() query"\n'
+      + '@audit #api -- "review the query builder"\n');
+    const model = await parse(root);
+    const exposure = model.exposures[0];
+    const target = `${exposure.location.origin_file}:${exposure.location.origin_line}`;
+    const { record, entry } = recordOutcome(root, model, target, 'refuted', { evidence: REFUTE, by: 'cxg', at: NOW });
+    const w = writeVerifiedLine(root, record, verifiedLine(record, entry));
+    expect(w.outcome).toBe('inserted');
+    const gal = await readFile(join(root, '.guardlink', 'annotations', 'src', 'a.ts.gal'), 'utf8');
+    expect(gal.split('\n')[2]).toBe(`@verified #sqli on #api cwe:CWE-89 -- "${REFUTE}"`);
+    const after = await parse(root);
+    expect(after.verified).toHaveLength(1);
+    expect(findStaleVerified(after, classifyHypotheses(after, readHypotheses(root)))).toEqual([]);
+  });
+});

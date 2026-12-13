@@ -115,6 +115,7 @@ export function buildFileAnnotations(model: ThreatModel, root?: string, join: An
   for (const c of model.controls) addEntry('control', as(c), c.name);
   for (const e of model.exposures) addEntry('exposes', as(e), `${e.asset} → ${e.threat}`);
   for (const cf of model.confirmed || []) addEntry('confirmed', as(cf), `${cf.asset} confirmed ${cf.threat}`);
+  for (const v of model.verified || []) addEntry('verified', as(v), `${v.asset} held against ${v.threat}`);
   for (const t of model.tickets || []) addEntry('ticket', as(t), `${t.ref} tracks ${t.threat} on ${t.asset}`);
   for (const m of model.mitigations) addEntry('mitigates', as(m), `${m.control} mitigates ${m.threat}`);
   for (const a of model.acceptances) addEntry('accepts', as(a), `${a.asset} accepts ${a.threat}`);

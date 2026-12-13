@@ -10,8 +10,8 @@ decisions that are not visible there, such as which risks a human has accepted.
 
 This file is generated. Run `guardlink sync` to refresh it; do not edit it by hand.
 
-Current model: 1217 annotations · 21 assets · 16 threats · 14 controls · 178 exposures · 263 flows
-Content hash: `sha256-v3:715d6643a41c3aa6d51fbcc0fbcd96ff0fd7899766a156d7b05078ba9410f64e` — identical hash means identical hashed annotation content, not unchanged code, anchors or agent configuration.
+Current model: 1227 annotations · 21 assets · 16 threats · 14 controls · 178 exposures · 264 flows
+Content hash: `sha256-v3:b2ef55835340f79f725dca92e2576abe0d1b24c0abb0af275dd576d0189eaaa0` — identical hash means identical hashed annotation content, not unchanged code, anchors or agent configuration.
 
 ---
 
@@ -120,6 +120,7 @@ Assets are referenced as `#id` or as a `Dotted.Path`; both resolve to the same n
 | `@exposes` | `@exposes <asset> to <threat> [severity] cwe:CWE-89 -- "why"` |
 | `@mitigates` | `@mitigates <asset> against <threat> using <control> -- "how"` |
 | `@confirmed` | `@confirmed <threat> on <asset> [severity] cwe:CWE-89 -- "evidence"` |
+| `@verified` | `@verified <threat> on <asset> cwe:CWE-89 -- "evidence"` — attacked, guard held; **written only by `guardlink hypothesis refute --write`, never by hand** |
 | `@ticket` | `@ticket <threat> on <asset> <id-or-url> sla "<label>" by <assignee> until <YYYY-MM-DD> -- "what it covers"` — an open tracker ticket; remove it when the ticket closes |
 | `@flows` | `@flows <A> -> <B> via <mechanism> -- "what moves"` — chains allowed: `A -> B -> C` |
 | `@boundary` | `@boundary from <outer> to <inner> (#id) -- "what changes across it"` when you know which side is less trusted; `@boundary between <A> and <B>` when you do not |
@@ -137,8 +138,8 @@ Assets are referenced as `#id` or as a `Dotted.Path`; both resolve to the same n
 | `@comment` | `@comment -- "context that fits no other verb"` |
 | `@accepts` | `@accepts <threat> on <asset> by "<who>" until <YYYY-MM-DD> -- "why"` — **human only, never write this** |
 
-One note that catches people out: `@confirmed` and `@exposes` take their arguments in
-**opposite orders** — exposes is asset-then-threat, confirmed is threat-then-asset.
+One note that catches people out: `@confirmed` (and `@verified`) and `@exposes` take their arguments in
+**opposite orders** — exposes is asset-then-threat, confirmed and verified are threat-then-asset.
 
 Cross-repo references use flat globally unique ids, unquoted in any reference position:
 `@flows #other-repo-tokens -> #api via header`, and equally
@@ -265,7 +266,8 @@ rather than guessing**. Send it a deliberately bad query and it returns the full
 Representative forms:
 
 ```
-unmitigated                     confirmed                  features
+unmitigated                     confirmed                  verified
+features                        actors                     tickets [for <asset>]
 asset <id>                      threat <id>                control <id>
 threats for <asset>             exposures for <asset>      mitigations for <asset>
 flows into <asset>              flows from <asset>         boundary for <asset>

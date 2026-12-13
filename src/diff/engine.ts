@@ -23,7 +23,7 @@ import { buildReachAttestation, type AttestationRow } from '../attest/index.js';
 import type {
   ThreatModel,
   ThreatModelAsset, ThreatModelThreat, ThreatModelControl, ThreatModelActor,
-  ThreatModelMitigation, ThreatModelExposure, ThreatModelConfirmed, ThreatModelAcceptance,
+  ThreatModelMitigation, ThreatModelExposure, ThreatModelConfirmed, ThreatModelVerified, ThreatModelAcceptance,
   ThreatModelEntitlement, ThreatModelReach, ThreatModelEffect, ThreatModelGate, ThreatModelTicket, ThreatModelArtifact,
   ThreatModelFlow, ThreatModelBoundary, ThreatModelTransfer,
   AgentConfigHook, AgentConfigMcpServer, AgentConfigBundledFile,
@@ -55,6 +55,8 @@ export interface ThreatModelDiff {
   mitigations: Change<ThreatModelMitigation>[];
   exposures: Change<ThreatModelExposure>[];
   confirmed: Change<ThreatModelConfirmed>[];
+  /** Refuted tests written back as @verified. A changed description is a modification (the evidence was restated). */
+  verified: Change<ThreatModelVerified>[];
   acceptances: Change<ThreatModelAcceptance>[];
   entitlements: Change<ThreatModelEntitlement>[];
   /** Reach claims: @agents and @reaches */
@@ -165,6 +167,7 @@ export function diffModels(before: ThreatModel, after: ThreatModel, options: Dif
   const mitigations = diffByKey(before.mitigations, after.mitigations, mitigationKey);
   const exposures = diffByKey(before.exposures, after.exposures, exposureKey, exposureChanged);
   const confirmed = diffByKey(before.confirmed || [], after.confirmed || [], (c: ThreatModelConfirmed) => `${c.asset}::${c.threat}`, (a: ThreatModelConfirmed, b: ThreatModelConfirmed) => a.severity !== b.severity || a.description !== b.description ? `severity/description changed` : null);
+  const verified = diffByKey(before.verified || [], after.verified || [], (v: ThreatModelVerified) => `${v.asset}::${v.threat}`, (a: ThreatModelVerified, b: ThreatModelVerified) => a.description !== b.description ? 'evidence restated' : null);
   const acceptances = diffByKey(before.acceptances, after.acceptances, acceptanceKey);
   const flows = diffByKey(before.flows, after.flows, flowKey, flowChanged);
   const boundaries = diffByKey(before.boundaries, after.boundaries, boundaryKey, boundaryChanged);
@@ -211,7 +214,7 @@ export function diffModels(before: ThreatModel, after: ThreatModel, options: Dif
 
   const staleEntitlements = findStaleEntitlements(after, options.changedFiles);
 
-  const allChanges = [assets, threats, controls, actors, mitigations, exposures, confirmed, acceptances, entitlements, reaches, effects, gates, tickets, artifacts, flows, boundaries, transfers];
+  const allChanges = [assets, threats, controls, actors, mitigations, exposures, confirmed, verified, acceptances, entitlements, reaches, effects, gates, tickets, artifacts, flows, boundaries, transfers];
   const totalChanges = allChanges.reduce((sum, c) => sum + c.length, 0);
   const added = allChanges.reduce((sum, c) => sum + c.filter(x => x.kind === 'added').length, 0);
   const removed = allChanges.reduce((sum, c) => sum + c.filter(x => x.kind === 'removed').length, 0);
@@ -232,7 +235,7 @@ export function diffModels(before: ThreatModel, after: ThreatModel, options: Dif
       agentConfigChanges: agentConfig.newReach.length + agentConfig.removedReach.length + agentConfig.launchChanges.length
         + agentConfig.newMcpServers.length + agentConfig.newHooks.length + agentConfig.bundledChanges.length + (agentConfig.surfaceChanges?.length ?? 0),
     },
-    assets, threats, controls, actors, mitigations, exposures, confirmed, acceptances, entitlements, reaches, effects, gates, tickets, artifacts, flows, boundaries, transfers,
+    assets, threats, controls, actors, mitigations, exposures, confirmed, verified, acceptances, entitlements, reaches, effects, gates, tickets, artifacts, flows, boundaries, transfers,
     newUnmitigatedExposures,
     resolvedExposures,
     newUnentitledReaches,

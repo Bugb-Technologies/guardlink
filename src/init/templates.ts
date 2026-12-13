@@ -259,6 +259,10 @@ DEFINE   @asset <Component.Path> (#id) -- "description"
 
 RELATE   @mitigates <Asset> against <#threat> using <#control> -- "how"
          @exposes <Asset> to <#threat> [severity] cwe:CWE-NNN -- "what's wrong"
+         @confirmed <#threat> on <Asset> [severity] cwe:CWE-NNN -- "reproduction evidence"
+                   ^ only with evidence in hand: a request and its response, a reproduction, a scan with proof
+         @verified <#threat> on <Asset> cwe:CWE-NNN -- "what was tried, and the guard held"
+                   ^ WRITTEN BY \`guardlink hypothesis refute --write\` only, never by hand
          @accepts <#threat> on <Asset> by "<who>" until <YYYY-MM-DD> -- "why it is acceptable"
                    ^ HUMAN-ONLY — AI agents must use @audit instead. Needs a name, a horizon
                      and a real reason, or the gate does not count it as an acceptance
@@ -511,7 +515,7 @@ ${placementLine(project, mode)} Placement in full: \`.guardlink/README.md\`; syn
 - Annotate security-relevant code you write or change — endpoints, authentication and authorization (ownership and tenant checks included), validation, queries, file I/O, external calls, crypto, process spawning, configuration parsing. Keep existing annotations accurate as the code changes, including after each test/fix round. Reuse the ids in \`.guardlink/${definitionsFilename(project)}\`; never redefine one.
 - Code that hands an LLM agent a tool: \`@agents\` on the registration, \`@effects\` on the code that acts, \`@gates\` on an approval step (\`@reaches\` for a principal that is no agent). Syntax: the reference above.
 - **Never write \`@accepts\` or \`@entitles\`** — both are a human's decision. A risk with no control is \`@exposes\` + \`@audit\`; an entitlement is proposed with \`guardlink entitle --propose\`, and a human's acceptance writes it.
-- \`@confirmed\` needs reproduction evidence in hand; reading the code is not reproduction.
+- \`@confirmed\` needs reproduction evidence in hand; reading the code is not reproduction. \`@verified\` (attacked, guard held) is written only by \`guardlink hypothesis refute --write\`, never by hand.
 - For an everyday, per-change developer check: \`guardlink_translate\` (or \`guardlink translate --stdout "<changed paths and threats>"\`) generates templates only; review/validate them, then run selected tests separately. Repeat annotate → translate → test → fix. See \`.guardlink/README.md\` for the workflow, regression retention and deep verification with Bravos.
 - Before you finish: \`guardlink validate .\`, then \`guardlink diff HEAD~1\` — did this change add exposure?
 
@@ -614,13 +618,25 @@ export function buildModelContext(model: ThreatModel, freshness?: ModelContextFr
 
   // Confirmed exploitable findings
   if ((ordered.confirmed || []).length > 0) {
-    sections.push('\n### 🔴 Confirmed Exploitable (verified, not false positives)\n');
+    sections.push('\n### 🔴 Confirmed Exploitable (reproduced, not false positives)\n');
     const confirmedLines = ordered.confirmed.slice(0, 25).map(c =>
       `- ${c.asset} confirmed ${c.threat}${c.severity ? ` [${c.severity}]` : ''} (${c.location.file}:${c.location.line})`
     );
     sections.push(confirmedLines.join('\n'));
     if (ordered.confirmed.length > 25) {
       sections.push(`- … and ${ordered.confirmed.length - 25} more — \`guardlink_lookup("confirmed")\` returns all of them`);
+    }
+  }
+
+  // Refuted tests: a guard that held when attacked. Listed so an agent does not
+  // re-test it blind, and does not write a second @verified by hand.
+  if ((ordered.verified || []).length > 0) {
+    sections.push('\n### 🟢 Tested, Guard Held (`@verified`, written only by `hypothesis refute --write`)\n');
+    sections.push(ordered.verified!.slice(0, 25).map(v =>
+      `- ${v.asset} held against ${v.threat} (${v.location.file}:${v.location.line})`
+    ).join('\n'));
+    if (ordered.verified!.length > 25) {
+      sections.push(`- … and ${ordered.verified!.length - 25} more — \`guardlink_lookup("verified")\` returns all of them`);
     }
   }
 
@@ -665,6 +681,7 @@ export function buildModelContext(model: ThreatModel, freshness?: ModelContextFr
     `${ordered.mitigations.length} mitigations`,
     ...((ordered.actors || []).length > 0 ? [`${ordered.actors!.length} actors`] : []),
     ...((ordered.entitlements || []).length > 0 ? [`${ordered.entitlements!.length} entitlements`] : []),
+    ...((ordered.verified || []).length > 0 ? [`${ordered.verified!.length} verified`] : []),
     ...((ordered.tickets || []).length > 0 ? [`${ordered.tickets!.length} tickets`] : []),
     `${ordered.flows.length} flows`,
     ...(uniqueFeatures.size > 0 ? [`${uniqueFeatures.size} features`] : []),
@@ -1078,6 +1095,7 @@ Assets are referenced as \`#id\` or as a \`Dotted.Path\`; both resolve to the sa
 | \`@exposes\` | \`@exposes <asset> to <threat> [severity] cwe:CWE-89 -- "why"\` |
 | \`@mitigates\` | \`@mitigates <asset> against <threat> using <control> -- "how"\` |
 | \`@confirmed\` | \`@confirmed <threat> on <asset> [severity] cwe:CWE-89 -- "evidence"\` |
+| \`@verified\` | \`@verified <threat> on <asset> cwe:CWE-89 -- "evidence"\` — attacked, guard held; **written only by \`guardlink hypothesis refute --write\`, never by hand** |
 | \`@ticket\` | \`@ticket <threat> on <asset> <id-or-url> sla "<label>" by <assignee> until <YYYY-MM-DD> -- "what it covers"\` — an open tracker ticket; remove it when the ticket closes |
 | \`@flows\` | \`@flows <A> -> <B> via <mechanism> -- "what moves"\` — chains allowed: \`A -> B -> C\` |
 | \`@boundary\` | \`@boundary from <outer> to <inner> (#id) -- "what changes across it"\` when you know which side is less trusted; \`@boundary between <A> and <B>\` when you do not |
@@ -1095,8 +1113,8 @@ Assets are referenced as \`#id\` or as a \`Dotted.Path\`; both resolve to the sa
 | \`@comment\` | \`@comment -- "context that fits no other verb"\` |
 | \`@accepts\` | \`@accepts <threat> on <asset> by "<who>" until <YYYY-MM-DD> -- "why"\` — **human only, never write this** |
 
-One note that catches people out: \`@confirmed\` and \`@exposes\` take their arguments in
-**opposite orders** — exposes is asset-then-threat, confirmed is threat-then-asset.
+One note that catches people out: \`@confirmed\` (and \`@verified\`) and \`@exposes\` take their arguments in
+**opposite orders** — exposes is asset-then-threat, confirmed and verified are threat-then-asset.
 
 Cross-repo references use flat globally unique ids, unquoted in any reference position:
 \`@flows #other-repo-tokens -> #api via header\`, and equally
@@ -1207,7 +1225,8 @@ rather than guessing**. Send it a deliberately bad query and it returns the full
 Representative forms:
 
 \`\`\`
-unmitigated                     confirmed                  features
+unmitigated                     confirmed                  verified
+features                        actors                     tickets [for <asset>]
 asset <id>                      threat <id>                control <id>
 threats for <asset>             exposures for <asset>      mitigations for <asset>
 flows into <asset>              flows from <asset>         boundary for <asset>

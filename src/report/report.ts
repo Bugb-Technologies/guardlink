@@ -288,6 +288,7 @@ export function generateReport(rawModel: ThreatModel, measured?: ReachCheck | nu
   lines.push(`| Accepted risks <sub>${ACCEPTANCE_REGISTER_SHORT}</sub> | ${model.acceptances.length} |`);
   lines.push(`| **Unmitigated exposures** | **${unmitigated.length}** |`);
   if ((model.confirmed || []).length > 0) lines.push(`| **🔴 Confirmed exploitable** | **${model.confirmed.length}** |`);
+  if ((model.verified || []).length > 0) lines.push(`| 🟢 Tested, guard held | ${model.verified!.length} |`);
   if ((model.tickets || []).length > 0) lines.push(`| Tracked tickets | ${model.tickets!.length} |`);
   if (severityCounts.critical > 0) lines.push(`| ↳ Critical (P0) | ${severityCounts.critical} |`);
   if (severityCounts.high > 0) lines.push(`| ↳ High (P1) | ${severityCounts.high} |`);
@@ -340,7 +341,7 @@ export function generateReport(rawModel: ThreatModel, measured?: ReachCheck | nu
   if ((model.confirmed || []).length > 0) {
     lines.push(h2('🔴 Confirmed Exploitable', slice));
     lines.push('');
-    lines.push('These threats have been verified through testing — **not false positives**. Immediate remediation required.');
+    lines.push('These threats have been reproduced through testing — **not false positives**. Immediate remediation required.');
     lines.push('');
     lines.push('| Severity | Asset | Threat | Evidence | Location |');
     lines.push('|----------|-------|--------|----------|----------|');
@@ -348,6 +349,23 @@ export function generateReport(rawModel: ThreatModel, measured?: ReachCheck | nu
       const sev = severityBadge(c.severity);
       const desc = c.description ? truncate(c.description, 60) : '—';
       lines.push(`| ${sev} | ${c.asset} | ${c.threat} | ${desc} | ${c.location.file}:${c.location.line} |`);
+    }
+    lines.push('');
+  }
+
+  // ── Tested, Guard Held ──
+  // Only when @verified is written. Each line mirrors a refuted outcome in the
+  // hypothesis ledger; `guardlink validate` says which no longer have one behind them.
+  if ((model.verified || []).length > 0) {
+    lines.push(h2('🟢 Tested, Guard Held', slice));
+    lines.push('');
+    lines.push('These threats were attacked and the guard held (`@verified`, written by `guardlink hypothesis refute --write`). Evidence that a control works today, not a guarantee: a code change sends the claim back to untested.');
+    lines.push('');
+    lines.push('| Asset | Threat | Evidence | Location |');
+    lines.push('|-------|--------|----------|----------|');
+    for (const v of model.verified!) {
+      const desc = v.description ? truncate(v.description, 60) : '—';
+      lines.push(`| ${v.asset} | ${v.threat} | ${desc} | ${v.location.file}:${v.location.line} |`);
     }
     lines.push('');
   }

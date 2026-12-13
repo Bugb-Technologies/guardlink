@@ -856,6 +856,7 @@ function assetRelationRefs(model: ThreatModel): string[] {
     ...model.flows.map(f => f.target),
     ...model.flows.map(f => f.source),
     ...(model.confirmed || []).map(c => c.asset),
+    ...(model.verified || []).map(v => v.asset),
     ...model.acceptances.map(a => a.asset),
     ...model.audits.map(a => a.asset),
     ...model.boundaries.flatMap(b => [b.asset_a, b.asset_b]),
@@ -1261,6 +1262,7 @@ function lookupThreat(model: ThreatModel, query: string, ref: string, resolve: R
     ...model.exposures.map(e => e.threat),
     ...model.mitigations.map(m => m.threat),
     ...(model.confirmed || []).map(c => c.threat),
+    ...(model.verified || []).map(v => v.threat),
     ...model.acceptances.map(a => a.threat),
     ...model.transfers.map(t => t.threat),
     ...(model.tickets || []).map(t => t.threat),
@@ -1434,6 +1436,7 @@ function lookupFuzzy(model: ThreatModel, query: string, q: string): LookupResult
     const referencedRefs = [
       ...model.exposures.flatMap(e => [e.asset, e.threat]),
       ...(model.confirmed || []).flatMap(c => [c.asset, c.threat]),
+      ...(model.verified || []).flatMap(v => [v.asset, v.threat]),
       ...model.mitigations.flatMap(m => [m.asset, m.threat, m.control || '']),
       ...model.acceptances.flatMap(a => [a.asset, a.threat]),
       ...model.flows.flatMap(f => [f.source, f.target]),

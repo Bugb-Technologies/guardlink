@@ -1,12 +1,12 @@
 {
   "provenance": {
-    "annotation_hash": "sha256-v3:715d6643a41c3aa6d51fbcc0fbcd96ff0fd7899766a156d7b05078ba9410f64e",
+    "annotation_hash": "sha256-v3:b2ef55835340f79f725dca92e2576abe0d1b24c0abb0af275dd576d0189eaaa0",
     "generator": "guardlink@2.7.2"
   },
   "version": "1.2.0",
   "project": "guardlink",
   "source_files": 204,
-  "annotations_parsed": 1217,
+  "annotations_parsed": 1227,
   "annotated_files": [
     ".guardlink/definitions.ts",
     "src/agentconfig/bundle.ts",
@@ -913,7 +913,7 @@
       "imprecise": true,
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 1554
+        "line": 1555
       }
     }
   ],
@@ -982,7 +982,7 @@
       "description": "Diagnostics for the client-supplied root",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 407
+        "line": 408
       }
     },
     {
@@ -994,7 +994,7 @@
       "description": "Reads a client-named file, or client-supplied diff text, and returns suggested annotations",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 491
+        "line": 492
       }
     },
     {
@@ -1006,7 +1006,7 @@
       "description": "Ranked entry points from the installed code graph",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 514
+        "line": 515
       }
     },
     {
@@ -1018,7 +1018,7 @@
       "description": "What one client-named function reaches, from the installed code graph",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 565
+        "line": 566
       }
     },
     {
@@ -1030,7 +1030,7 @@
       "description": "Answers one supported query form against the parsed model",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 586
+        "line": 587
       }
     },
     {
@@ -1042,7 +1042,7 @@
       "description": "Annotations and neighbourhood for one file inside root; a path outside root is refused",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 608
+        "line": 609
       }
     },
     {
@@ -1054,7 +1054,7 @@
       "description": "Subgraph or path over the parsed model",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 643
+        "line": 644
       }
     },
     {
@@ -1066,7 +1066,7 @@
       "description": "Writes a validated @source block into the annotation sidecar for a file",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 700
+        "line": 701
       }
     },
     {
@@ -1078,7 +1078,7 @@
       "description": "Finds drifted @source anchors, and with apply: true moves them",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 740
+        "line": 741
       }
     },
     {
@@ -1090,7 +1090,7 @@
       "description": "Runs an AI threat report only with server opt-in and provider credentials, otherwise returns the prompt",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 779
+        "line": 780
       }
     },
     {
@@ -1102,7 +1102,7 @@
       "description": "Builds the annotation prompt preserving project placement; refuses conflicts and writes nothing itself",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 872
+        "line": 873
       }
     },
     {
@@ -1114,7 +1114,7 @@
       "description": "Returns a template-authoring prompt; never launches an author or executes templates",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 936
+        "line": 937
       }
     },
     {
@@ -1126,7 +1126,7 @@
       "description": "Generates the markdown report and its JSON",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 986
+        "line": 987
       }
     },
     {
@@ -1138,7 +1138,7 @@
       "description": "Generates the HTML dashboard",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 1036
+        "line": 1037
       }
     },
     {
@@ -1150,7 +1150,7 @@
       "description": "Exports SARIF 2.1.0",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 1076
+        "line": 1077
       }
     },
     {
@@ -1162,7 +1162,7 @@
       "description": "Compares the current model with the model at a client-supplied git ref",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 1117
+        "line": 1118
       }
     },
     {
@@ -1174,7 +1174,7 @@
       "description": "Unmitigated routes through the parsed flow graph",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 1148
+        "line": 1149
       }
     },
     {
@@ -1186,7 +1186,7 @@
       "description": "Lists saved threat reports under .guardlink/",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 1179
+        "line": 1180
       }
     },
     {
@@ -1198,7 +1198,7 @@
       "description": "Rewrites the GuardLink block in the agent instruction files under root",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 1199
+        "line": 1200
       }
     },
     {
@@ -1210,7 +1210,7 @@
       "description": "Removes GuardLink annotations from source files",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 1227
+        "line": 1228
       }
     },
     {
@@ -1222,7 +1222,7 @@
       "description": "Lists scanned files with no annotations",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 1272
+        "line": 1273
       }
     },
     {
@@ -1234,7 +1234,7 @@
       "description": "Lists unmitigated exposures eligible for review",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 1310
+        "line": 1311
       }
     },
     {
@@ -1246,7 +1246,7 @@
       "description": "Records a review decision as @accepts or @audit lines in source",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 1353
+        "line": 1354
       }
     },
     {
@@ -1258,7 +1258,7 @@
       "description": "Files an @entitles proposal for a human to accept",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 1436
+        "line": 1437
       }
     },
     {
@@ -1270,7 +1270,7 @@
       "description": "Lists entitlement proposals and their decisions",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 1485
+        "line": 1486
       }
     },
     {
@@ -1282,7 +1282,7 @@
       "description": "Attribution for each claim, read from git",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 1517
+        "line": 1518
       }
     },
     {
@@ -1294,7 +1294,7 @@
       "description": "Reads selected member checkouts and returns a provenance-bound semantic application snapshot; never builds or executes member code",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 1553
+        "line": 1554
       }
     },
     {
@@ -1306,7 +1306,7 @@
       "description": "Reads the workspace configuration and flat sibling ids",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 1570
+        "line": 1571
       }
     }
   ],
@@ -1371,7 +1371,7 @@
       "description": "With code_graph: true, loadWorklist spawns the installed graph binary through runChild (argv, no shell)",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 408
+        "line": 409
       }
     },
     {
@@ -1380,7 +1380,7 @@
       "description": "loadWorklist spawns the graph binary through runChild (argv, no shell) with the project root as one argument",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 515
+        "line": 516
       }
     },
     {
@@ -1389,7 +1389,7 @@
       "description": "reachFor spawns the graph binary through runChild (argv, no shell); the client's symbol is one argv element",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 566
+        "line": 567
       }
     },
     {
@@ -1398,7 +1398,7 @@
       "description": "applyAnnotations appends to .guardlink/annotations/<file>.gal unless dry_run; a line that does not parse, an undeclared reference, @accepts and @entitles are refused before anything is written",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 701
+        "line": 702
       }
     },
     {
@@ -1407,7 +1407,7 @@
       "description": "With apply: true, applyReanchor rewrites @source lines in annotation sidecars",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 741
+        "line": 742
       }
     },
     {
@@ -1416,7 +1416,7 @@
       "description": "With GUARDLINK_MCP_ALLOW_MODEL_API=1 and a provider key set, generateThreatReport calls the provider API through chatCompletion, billed to that key; provider and model are client arguments",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 780
+        "line": 781
       }
     },
     {
@@ -1425,7 +1425,7 @@
       "description": "generateThreatReport saves the report under .guardlink/threat-reports/",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 781
+        "line": 782
       }
     },
     {
@@ -1434,7 +1434,7 @@
       "description": "code_graph defaults to true, so loadWorklist spawns the graph binary through runChild when one is installed",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 874
+        "line": 875
       }
     },
     {
@@ -1443,7 +1443,7 @@
       "description": "Reads client-selected context JSON, scanner conversion source files or directories, and the installed CXG guide",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 937
+        "line": 938
       }
     },
     {
@@ -1452,7 +1452,7 @@
       "description": "Without explicit context, optional loadWorklist and reachFor may spawn the installed graph binary",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 938
+        "line": 939
       }
     },
     {
@@ -1461,7 +1461,7 @@
       "description": "writeFile at resolve(root, output), plus the .json beside it; root and output are both client arguments",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 987
+        "line": 988
       }
     },
     {
@@ -1470,7 +1470,7 @@
       "description": "writeFile at resolve(root, output); root and output are both client arguments",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 1037
+        "line": 1038
       }
     },
     {
@@ -1479,7 +1479,7 @@
       "description": "writeFile at resolve(root, output); root and output are both client arguments",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 1077
+        "line": 1078
       }
     },
     {
@@ -1488,7 +1488,7 @@
       "description": "parseAtRef runs git at the client-supplied ref and extracts that revision into a temp directory",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 1118
+        "line": 1119
       }
     },
     {
@@ -1497,7 +1497,7 @@
       "description": "syncAgentFiles rewrites the stamped block in every agent instruction file that exists; text outside the markers is kept",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 1200
+        "line": 1201
       }
     },
     {
@@ -1506,7 +1506,7 @@
       "description": "With dry_run: false, clearAnnotations strips annotation lines from every scanned source file, and from definitions with include_definitions",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 1228
+        "line": 1229
       }
     },
     {
@@ -1515,7 +1515,7 @@
       "description": "applyReviewAction inserts @accepts + @audit, or @audit, into the source file of the exposure",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 1354
+        "line": 1355
       }
     },
     {
@@ -1524,7 +1524,7 @@
       "description": "Then syncAgentFiles rewrites the agent instruction files",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 1355
+        "line": 1356
       }
     },
     {
@@ -1533,7 +1533,7 @@
       "description": "proposeEntitlement writes .guardlink/entitlement-proposals.json and never a source file; a decided proposal is not overwritten",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 1437
+        "line": 1438
       }
     },
     {
@@ -1542,7 +1542,7 @@
       "description": "computeBlame runs git blame and git log through execFileSync with an argv array",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 1518
+        "line": 1519
       }
     }
   ],
@@ -1555,7 +1555,7 @@
       "description": "The server operator must set GUARDLINK_MCP_ALLOW_MODEL_API=1 before provider configuration reads credentials or generation sends the threat model",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 782
+        "line": 783
       }
     }
   ],
@@ -2227,7 +2227,7 @@
       "description": "verify-artifacts exits non-zero when the declarations cannot be read, the model is invalid, or any file did not match",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 722
+        "line": 724
       }
     },
     {
@@ -2237,7 +2237,7 @@
       "description": "Path is the constant LEDGER_FILE under a root that must already carry .guardlink/; targets only select claims, they are never written to",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 771
+        "line": 773
       }
     },
     {
@@ -2247,7 +2247,7 @@
       "description": "An @entitles counts as approved only when its accepted decision was already in .guardlink/entitlement-proposals.json at the --since commit and is still accepted now; a ledger record written on the branch under check, whose decision.by is free text, cannot approve that branch's own grant",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2126
+        "line": 2128
       }
     },
     {
@@ -2627,7 +2627,7 @@
       "description": "Encode Markdown and HTML delimiters in artifact descriptions before emitting PR review lines",
       "location": {
         "file": "src/diff/format.ts",
-        "line": 242
+        "line": 244
       }
     },
     {
@@ -2897,7 +2897,7 @@
       "description": "Patterns are simple and bounded",
       "location": {
         "file": "src/mcp/lookup.ts",
-        "line": 26
+        "line": 27
       }
     },
     {
@@ -3317,7 +3317,7 @@
       "description": "Encode HTML, link and code delimiters in artifact labels, paths and source locations before writing Markdown cells",
       "location": {
         "file": "src/report/report.ts",
-        "line": 1565
+        "line": 1583
       }
     },
     {
@@ -4510,7 +4510,7 @@
       "description": "The one command that writes .guardlink/verified.json",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 770
+        "line": 772
       }
     },
     {
@@ -5041,7 +5041,7 @@
       "description": "Regex patterns applied to query strings",
       "location": {
         "file": "src/mcp/lookup.ts",
-        "line": 25
+        "line": 26
       }
     },
     {
@@ -5130,7 +5130,7 @@
       "description": "guardlink_translate carries caller context, scanner conversion sources and graph context into the returned prompt",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 940
+        "line": 941
       }
     },
     {
@@ -5875,6 +5875,7 @@
   ],
   "confirmed": [],
   "tickets": [],
+  "verified": [],
   "acceptances": [],
   "transfers": [],
   "flows": [
@@ -6726,6 +6727,17 @@
       }
     },
     {
+      "source": "LedgerFile",
+      "target": "#cli",
+      "mechanism": "readHypotheses",
+      "route": null,
+      "description": "An @verified is checked against a current refuted outcome on its pair; read-only",
+      "location": {
+        "file": "src/cli/index.ts",
+        "line": 559
+      }
+    },
+    {
       "source": "#cli",
       "target": "#codegraph",
       "mechanism": "loadWorklist",
@@ -6733,7 +6745,7 @@
       "description": "validate --code-graph: project root; ranked entry points with route access, or a status",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 565
+        "line": 567
       }
     },
     {
@@ -6744,7 +6756,7 @@
       "description": "validate --code-graph: project root; the declared reach measured against the call graph, or a status",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 570
+        "line": 572
       }
     },
     {
@@ -6755,7 +6767,7 @@
       "description": "Targets, --by and mode flags",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 772
+        "line": 774
       }
     },
     {
@@ -6766,7 +6778,7 @@
       "description": "Both ledgers rewritten with keys and claim_key_version changed, nothing else",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 891
+        "line": 893
       }
     },
     {
@@ -6777,7 +6789,7 @@
       "description": "Attribution read from blame, log -L and commit trailers",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 934
+        "line": 936
       }
     },
     {
@@ -6788,7 +6800,7 @@
       "description": "report --blame attaches attribution before the metadata spread, so the shared records carry it",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 1129
+        "line": 1131
       }
     },
     {
@@ -6799,7 +6811,7 @@
       "description": "report and dashboard --code-graph: project root; the declared reach measured against the call graph, or a status",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 1533
+        "line": 1535
       }
     },
     {
@@ -6810,7 +6822,7 @@
       "description": "reach: project root; the declared reach measured against the call graph, or a status",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 1547
+        "line": 1549
       }
     },
     {
@@ -6821,7 +6833,7 @@
       "description": "pentest profile: each claim's tested state goes into the SARIF",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 1642
+        "line": 1644
       }
     },
     {
@@ -6832,7 +6844,7 @@
       "description": "Project root; the graph answers with ranked entry points or a status",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2003
+        "line": 2005
       }
     },
     {
@@ -6843,7 +6855,7 @@
       "description": "annotate: project root; tool registrations with no declared reach, or a status",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2010
+        "line": 2012
       }
     },
     {
@@ -6854,7 +6866,7 @@
       "description": "The model before and after the agent",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2055
+        "line": 2057
       }
     },
     {
@@ -6865,7 +6877,7 @@
       "description": "The proposal ledger as committed at the --since commit",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2127
+        "line": 2129
       }
     },
     {
@@ -6876,7 +6888,7 @@
       "description": "Which assets sit on an undefended path, for the ranking",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2215
+        "line": 2217
       }
     },
     {
@@ -6887,7 +6899,7 @@
       "description": "cxg findings recorded as confirmations, joined to claims",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2235
+        "line": 2237
       }
     },
     {
@@ -6898,7 +6910,7 @@
       "description": "Boundary outcomes read back by claim key",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2343
+        "line": 2360
       }
     },
     {
@@ -6909,7 +6921,7 @@
       "description": "Filtered threat model and translate method as a prompt; the same text guardlink_translate returns",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2504
+        "line": 2521
       }
     },
     {
@@ -6920,7 +6932,7 @@
       "description": "dashboard --blame; identities land in the page, so blame.identity=hash is the setting for a shared dashboard",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 3568
+        "line": 3585
       }
     },
     {
@@ -6931,7 +6943,7 @@
       "description": "dashboard --since <ref>: the model at the ref, diffed against this one",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 3571
+        "line": 3588
       }
     },
     {
@@ -7030,7 +7042,7 @@
       "description": "@ticket rows and each pair's coverage state for the Tickets page",
       "location": {
         "file": "src/dashboard/data.ts",
-        "line": 298
+        "line": 301
       }
     },
     {
@@ -7041,7 +7053,7 @@
       "description": "Claim states for the badges and the stale-claims action",
       "location": {
         "file": "src/dashboard/data.ts",
-        "line": 669
+        "line": 672
       }
     },
     {
@@ -7250,7 +7262,7 @@
       "description": "Compare stored artifact declarations by ID so re-pinning the same artifact is a modification",
       "location": {
         "file": "src/diff/engine.ts",
-        "line": 443
+        "line": 446
       }
     },
     {
@@ -7679,7 +7691,7 @@
       "description": "Query input path",
       "location": {
         "file": "src/mcp/lookup.ts",
-        "line": 27
+        "line": 28
       }
     },
     {
@@ -7756,7 +7768,7 @@
       "description": "Project annotation placement governs the calling-agent prompt",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 873
+        "line": 874
       }
     },
     {
@@ -7767,7 +7779,7 @@
       "description": "Filtered threat model, context pack and requested output contract",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 942
+        "line": 943
       }
     },
     {
@@ -7778,7 +7790,7 @@
       "description": "Attribution read from blame, log -L and commit trailers for the connected agent",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 1514
+        "line": 1515
       }
     },
     {
@@ -8493,7 +8505,7 @@
       "description": "Attribution read from blame, log -L and commit trailers",
       "location": {
         "file": "src/tui/commands.ts",
-        "line": 1016
+        "line": 1022
       }
     },
     {
@@ -9190,7 +9202,7 @@
       "description": "No confirmation step: the agent's own code_graph argument decides whether the graph binary runs",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 409
+        "line": 410
       }
     },
     {
@@ -9198,7 +9210,7 @@
       "description": "No confirmation step before the graph binary runs; every call spawns it when one is installed",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 516
+        "line": 517
       }
     },
     {
@@ -9206,7 +9218,7 @@
       "description": "No confirmation step before the graph binary runs; every call spawns it when one is installed",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 567
+        "line": 568
       }
     },
     {
@@ -9214,7 +9226,7 @@
       "description": "No confirmation step: the write lands on the agent's call. The refusals are validation of the lines, not a human decision",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 702
+        "line": 703
       }
     },
     {
@@ -9222,7 +9234,7 @@
       "description": "No confirmation step on this route: apply: true is the agent's own argument, so the confirmation applyReanchor expects of its caller is the agent's",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 742
+        "line": 743
       }
     },
     {
@@ -9230,7 +9242,7 @@
       "description": "Opt-in authorizes provider use across calls; no per-call confirmation or budget",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 783
+        "line": 784
       }
     },
     {
@@ -9238,7 +9250,7 @@
       "description": "No confirmation step before the graph binary runs; code_graph: false is the only way to skip it",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 875
+        "line": 876
       }
     },
     {
@@ -9246,7 +9258,7 @@
       "description": "No confirmation step before optional graph reads; code_graph false disables them",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 939
+        "line": 940
       }
     },
     {
@@ -9254,7 +9266,7 @@
       "description": "Schema-validated context remains untrusted evidence; the returned prompt cannot constrain the calling agent",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 941
+        "line": 942
       }
     },
     {
@@ -9262,7 +9274,7 @@
       "description": "No confirmation step: the agent chooses the output path and the write lands on its call",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 988
+        "line": 989
       }
     },
     {
@@ -9270,7 +9282,7 @@
       "description": "No confirmation step: the agent chooses the output path and the write lands on its call",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 1038
+        "line": 1039
       }
     },
     {
@@ -9278,7 +9290,7 @@
       "description": "No confirmation step: the agent chooses the output path and the write lands on its call",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 1078
+        "line": 1079
       }
     },
     {
@@ -9286,7 +9298,7 @@
       "description": "No confirmation step before git runs; the ref is the agent's argument",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 1119
+        "line": 1120
       }
     },
     {
@@ -9294,7 +9306,7 @@
       "description": "No confirmation step: the agent instruction files other agents read are rewritten on this agent's call",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 1201
+        "line": 1202
       }
     },
     {
@@ -9302,7 +9314,7 @@
       "description": "No gate: dry_run defaults to true and the description asks the agent to get the user's confirmation, but the handler checks none, so dry_run: false from the agent is the whole of it",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 1229
+        "line": 1230
       }
     },
     {
@@ -9310,7 +9322,7 @@
       "description": "No gate: an acceptance is refused without a human name in by and a date in until, but the agent supplies both, so that is a check on the arguments rather than a confirmation by the named human",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 1356
+        "line": 1357
       }
     },
     {
@@ -9545,7 +9557,7 @@
       "description": "Author identities printed or emitted as JSON; --identity hash (or blame.identity in config.json) redacts emails",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 935
+        "line": 937
       }
     },
     {
@@ -9554,7 +9566,7 @@
       "description": "Identity strings printed to the terminal",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 4511
+        "line": 4536
       }
     },
     {
@@ -9572,7 +9584,7 @@
       "description": "Author identities from git, already in the configured identity mode",
       "location": {
         "file": "src/dashboard/data.ts",
-        "line": 370
+        "line": 373
       }
     },
     {
@@ -9671,7 +9683,7 @@
       "description": "Author identities, in the configured identity mode (blame.identity in config.json), reach the MCP client",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 1515
+        "line": 1516
       }
     },
     {
@@ -9698,7 +9710,7 @@
       "description": "Author identities from git, in the configured identity mode",
       "location": {
         "file": "src/report/report.ts",
-        "line": 1586
+        "line": 1604
       }
     },
     {
@@ -9734,7 +9746,7 @@
       "description": "Author identities printed to the terminal in the configured identity mode",
       "location": {
         "file": "src/tui/commands.ts",
-        "line": 1017
+        "line": 1023
       }
     },
     {
@@ -9980,20 +9992,20 @@
     {
       "location": {
         "file": "src/init/templates.ts",
-        "line": 362
+        "line": 366
       }
     },
     {
       "reason": "README example annotations, excluded from parsing — they would otherwise register as real records",
       "location": {
         "file": "src/init/templates.ts",
-        "line": 944
+        "line": 961
       }
     },
     {
       "location": {
         "file": "src/init/templates.ts",
-        "line": 1279
+        "line": 1298
       }
     }
   ],
@@ -10461,210 +10473,231 @@
       "description": "Re-locking a stale claim is an assertion that the control still holds, so the default form never does it: --stale, --all or a named target is required, and each says so in its output",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 773
+        "line": 775
       }
     },
     {
       "description": "Run it once after upgrading and before editing pointer refs (sast:, record:, ...) on tested claims; a version-1 key cannot be recomputed once such a ref changes. Readers and every ledger write re-key on their own, so it is never required for correctness otherwise",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 892
+        "line": 894
       }
     },
     {
       "description": "Always exits 0 once the model parsed: outside a git checkout every claim reads as unattributed, which is an answer, not a failure. Only an unknown --identity is an error",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 936
+        "line": 938
       }
     },
     {
       "description": "guardlink reach asks an installed code graph to check the declared agent reach and prints what it measured; --drafts prints annotation text for tool registrations nothing declares. It writes no file: a draft is stdout, and a person or the annotate agent decides what goes into source",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 1546
+        "line": 1548
       }
     },
     {
       "description": "guardlink lookup is read-only: it parses the project as parse and validate do and answers with the same pure lookup() the guardlink_lookup MCP tool uses, so it adds no input surface beyond the query text, which lookup's anchored patterns already bound",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 1587
+        "line": 1589
       }
     },
     {
       "description": "--baseline reads a file the caller names, relative to the cwd like any CLI path argument; it is parsed as JSON and only compared, never written or executed",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 1627
+        "line": 1629
       }
     },
     {
       "description": "ONE bound, applied before any renderer runs. `--intake` used to take the whole queue while --json and the table took -n, so the renderer built for the downstream consumer was the one that could not be asked for a bounded brief — `-n 3 --intake` printed all 142 on temporal. A per-renderer slice is the shape that drifts; a renderer added later inherits this one",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2219
+        "line": 2221
       }
     },
     {
       "description": "`key` is the claim key, the same one hypotheses-list/v1 carries and `hypothesis confirm`/`--from-scan` join on, so a consumer can address a queued claim instead of joining back to `hypothesis list` on (asset, threat, file, line). That join is positional and GAP-58 proved it unsafe: this population collides at the coarser (asset, threat, file) tier. The schema stays at v1 deliberately — the field is purely additive, nothing v1 carried is renamed or removed, and a consumer tells whether a build has it by the field's presence; bumping would strand consumers pinned to the v1 string for a change that breaks none of them",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2222
+        "line": 2224
       }
     },
     {
       "description": "`total` is the queue length before the bound, carried into all three renderers because a bounded queue that does not say it is bounded reads as the whole of what there is to test — the failure this guards is an operator handing bugb a 10-item plan off a 142-claim queue believing nothing else is outstanding. It is additive exactly as `key` is, so the schema stays at v1: nothing v1 carried is renamed or removed, and a consumer holding a page tells it apart from a whole queue by the field's presence",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2223
+        "line": 2225
       }
     },
     {
       "description": "`defaultVerifier` already returns `human:<name>` (src/parser/verify.ts:172), so prefixing it here recorded `human:human:<name>` — the form the ledger schema and this command's own --by help both say it is not. Do NOT 'repair' older entries that carry the doubled form: `by` is display and provenance metadata, never a join key — upsert and every reader match on the claim key — so pre-fix and post-fix entries coexist in one ledger and nothing stops matching. An explicit --by is passed through verbatim on this path, which is how `--by cxg:login-sqli` names its scheme",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2230
+        "line": 2232
       }
     },
     {
       "description": "Withheld is a fact about a CLAIM, not about a finding. Several findings can join to one claim — a stamped one beside an unstamped one during a cxg stamp rollout, or two templates probing the same exposure — so a per-finding list printed one claim's remediation command twice and, worse, could report a claim as skipped in the very run that wrote it. Keyed by record.key on the same rule `writes` uses, last occurrence kept because that is the entry the ledger ends up holding",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2238
+        "line": 2240
       }
     },
     {
       "description": "THE one calculation of where a line sits once the writes are done, used by every coordinate this command hands a user: the confirmations that landed, the ones already present, and the by-hand commands for both the withheld and the ambiguous. Each done.line is a PRE-write coordinate — descending order guarantees nothing at or above a target had been spliced when it was written — so an insertion at or at a lower number than a pre-write position pushes that position down by one. Only SUCCESSFUL writes are in `done`, so a write that threw shifts nothing, and with no --write it is empty and this is the identity. Two sites computing this independently is the shape that disagrees silently, and this command has already produced that defect twice",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2241
+        "line": 2243
       }
     },
     {
       "description": "Writes are applied per file in DESCENDING line order. Every record.line was resolved from the PRE-write model and writeConfirmedLine splices at line + 1, so an ascending pass shifts each later target in that file down by one: with consecutive @exposes lines the second write lands beneath the wrong claim's @exposes and its guards all pass, writing a confirmation against a claim the probe never tested. Inserting below a line never moves a line above it, so descending order cannot shift a target it has not written yet",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2245
+        "line": 2247
       }
     },
     {
       "description": "ONE CLAIM, ONE WRITE. Two findings can carry the same claim key — the ordinary shape when two cxg templates probe one exposure — and both resolve to the same record and fold into ONE ledger entry, so writing per finding attempted the same insertion twice and the second was refused as a failure. Keyed by record.key, keeping the LAST occurrence: upsert replaces the entry object on every call, so only the final one is the entry the ledger actually holds",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2246
+        "line": 2248
       }
     },
     {
       "description": "An exit code is a claim about what happened, and it has to be true in BOTH directions: honest about an under-write and honest about a success. A confirmation already in the source is the state we were asked to reach — from an earlier run, or a re-import of the same report — so it is separated from a real failure by the TYPE writeConfirmedLine returns, never by matching the wording of an error. Every remaining throw is a failure and still exits non-zero",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2249
+        "line": 2251
+      }
+    },
+    {
+      "description": "A confirmation that replaced an @verified in place moved no line, so it shifts nothing; it is reported after the writes through afterWrites like `present`, never as already confirmed, because it was not",
+      "location": {
+        "file": "src/cli/index.ts",
+        "line": 2253
       }
     },
     {
       "description": "Reconciled against what the writes actually did. A claim whose confirmation IS in the source — inserted just now or already there — was not withheld, whatever else joined to it coarsely, so it is neither told to the operator as skipped nor counted toward the exit status. The rule it serves is the one the exit check states: the code is a claim about what happened and has to be true in BOTH directions, and reporting a claim as withheld in the run that wrote it is the half that was still false",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2260
+        "line": 2264
       }
     },
     {
       "description": "An inserted @confirmed comes to rest directly above the line it displaced, so it is that line's new position less one — derived from afterWrites rather than counted a second way. Printed in reading order, not in the order the writes went in",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2262
+        "line": 2266
       }
     },
     {
       "description": "Said in terms of what is true rather than as an error: the confirmation is there. The line an already-present @confirmed was found at is a pre-write coordinate like any other — the scan that found it stops at the next @exposes, and descending order means every insertion so far sits below that — so it goes through the same afterWrites",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2265
+        "line": 2269
       }
     },
     {
       "description": "--write only inserts an UNCONTESTED key-verified confirmation. An @confirmed in source is a claim in this repository that the exposure was tested and proven — later scans, reviewers and the SARIF export all read it, and unlike a ledger entry it never expires. A location- or CWE-joined confirmation may be about a different exposure than the one probed (GAP-58), and a contested one came from a report that named two different claims at once, so identity is in doubt in both cases. Losing that throughput is the point: those are exactly the joins that can be wrong",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2267
+        "line": 2272
       }
     },
     {
       "description": "Reported AFTER the writes, at the line the withheld claim occupies once they have landed. Printing pre-write lines here handed the operator a command naming a line that this same run then moved: with consecutive @exposes the shifted line holds a DIFFERENT claim, resolveTarget finds exactly one @exposes there, and the operator writes a confirmation against an exposure the probe never tested — GAP-58 one layer out, in a human's fingers instead of ours. Documenting the hazard one block down was not guarding against it",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2268
+        "line": 2273
       }
     },
     {
       "description": "GAP-77: `hypothesis confirm` addresses a claim only as file:line, so every command printed here is position-dependent and is correct AT THE MOMENT OF PRINTING and no longer — a later write, or an edit, moves the target again. Tracked there, not widened here",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2269
+        "line": 2274
       }
     },
     {
       "description": "The candidates for an ambiguous finding are by-hand targets like the withheld ones, so they are emitted here rather than inside formatImport: that formatter runs BEFORE the writes, and a key-verified write higher up the same file moves an ambiguous candidate exactly as it moves a withheld claim. With consecutive @exposes the shifted line holds a DIFFERENT claim, resolveTarget finds exactly one @exposes there, and the operator records a confirmation against an exposure the probe never tested — GAP-58 through a human's fingers, on our own instruction. Stays on stdout, where it was",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2281
+        "line": 2286
       }
     },
     {
       "description": "GAP-77: `hypothesis confirm` addresses a claim only as file:line, so these are correct AT THE MOMENT OF PRINTING and no longer. That residue is the addressing scheme and is tracked there; a command this run itself invalidated is a different problem and is fixed here",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2282
+        "line": 2287
       }
     },
     {
       "description": "A scan whose findings were not all recorded exits non-zero: ambiguous, stale (the stamped claim is not in the model any more), malformed (a stamp arrived that is not a claim key) and unmatched each need a human, and a silent 0 would read as 'all imported'. A --write that withheld any confirmation is the same fact about the same run, so it exits non-zero too — PARTIALLY written included, not only the all-withheld case. The reader of this exit code is bravos, which orchestrates this loop and never sees the `! skipped` lines on stderr: give 0 two meanings and a half-written run is indistinguishable from a complete one, and the orchestrator proceeds believing the corpus carries confirmations that are not in it",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2287
+        "line": 2292
       }
     },
     {
       "description": "The by-hand path reads the same typed outcome as --from-scan. A claim whose source already carries this confirmation is in the state that was asked for, so it is reported and exits 0; it used to throw into the ✗ handler and exit non-zero on a run that changed nothing and needed to change nothing",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2299
+        "line": 2304
+      }
+    },
+    {
+      "description": "refute --write puts the refutation beside its claim as @verified, written from the ledger entry just recorded, so the source and the ledger say the same thing. An @verified already there is the asked-for state and exits 0; an @confirmed still there refuses, since removing a confirmed exploit is a person's act",
+      "location": {
+        "file": "src/cli/index.ts",
+        "line": 2309
+      }
+    },
+    {
+      "description": "Where a claim has no syntax tree (no grammar for the language), its anchor is a hash of the whole file, comments included, so the line just written expires the refutation it states. The outcome is re-recorded against the file as it now reads, with the same evidence: only a comment changed, and leaving it would make every such @verified stale on arrival",
+      "location": {
+        "file": "src/cli/index.ts",
+        "line": 2313
       }
     },
     {
       "description": "The accepted names and containers are INTERPOLATED from the one shared definition, not written out here. A hand-written copy drifts benignly when the definition widens (the help under-advertises) and harmfully when it narrows: the help then advertises a name the reader refuses, which is the one thing this definition exists to make impossible. The no-stamp banner in format.ts interpolates for the same reason, and both are pinned by tests that take the names out of the text and require the reader to accept them",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2326
+        "line": 2343
       }
     },
     {
       "description": "ONE string stating BOTH behaviours, because --write sits on `confirm` and genuinely serves both paths. An author writing against this flag reads --help, not our runtime output: 'inserts the @confirmed line' alone over-promises on the one surface that writes into someone else's repository, and an operator who believes every joined confirmation landed stops checking the ones that did not — which is exactly the knowledge the withholding rule exists to give them. Two per-path wordings were rejected for the reason this branch has already corrected on names, containers, grammars and positions: two descriptions of one thing can disagree, and one string cannot contradict itself",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2329
+        "line": 2346
       }
     },
     {
       "description": "translate --stdout: prints the generation-only template prompt for an agent already in session and launches no author; refused with --headless or any agent, IDE or clipboard flag",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 2503
+        "line": 2520
       }
     },
     {
       "description": "Displays ledger state (absent, corrupt, or counts) computed by the caller; this function performs no I/O of its own",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 4409
+        "line": 4432
       }
     },
     {
       "description": "Prints only what the payload already holds; no I/O here",
       "location": {
         "file": "src/cli/index.ts",
-        "line": 4512
+        "line": 4537
       }
     },
     {
@@ -10727,28 +10760,28 @@
       "description": "Stats mirror the model's own scope: on a --feature model these are the feature's numbers, and the dashboard suppresses the ones that only mean something project-wide",
       "location": {
         "file": "src/dashboard/data.ts",
-        "line": 129
+        "line": 131
       }
     },
     {
       "description": "Pure projection of record.blame; the summariser is shared with the CLI and the report so every surface agrees on the numbers",
       "location": {
         "file": "src/dashboard/data.ts",
-        "line": 371
+        "line": 374
       }
     },
     {
       "description": "Every item points somewhere: a hash route into the filtered view, a guardlink command, or both. Application verification actions use each selected member report and ledger path, never a cloned aggregate count",
       "location": {
         "file": "src/dashboard/data.ts",
-        "line": 503
+        "line": 506
       }
     },
     {
       "description": "Reads .guardlink/verified.json once; the classification itself is the parser's, not re-derived here",
       "location": {
         "file": "src/dashboard/data.ts",
-        "line": 670
+        "line": 673
       }
     },
     {
@@ -11088,6 +11121,13 @@
       }
     },
     {
+      "description": "The staleness rule for @verified: the line is only as good as a current refuted ledger outcome on its pair, the same anchor-and-digest rule that sends a refutation back to untested when the code changes. A warning, not an error: the source still parses; it overstates.",
+      "location": {
+        "file": "src/hypothesis/classify.ts",
+        "line": 177
+      }
+    },
+    {
       "description": "A confirmation is held to the same evidence bar the gate holds @confirmed to; a refutation needs evidence too, just not the same words, because 'the validator rejected it' is evidence of absence",
       "location": {
         "file": "src/hypothesis/commands.ts",
@@ -11127,6 +11167,20 @@
       "location": {
         "file": "src/hypothesis/commands.ts",
         "line": 23
+      }
+    },
+    {
+      "description": "verifiedLine() carries the refutation's evidence into source through the same oneLine/hostSafe/escapeDesc path confirmedLine uses, so a refute --write cannot place evidence text in code position any more than a confirm --write can.",
+      "location": {
+        "file": "src/hypothesis/commands.ts",
+        "line": 611
+      }
+    },
+    {
+      "description": "A refutation never removes an @confirmed: removing a confirmed exploit stays a person's act after the fix. A confirmation does replace an @verified, because a guard that no longer holds must stop claiming it does.",
+      "location": {
+        "file": "src/hypothesis/commands.ts",
+        "line": 647
       }
     },
     {
@@ -11280,21 +11334,28 @@
       "description": "Pure function; no I/O; operates on in-memory ThreatModel",
       "location": {
         "file": "src/mcp/lookup.ts",
-        "line": 28
+        "line": 29
       }
     },
     {
       "description": "`tickets` reports each ticket's state from ticketStatusResolver, the coverage module's own join, so lookup, lint and the dashboard agree on which tickets sit on a mitigated pair",
       "location": {
         "file": "src/mcp/lookup.ts",
-        "line": 29
+        "line": 30
       }
     },
     {
       "description": "The reach forms project the parsed model and add no input surface. `unentitled reaches` answers from findUnentitledReaches, the same join diff uses, so the two cannot disagree about can minus may; `ungated effects` answers from buildReachAnalysis, the block the model export carries",
       "location": {
         "file": "src/mcp/lookup.ts",
-        "line": 30
+        "line": 31
+      }
+    },
+    {
+      "description": "The refuted tests written back beside their claims; validate says which no longer have a current refutation behind them",
+      "location": {
+        "file": "src/mcp/lookup.ts",
+        "line": 209
       }
     },
     {
@@ -11315,35 +11376,35 @@
       "description": "A request written in a tool description is not a confirmation step, so no @gates is claimed here. The y/N prompt in guardlink clear guards the CLI route only; this handler never reaches it",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 1230
+        "line": 1231
       }
     },
     {
       "description": "The description asks for explicit human confirmation first; nothing in the handler can observe whether it happened, so no @gates is claimed",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 1357
+        "line": 1358
       }
     },
     {
       "description": "The human step is downstream of this effect: an @entitles reaches source only through guardlink entitle, which this server does not expose. It gates the grant, not the proposal file, so no @gates is claimed for this write",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 1438
+        "line": 1439
       }
     },
     {
       "description": "Non-mutating: computeBlame leaves the cached model untouched, so a later guardlink_parse in the same session never carries blame unasked. Nothing is written to the repository",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 1516
+        "line": 1517
       }
     },
     {
       "description": "Entitlement accepted by Animesh Srivastava on 2026-11-16 via guardlink entitle (proposal ent-mcp_agent.guardlink_application_view). Note: Explicit maintainer approval: \"grant the read option for agents to use guardlink - approve\". Approves only the connected MCP agent reading selected application semantics and member evidence; no write or execution capability is granted.",
       "location": {
         "file": "src/mcp/server.ts",
-        "line": 1555
+        "line": 1556
       }
     },
     {
@@ -11732,6 +11793,13 @@
       }
     },
     {
+      "description": "@verified mirrors @confirmed's operands without a severity: a held guard has no exploit to grade. Written only by hypothesis refute --write, from a ledger outcome.",
+      "location": {
+        "file": "src/parser/parse-line.ts",
+        "line": 137
+      }
+    },
+    {
       "description": "Scans standalone .gal files in addition to comment-based source annotations",
       "location": {
         "file": "src/parser/parse-project.ts",
@@ -11785,6 +11853,13 @@
       "location": {
         "file": "src/parser/reanchor.ts",
         "line": 22
+      }
+    },
+    {
+      "description": "Only an anchor resolved to this same symbol counts: when symbol: did not resolve, the parse falls back to the anchor enclosing line:, which contains it by construction and would excuse real drift",
+      "location": {
+        "file": "src/parser/reanchor.ts",
+        "line": 139
       }
     },
     {
@@ -11987,7 +12062,7 @@
       "description": "AI credit is what a commit declared in a trailer, never detected from code; a claim whose commits carry no trailer stays human. Every degraded status is listed so the reader never mistakes an unattributed claim for a clean one",
       "location": {
         "file": "src/report/report.ts",
-        "line": 1587
+        "line": 1605
       }
     },
     {
@@ -12099,21 +12174,21 @@
       "description": "Non-mutating on purpose: ctx.model is reused by every later command, and /blame must not make /report carry attribution unasked",
       "location": {
         "file": "src/tui/commands.ts",
-        "line": 1018
+        "line": 1024
       }
     },
     {
       "description": "Derived query over @flows and @mitigates; every hop it prints is an existing annotation location, so a finding here cannot cite a line that was never written",
       "location": {
         "file": "src/tui/commands.ts",
-        "line": 1091
+        "line": 1097
       }
     },
     {
       "description": "/dashboard opens the written file with spawn and an argument array; the project path never passes through a shell",
       "location": {
         "file": "src/tui/commands.ts",
-        "line": 2016
+        "line": 2022
       }
     },
     {
@@ -12167,7 +12242,7 @@
     }
   ],
   "coverage": {
-    "annotation_count": 1217,
+    "annotation_count": 1227,
     "coverage_percent": 92
   },
   "annotation_scope": {
@@ -12490,7 +12565,7 @@
         "bytes": 4295,
         "guardlink_block": {
           "line": 1,
-          "stamp": "sha256-v3:67315d0b478af7316d6618a474e6bb5adc651110d3c9233a4615f2b6797f5c89",
+          "stamp": "sha256-v3:715d6643a41c3aa6d51fbcc0fbcd96ff0fd7899766a156d7b05078ba9410f64e",
           "agent_config_stamp": "sha256-v1:8f2ce3fa1530ad95a97dc18a67880c540362808b95d3b0cb79f5c973e6427d25",
           "current": false
         },
@@ -12506,7 +12581,7 @@
         "bytes": 4378,
         "guardlink_block": {
           "line": 7,
-          "stamp": "sha256-v3:67315d0b478af7316d6618a474e6bb5adc651110d3c9233a4615f2b6797f5c89",
+          "stamp": "sha256-v3:715d6643a41c3aa6d51fbcc0fbcd96ff0fd7899766a156d7b05078ba9410f64e",
           "agent_config_stamp": "sha256-v1:8f2ce3fa1530ad95a97dc18a67880c540362808b95d3b0cb79f5c973e6427d25",
           "current": false
         },
@@ -12523,7 +12598,7 @@
         "bytes": 4332,
         "guardlink_block": {
           "line": 3,
-          "stamp": "sha256-v3:67315d0b478af7316d6618a474e6bb5adc651110d3c9233a4615f2b6797f5c89",
+          "stamp": "sha256-v3:715d6643a41c3aa6d51fbcc0fbcd96ff0fd7899766a156d7b05078ba9410f64e",
           "agent_config_stamp": "sha256-v1:8f2ce3fa1530ad95a97dc18a67880c540362808b95d3b0cb79f5c973e6427d25",
           "current": false
         },
@@ -12540,7 +12615,7 @@
         "bytes": 4332,
         "guardlink_block": {
           "line": 3,
-          "stamp": "sha256-v3:67315d0b478af7316d6618a474e6bb5adc651110d3c9233a4615f2b6797f5c89",
+          "stamp": "sha256-v3:715d6643a41c3aa6d51fbcc0fbcd96ff0fd7899766a156d7b05078ba9410f64e",
           "agent_config_stamp": "sha256-v1:8f2ce3fa1530ad95a97dc18a67880c540362808b95d3b0cb79f5c973e6427d25",
           "current": false
         },
@@ -12556,7 +12631,7 @@
         "bytes": 4295,
         "guardlink_block": {
           "line": 1,
-          "stamp": "sha256-v3:67315d0b478af7316d6618a474e6bb5adc651110d3c9233a4615f2b6797f5c89",
+          "stamp": "sha256-v3:715d6643a41c3aa6d51fbcc0fbcd96ff0fd7899766a156d7b05078ba9410f64e",
           "agent_config_stamp": "sha256-v1:8f2ce3fa1530ad95a97dc18a67880c540362808b95d3b0cb79f5c973e6427d25",
           "current": false
         },
@@ -12575,7 +12650,7 @@
         "bytes": 4972,
         "guardlink_block": {
           "line": 3,
-          "stamp": "sha256-v3:67315d0b478af7316d6618a474e6bb5adc651110d3c9233a4615f2b6797f5c89",
+          "stamp": "sha256-v3:715d6643a41c3aa6d51fbcc0fbcd96ff0fd7899766a156d7b05078ba9410f64e",
           "agent_config_stamp": "sha256-v1:8f2ce3fa1530ad95a97dc18a67880c540362808b95d3b0cb79f5c973e6427d25",
           "current": false
         },
@@ -12592,7 +12667,7 @@
         "bytes": 4332,
         "guardlink_block": {
           "line": 3,
-          "stamp": "sha256-v3:67315d0b478af7316d6618a474e6bb5adc651110d3c9233a4615f2b6797f5c89",
+          "stamp": "sha256-v3:715d6643a41c3aa6d51fbcc0fbcd96ff0fd7899766a156d7b05078ba9410f64e",
           "agent_config_stamp": "sha256-v1:8f2ce3fa1530ad95a97dc18a67880c540362808b95d3b0cb79f5c973e6427d25",
           "current": false
         },
@@ -12777,7 +12852,7 @@
         "index": 3,
         "claim_key": "b8dd2f480ef8fdb82fcdaf40e5a325ec8084d816afc883dfd14f2480de63b4d2:0",
         "file": "src/mcp/server.ts",
-        "line": 407,
+        "line": 408,
         "verb": "agents",
         "actor": "#mcp-agent",
         "agent": true,
@@ -12792,7 +12867,7 @@
             "index": 6,
             "claim_key": "bc09ea25faa7304f7642243a5c0b1536bd03a8deeb79b7c1487c3a99b54d2ad8:0",
             "file": "src/mcp/server.ts",
-            "line": 408,
+            "line": 409,
             "effect": "execute",
             "asset": "#codegraph",
             "identity": null,
@@ -12804,7 +12879,7 @@
         "index": 4,
         "claim_key": "588e636271b38fabf4c562ba5d3e2f3ad9cab9342724b446eed1e318cad29ed9:0",
         "file": "src/mcp/server.ts",
-        "line": 491,
+        "line": 492,
         "verb": "agents",
         "actor": "#mcp-agent",
         "agent": true,
@@ -12820,7 +12895,7 @@
         "index": 5,
         "claim_key": "5e1f46eb97804c2c47ab6701b1c3cf5c2da623f510f1a1a412a0aeaa471fb75b:0",
         "file": "src/mcp/server.ts",
-        "line": 514,
+        "line": 515,
         "verb": "agents",
         "actor": "#mcp-agent",
         "agent": true,
@@ -12835,7 +12910,7 @@
             "index": 7,
             "claim_key": "9217d4666f41da6a0873736cebfc2eb2e2ed514263edb5b199028cf7eee747e3:0",
             "file": "src/mcp/server.ts",
-            "line": 515,
+            "line": 516,
             "effect": "execute",
             "asset": "#codegraph",
             "identity": null,
@@ -12847,7 +12922,7 @@
         "index": 6,
         "claim_key": "855b841ea511bb398a2c242e43ef6d5a59414868a24320de50065b9680a27063:0",
         "file": "src/mcp/server.ts",
-        "line": 565,
+        "line": 566,
         "verb": "agents",
         "actor": "#mcp-agent",
         "agent": true,
@@ -12862,7 +12937,7 @@
             "index": 8,
             "claim_key": "2490627f041c6a47745bdbe844a87d56677d2ad84c34b26ddb0f1e35c1a750a1:0",
             "file": "src/mcp/server.ts",
-            "line": 566,
+            "line": 567,
             "effect": "execute",
             "asset": "#codegraph",
             "identity": null,
@@ -12874,7 +12949,7 @@
         "index": 7,
         "claim_key": "88f3c69fc5a976233087165f4be41477e9c16ef8e9c0475d5317b7f64bda0067:0",
         "file": "src/mcp/server.ts",
-        "line": 586,
+        "line": 587,
         "verb": "agents",
         "actor": "#mcp-agent",
         "agent": true,
@@ -12890,7 +12965,7 @@
         "index": 8,
         "claim_key": "bd7ead7129117b500aace0c891337448439cbe16fe46718fb121b1eff0b8f128:0",
         "file": "src/mcp/server.ts",
-        "line": 608,
+        "line": 609,
         "verb": "agents",
         "actor": "#mcp-agent",
         "agent": true,
@@ -12906,7 +12981,7 @@
         "index": 9,
         "claim_key": "799753851b400f5aba525e4227266218ed66a430ee73f05dd1d5028c82dc6d95:0",
         "file": "src/mcp/server.ts",
-        "line": 643,
+        "line": 644,
         "verb": "agents",
         "actor": "#mcp-agent",
         "agent": true,
@@ -12922,7 +12997,7 @@
         "index": 10,
         "claim_key": "3630e23bc2de9ca01c8139f2d10a448155ad7a83efc09e3ef1d7d61a323ef1fe:0",
         "file": "src/mcp/server.ts",
-        "line": 700,
+        "line": 701,
         "verb": "agents",
         "actor": "#mcp-agent",
         "agent": true,
@@ -12937,7 +13012,7 @@
             "index": 9,
             "claim_key": "63c290366792b66435a596becf85baebfa7b8e60d8f18031d9cdf785ea0a1a46:0",
             "file": "src/mcp/server.ts",
-            "line": 701,
+            "line": 702,
             "effect": "write",
             "asset": "#mcp",
             "identity": null,
@@ -12949,7 +13024,7 @@
         "index": 11,
         "claim_key": "49f0a864edd0577d16c1b52c58eb52058a2fca03ca61c2ca4dc2a5deab45edff:0",
         "file": "src/mcp/server.ts",
-        "line": 740,
+        "line": 741,
         "verb": "agents",
         "actor": "#mcp-agent",
         "agent": true,
@@ -12964,7 +13039,7 @@
             "index": 10,
             "claim_key": "868ef839ea6ee91c4f22cdc6236f0ce0e594208f7097130ba9ca7be0ca22e8ee:0",
             "file": "src/mcp/server.ts",
-            "line": 741,
+            "line": 742,
             "effect": "write",
             "asset": "#mcp",
             "identity": null,
@@ -12976,7 +13051,7 @@
         "index": 12,
         "claim_key": "c15e77a7b55868147f4cc533ef3ef4aa671a44455922727d34b5164a57d37e08:0",
         "file": "src/mcp/server.ts",
-        "line": 779,
+        "line": 780,
         "verb": "agents",
         "actor": "#mcp-agent",
         "agent": true,
@@ -12991,7 +13066,7 @@
             "index": 11,
             "claim_key": "a6e7ddb8d4341973c1310ef86004d2051bcf414518f2a94f8278d0d287179938:0",
             "file": "src/mcp/server.ts",
-            "line": 780,
+            "line": 781,
             "effect": "spend",
             "asset": "#llm-client",
             "identity": null,
@@ -13001,7 +13076,7 @@
             "index": 12,
             "claim_key": "6c455d802b1b0feb059e89534744b84248cc646b76813084bc919bca4eb05171:0",
             "file": "src/mcp/server.ts",
-            "line": 781,
+            "line": 782,
             "effect": "write",
             "asset": "#llm-client",
             "identity": null,
@@ -13013,7 +13088,7 @@
         "index": 13,
         "claim_key": "a6973d206595615059912d4b881800db7371f738af4a05e8b4ebc6b80bc338ea:0",
         "file": "src/mcp/server.ts",
-        "line": 872,
+        "line": 873,
         "verb": "agents",
         "actor": "#mcp-agent",
         "agent": true,
@@ -13028,7 +13103,7 @@
             "index": 13,
             "claim_key": "803522113bac718d28f1874bb98b569db256fba20f96c10ebf4a02408fd07456:0",
             "file": "src/mcp/server.ts",
-            "line": 874,
+            "line": 875,
             "effect": "execute",
             "asset": "#codegraph",
             "identity": null,
@@ -13040,7 +13115,7 @@
         "index": 14,
         "claim_key": "4562702a452d5b22598366fd1c613f1dea3a4ba286f6de4b66a602af53c283d9:0",
         "file": "src/mcp/server.ts",
-        "line": 936,
+        "line": 937,
         "verb": "agents",
         "actor": "#mcp-agent",
         "agent": true,
@@ -13055,7 +13130,7 @@
             "index": 14,
             "claim_key": "549459e8eb6d8bdb07927855b2c3a2582ab5a4368762abe9b451fe78074076e3:0",
             "file": "src/mcp/server.ts",
-            "line": 937,
+            "line": 938,
             "effect": "read",
             "asset": "#agent-launcher",
             "identity": null,
@@ -13065,7 +13140,7 @@
             "index": 15,
             "claim_key": "068f750d1000c0b1c32ec5725057081fa7117246c418b707295685ae4a161da9:0",
             "file": "src/mcp/server.ts",
-            "line": 938,
+            "line": 939,
             "effect": "execute",
             "asset": "#codegraph",
             "identity": null,
@@ -13077,7 +13152,7 @@
         "index": 15,
         "claim_key": "ff64ab33ac67ba1c8a662a4c057cd790c30bf299bc05e384ed7a3f769c553078:0",
         "file": "src/mcp/server.ts",
-        "line": 986,
+        "line": 987,
         "verb": "agents",
         "actor": "#mcp-agent",
         "agent": true,
@@ -13092,7 +13167,7 @@
             "index": 16,
             "claim_key": "2064512115da1bac005836e95e7c917c4c4054ae905d12db5fc7c3453c00015c:0",
             "file": "src/mcp/server.ts",
-            "line": 987,
+            "line": 988,
             "effect": "write",
             "asset": "#report",
             "identity": null,
@@ -13104,7 +13179,7 @@
         "index": 16,
         "claim_key": "7a126dc76d770d0c9007aa862d76b669a24c58c1e4a6323d52371b105875748f:0",
         "file": "src/mcp/server.ts",
-        "line": 1036,
+        "line": 1037,
         "verb": "agents",
         "actor": "#mcp-agent",
         "agent": true,
@@ -13119,7 +13194,7 @@
             "index": 17,
             "claim_key": "44a5b83f02f727ca8086e835b926a257469560526301779e5be0829ee14305b6:0",
             "file": "src/mcp/server.ts",
-            "line": 1037,
+            "line": 1038,
             "effect": "write",
             "asset": "#dashboard",
             "identity": null,
@@ -13131,7 +13206,7 @@
         "index": 17,
         "claim_key": "d22134e49197f9c4e3f0a7bd7583230fd2f87d03625151352d05e6146e24eb0c:0",
         "file": "src/mcp/server.ts",
-        "line": 1076,
+        "line": 1077,
         "verb": "agents",
         "actor": "#mcp-agent",
         "agent": true,
@@ -13146,7 +13221,7 @@
             "index": 18,
             "claim_key": "78fbf2bf0cf1af3a4c85845a04400e4c93792c36be826d060291a544dad72c1f:0",
             "file": "src/mcp/server.ts",
-            "line": 1077,
+            "line": 1078,
             "effect": "write",
             "asset": "#sarif",
             "identity": null,
@@ -13158,7 +13233,7 @@
         "index": 18,
         "claim_key": "ea08536f7324089f0430241011ccbf790c8536c51373d82ffdabc42f121320fd:0",
         "file": "src/mcp/server.ts",
-        "line": 1117,
+        "line": 1118,
         "verb": "agents",
         "actor": "#mcp-agent",
         "agent": true,
@@ -13173,7 +13248,7 @@
             "index": 19,
             "claim_key": "a71752e15dd0506b7fda7096a0e110aee424ed932dd0d8bc5b1405d747ceb978:0",
             "file": "src/mcp/server.ts",
-            "line": 1118,
+            "line": 1119,
             "effect": "execute",
             "asset": "#diff",
             "identity": null,
@@ -13185,7 +13260,7 @@
         "index": 19,
         "claim_key": "45acb0afc17d426307ce719ead3e47dcf9af626fa0c4df9b2784b806480907e0:0",
         "file": "src/mcp/server.ts",
-        "line": 1148,
+        "line": 1149,
         "verb": "agents",
         "actor": "#mcp-agent",
         "agent": true,
@@ -13201,7 +13276,7 @@
         "index": 20,
         "claim_key": "f735601acc8a431d40f8e21c3c42c179fcb1a7e6d90a44538639bee0f3b9a7a2:0",
         "file": "src/mcp/server.ts",
-        "line": 1179,
+        "line": 1180,
         "verb": "agents",
         "actor": "#mcp-agent",
         "agent": true,
@@ -13217,7 +13292,7 @@
         "index": 21,
         "claim_key": "efc01508dccc52fe7697d70af483bddbbcfb1211cc3b37879d2347081b0cb731:0",
         "file": "src/mcp/server.ts",
-        "line": 1199,
+        "line": 1200,
         "verb": "agents",
         "actor": "#mcp-agent",
         "agent": true,
@@ -13232,7 +13307,7 @@
             "index": 20,
             "claim_key": "2fb1a502e13288f70c9cb87faa66fe9915d91c29822ea38cb82e4a7cbc1be461:0",
             "file": "src/mcp/server.ts",
-            "line": 1200,
+            "line": 1201,
             "effect": "write",
             "asset": "#init",
             "identity": null,
@@ -13244,7 +13319,7 @@
         "index": 22,
         "claim_key": "5ecd449f94e52152aa1bc3bda07bea797b463ade0fa58d73492652aefc973d46:0",
         "file": "src/mcp/server.ts",
-        "line": 1227,
+        "line": 1228,
         "verb": "agents",
         "actor": "#mcp-agent",
         "agent": true,
@@ -13259,7 +13334,7 @@
             "index": 21,
             "claim_key": "eac300b512668e74ab7835493729812089c18eefaa6d5e68152f33d9188b3b74:0",
             "file": "src/mcp/server.ts",
-            "line": 1228,
+            "line": 1229,
             "effect": "delete",
             "asset": "#parser",
             "identity": null,
@@ -13271,7 +13346,7 @@
         "index": 23,
         "claim_key": "e4ade699d1309ab3b0407767b1513010c4983e92389c203fcc5f0564f5cca895:0",
         "file": "src/mcp/server.ts",
-        "line": 1272,
+        "line": 1273,
         "verb": "agents",
         "actor": "#mcp-agent",
         "agent": true,
@@ -13287,7 +13362,7 @@
         "index": 24,
         "claim_key": "c974c8a9dab69272bb9c212b4b13d60f37bc92a6924158381379839840a3e89b:0",
         "file": "src/mcp/server.ts",
-        "line": 1310,
+        "line": 1311,
         "verb": "agents",
         "actor": "#mcp-agent",
         "agent": true,
@@ -13303,7 +13378,7 @@
         "index": 25,
         "claim_key": "4e5c04b869c79bea2ed74f84da3bfa3bc6b62cedbb219f09d87d4228e7c15046:0",
         "file": "src/mcp/server.ts",
-        "line": 1353,
+        "line": 1354,
         "verb": "agents",
         "actor": "#mcp-agent",
         "agent": true,
@@ -13318,7 +13393,7 @@
             "index": 22,
             "claim_key": "28945705264231e244536c0af3a94b7d293f945d0f9af4e0398f035bbd77253a:0",
             "file": "src/mcp/server.ts",
-            "line": 1354,
+            "line": 1355,
             "effect": "write",
             "asset": "#mcp",
             "identity": null,
@@ -13328,7 +13403,7 @@
             "index": 23,
             "claim_key": "ab2dab6d66697fa7a0e27c197a270392a2b39ba10dfa095a3ba998a61695d04d:0",
             "file": "src/mcp/server.ts",
-            "line": 1355,
+            "line": 1356,
             "effect": "write",
             "asset": "#init",
             "identity": null,
@@ -13340,7 +13415,7 @@
         "index": 26,
         "claim_key": "fc9ef3e98701b0173488673f294da1661b89aecad0cb4e1ebf439ae27e9be0d6:0",
         "file": "src/mcp/server.ts",
-        "line": 1436,
+        "line": 1437,
         "verb": "agents",
         "actor": "#mcp-agent",
         "agent": true,
@@ -13355,7 +13430,7 @@
             "index": 24,
             "claim_key": "8183ea5ee88b174ae086a3c287d129c1965b9f099b7cba46e9d0e2b55022cc87:0",
             "file": "src/mcp/server.ts",
-            "line": 1437,
+            "line": 1438,
             "effect": "write",
             "asset": "#mcp",
             "identity": null,
@@ -13367,7 +13442,7 @@
         "index": 27,
         "claim_key": "91bdd93245bb6b8c8293c4c330158c3502a6345021d41bb4c464ff19abdc9c31:0",
         "file": "src/mcp/server.ts",
-        "line": 1485,
+        "line": 1486,
         "verb": "agents",
         "actor": "#mcp-agent",
         "agent": true,
@@ -13383,7 +13458,7 @@
         "index": 28,
         "claim_key": "a4b86df38204e3e92bc1f5c699ddcd23dfea1309ccb30841e49d79ea911b7343:0",
         "file": "src/mcp/server.ts",
-        "line": 1517,
+        "line": 1518,
         "verb": "agents",
         "actor": "#mcp-agent",
         "agent": true,
@@ -13398,7 +13473,7 @@
             "index": 25,
             "claim_key": "06f72d1bfab16365d35444d7946ea53b1d210f7610515c7929b279edbe45097d:0",
             "file": "src/mcp/server.ts",
-            "line": 1518,
+            "line": 1519,
             "effect": "execute",
             "asset": "#blame",
             "identity": null,
@@ -13410,7 +13485,7 @@
         "index": 30,
         "claim_key": "af84513f53c7113ca68b525bb89a3dc4f694e99faaa0bd3be45d6a7b51f36565:0",
         "file": "src/mcp/server.ts",
-        "line": 1570,
+        "line": 1571,
         "verb": "agents",
         "actor": "#mcp-agent",
         "agent": true,
@@ -13498,7 +13573,7 @@
         "index": 6,
         "claim_key": "bc09ea25faa7304f7642243a5c0b1536bd03a8deeb79b7c1487c3a99b54d2ad8:0",
         "file": "src/mcp/server.ts",
-        "line": 408,
+        "line": 409,
         "effect": "execute",
         "asset": "#codegraph",
         "identity": null,
@@ -13511,7 +13586,7 @@
             "index": 3,
             "claim_key": "b8dd2f480ef8fdb82fcdaf40e5a325ec8084d816afc883dfd14f2480de63b4d2:0",
             "file": "src/mcp/server.ts",
-            "line": 407,
+            "line": 408,
             "verb": "agents",
             "actor": "#mcp-agent",
             "agent": true,
@@ -13527,7 +13602,7 @@
         "index": 7,
         "claim_key": "9217d4666f41da6a0873736cebfc2eb2e2ed514263edb5b199028cf7eee747e3:0",
         "file": "src/mcp/server.ts",
-        "line": 515,
+        "line": 516,
         "effect": "execute",
         "asset": "#codegraph",
         "identity": null,
@@ -13540,7 +13615,7 @@
             "index": 5,
             "claim_key": "5e1f46eb97804c2c47ab6701b1c3cf5c2da623f510f1a1a412a0aeaa471fb75b:0",
             "file": "src/mcp/server.ts",
-            "line": 514,
+            "line": 515,
             "verb": "agents",
             "actor": "#mcp-agent",
             "agent": true,
@@ -13556,7 +13631,7 @@
         "index": 8,
         "claim_key": "2490627f041c6a47745bdbe844a87d56677d2ad84c34b26ddb0f1e35c1a750a1:0",
         "file": "src/mcp/server.ts",
-        "line": 566,
+        "line": 567,
         "effect": "execute",
         "asset": "#codegraph",
         "identity": null,
@@ -13569,7 +13644,7 @@
             "index": 6,
             "claim_key": "855b841ea511bb398a2c242e43ef6d5a59414868a24320de50065b9680a27063:0",
             "file": "src/mcp/server.ts",
-            "line": 565,
+            "line": 566,
             "verb": "agents",
             "actor": "#mcp-agent",
             "agent": true,
@@ -13585,7 +13660,7 @@
         "index": 9,
         "claim_key": "63c290366792b66435a596becf85baebfa7b8e60d8f18031d9cdf785ea0a1a46:0",
         "file": "src/mcp/server.ts",
-        "line": 701,
+        "line": 702,
         "effect": "write",
         "asset": "#mcp",
         "identity": null,
@@ -13598,7 +13673,7 @@
             "index": 10,
             "claim_key": "3630e23bc2de9ca01c8139f2d10a448155ad7a83efc09e3ef1d7d61a323ef1fe:0",
             "file": "src/mcp/server.ts",
-            "line": 700,
+            "line": 701,
             "verb": "agents",
             "actor": "#mcp-agent",
             "agent": true,
@@ -13614,7 +13689,7 @@
         "index": 10,
         "claim_key": "868ef839ea6ee91c4f22cdc6236f0ce0e594208f7097130ba9ca7be0ca22e8ee:0",
         "file": "src/mcp/server.ts",
-        "line": 741,
+        "line": 742,
         "effect": "write",
         "asset": "#mcp",
         "identity": null,
@@ -13627,7 +13702,7 @@
             "index": 11,
             "claim_key": "49f0a864edd0577d16c1b52c58eb52058a2fca03ca61c2ca4dc2a5deab45edff:0",
             "file": "src/mcp/server.ts",
-            "line": 740,
+            "line": 741,
             "verb": "agents",
             "actor": "#mcp-agent",
             "agent": true,
@@ -13643,7 +13718,7 @@
         "index": 11,
         "claim_key": "a6e7ddb8d4341973c1310ef86004d2051bcf414518f2a94f8278d0d287179938:0",
         "file": "src/mcp/server.ts",
-        "line": 780,
+        "line": 781,
         "effect": "spend",
         "asset": "#llm-client",
         "identity": null,
@@ -13654,7 +13729,7 @@
             "index": 0,
             "claim_key": "503ac678ce273bffe248b555c19dbf114b1b04dd67f70b271548e9e8b10a8ff0:0",
             "file": "src/mcp/server.ts",
-            "line": 782,
+            "line": 783,
             "asset": "#llm-client",
             "approver": "#local-dev",
             "capability": "guardlink_threat_report",
@@ -13667,7 +13742,7 @@
             "index": 12,
             "claim_key": "c15e77a7b55868147f4cc533ef3ef4aa671a44455922727d34b5164a57d37e08:0",
             "file": "src/mcp/server.ts",
-            "line": 779,
+            "line": 780,
             "verb": "agents",
             "actor": "#mcp-agent",
             "agent": true,
@@ -13683,7 +13758,7 @@
         "index": 12,
         "claim_key": "6c455d802b1b0feb059e89534744b84248cc646b76813084bc919bca4eb05171:0",
         "file": "src/mcp/server.ts",
-        "line": 781,
+        "line": 782,
         "effect": "write",
         "asset": "#llm-client",
         "identity": null,
@@ -13694,7 +13769,7 @@
             "index": 0,
             "claim_key": "503ac678ce273bffe248b555c19dbf114b1b04dd67f70b271548e9e8b10a8ff0:0",
             "file": "src/mcp/server.ts",
-            "line": 782,
+            "line": 783,
             "asset": "#llm-client",
             "approver": "#local-dev",
             "capability": "guardlink_threat_report",
@@ -13707,7 +13782,7 @@
             "index": 12,
             "claim_key": "c15e77a7b55868147f4cc533ef3ef4aa671a44455922727d34b5164a57d37e08:0",
             "file": "src/mcp/server.ts",
-            "line": 779,
+            "line": 780,
             "verb": "agents",
             "actor": "#mcp-agent",
             "agent": true,
@@ -13723,7 +13798,7 @@
         "index": 13,
         "claim_key": "803522113bac718d28f1874bb98b569db256fba20f96c10ebf4a02408fd07456:0",
         "file": "src/mcp/server.ts",
-        "line": 874,
+        "line": 875,
         "effect": "execute",
         "asset": "#codegraph",
         "identity": null,
@@ -13736,7 +13811,7 @@
             "index": 13,
             "claim_key": "a6973d206595615059912d4b881800db7371f738af4a05e8b4ebc6b80bc338ea:0",
             "file": "src/mcp/server.ts",
-            "line": 872,
+            "line": 873,
             "verb": "agents",
             "actor": "#mcp-agent",
             "agent": true,
@@ -13752,7 +13827,7 @@
         "index": 15,
         "claim_key": "068f750d1000c0b1c32ec5725057081fa7117246c418b707295685ae4a161da9:0",
         "file": "src/mcp/server.ts",
-        "line": 938,
+        "line": 939,
         "effect": "execute",
         "asset": "#codegraph",
         "identity": null,
@@ -13765,7 +13840,7 @@
             "index": 14,
             "claim_key": "4562702a452d5b22598366fd1c613f1dea3a4ba286f6de4b66a602af53c283d9:0",
             "file": "src/mcp/server.ts",
-            "line": 936,
+            "line": 937,
             "verb": "agents",
             "actor": "#mcp-agent",
             "agent": true,
@@ -13781,7 +13856,7 @@
         "index": 16,
         "claim_key": "2064512115da1bac005836e95e7c917c4c4054ae905d12db5fc7c3453c00015c:0",
         "file": "src/mcp/server.ts",
-        "line": 987,
+        "line": 988,
         "effect": "write",
         "asset": "#report",
         "identity": null,
@@ -13794,7 +13869,7 @@
             "index": 15,
             "claim_key": "ff64ab33ac67ba1c8a662a4c057cd790c30bf299bc05e384ed7a3f769c553078:0",
             "file": "src/mcp/server.ts",
-            "line": 986,
+            "line": 987,
             "verb": "agents",
             "actor": "#mcp-agent",
             "agent": true,
@@ -13810,7 +13885,7 @@
         "index": 17,
         "claim_key": "44a5b83f02f727ca8086e835b926a257469560526301779e5be0829ee14305b6:0",
         "file": "src/mcp/server.ts",
-        "line": 1037,
+        "line": 1038,
         "effect": "write",
         "asset": "#dashboard",
         "identity": null,
@@ -13823,7 +13898,7 @@
             "index": 16,
             "claim_key": "7a126dc76d770d0c9007aa862d76b669a24c58c1e4a6323d52371b105875748f:0",
             "file": "src/mcp/server.ts",
-            "line": 1036,
+            "line": 1037,
             "verb": "agents",
             "actor": "#mcp-agent",
             "agent": true,
@@ -13839,7 +13914,7 @@
         "index": 18,
         "claim_key": "78fbf2bf0cf1af3a4c85845a04400e4c93792c36be826d060291a544dad72c1f:0",
         "file": "src/mcp/server.ts",
-        "line": 1077,
+        "line": 1078,
         "effect": "write",
         "asset": "#sarif",
         "identity": null,
@@ -13852,7 +13927,7 @@
             "index": 17,
             "claim_key": "d22134e49197f9c4e3f0a7bd7583230fd2f87d03625151352d05e6146e24eb0c:0",
             "file": "src/mcp/server.ts",
-            "line": 1076,
+            "line": 1077,
             "verb": "agents",
             "actor": "#mcp-agent",
             "agent": true,
@@ -13868,7 +13943,7 @@
         "index": 19,
         "claim_key": "a71752e15dd0506b7fda7096a0e110aee424ed932dd0d8bc5b1405d747ceb978:0",
         "file": "src/mcp/server.ts",
-        "line": 1118,
+        "line": 1119,
         "effect": "execute",
         "asset": "#diff",
         "identity": null,
@@ -13881,7 +13956,7 @@
             "index": 18,
             "claim_key": "ea08536f7324089f0430241011ccbf790c8536c51373d82ffdabc42f121320fd:0",
             "file": "src/mcp/server.ts",
-            "line": 1117,
+            "line": 1118,
             "verb": "agents",
             "actor": "#mcp-agent",
             "agent": true,
@@ -13897,7 +13972,7 @@
         "index": 20,
         "claim_key": "2fb1a502e13288f70c9cb87faa66fe9915d91c29822ea38cb82e4a7cbc1be461:0",
         "file": "src/mcp/server.ts",
-        "line": 1200,
+        "line": 1201,
         "effect": "write",
         "asset": "#init",
         "identity": null,
@@ -13910,7 +13985,7 @@
             "index": 21,
             "claim_key": "efc01508dccc52fe7697d70af483bddbbcfb1211cc3b37879d2347081b0cb731:0",
             "file": "src/mcp/server.ts",
-            "line": 1199,
+            "line": 1200,
             "verb": "agents",
             "actor": "#mcp-agent",
             "agent": true,
@@ -13926,7 +14001,7 @@
         "index": 21,
         "claim_key": "eac300b512668e74ab7835493729812089c18eefaa6d5e68152f33d9188b3b74:0",
         "file": "src/mcp/server.ts",
-        "line": 1228,
+        "line": 1229,
         "effect": "delete",
         "asset": "#parser",
         "identity": null,
@@ -13939,7 +14014,7 @@
             "index": 22,
             "claim_key": "5ecd449f94e52152aa1bc3bda07bea797b463ade0fa58d73492652aefc973d46:0",
             "file": "src/mcp/server.ts",
-            "line": 1227,
+            "line": 1228,
             "verb": "agents",
             "actor": "#mcp-agent",
             "agent": true,
@@ -13955,7 +14030,7 @@
         "index": 22,
         "claim_key": "28945705264231e244536c0af3a94b7d293f945d0f9af4e0398f035bbd77253a:0",
         "file": "src/mcp/server.ts",
-        "line": 1354,
+        "line": 1355,
         "effect": "write",
         "asset": "#mcp",
         "identity": null,
@@ -13968,7 +14043,7 @@
             "index": 25,
             "claim_key": "4e5c04b869c79bea2ed74f84da3bfa3bc6b62cedbb219f09d87d4228e7c15046:0",
             "file": "src/mcp/server.ts",
-            "line": 1353,
+            "line": 1354,
             "verb": "agents",
             "actor": "#mcp-agent",
             "agent": true,
@@ -13984,7 +14059,7 @@
         "index": 23,
         "claim_key": "ab2dab6d66697fa7a0e27c197a270392a2b39ba10dfa095a3ba998a61695d04d:0",
         "file": "src/mcp/server.ts",
-        "line": 1355,
+        "line": 1356,
         "effect": "write",
         "asset": "#init",
         "identity": null,
@@ -13997,7 +14072,7 @@
             "index": 25,
             "claim_key": "4e5c04b869c79bea2ed74f84da3bfa3bc6b62cedbb219f09d87d4228e7c15046:0",
             "file": "src/mcp/server.ts",
-            "line": 1353,
+            "line": 1354,
             "verb": "agents",
             "actor": "#mcp-agent",
             "agent": true,
@@ -14013,7 +14088,7 @@
         "index": 24,
         "claim_key": "8183ea5ee88b174ae086a3c287d129c1965b9f099b7cba46e9d0e2b55022cc87:0",
         "file": "src/mcp/server.ts",
-        "line": 1437,
+        "line": 1438,
         "effect": "write",
         "asset": "#mcp",
         "identity": null,
@@ -14026,7 +14101,7 @@
             "index": 26,
             "claim_key": "fc9ef3e98701b0173488673f294da1661b89aecad0cb4e1ebf439ae27e9be0d6:0",
             "file": "src/mcp/server.ts",
-            "line": 1436,
+            "line": 1437,
             "verb": "agents",
             "actor": "#mcp-agent",
             "agent": true,
@@ -14042,7 +14117,7 @@
         "index": 25,
         "claim_key": "06f72d1bfab16365d35444d7946ea53b1d210f7610515c7929b279edbe45097d:0",
         "file": "src/mcp/server.ts",
-        "line": 1518,
+        "line": 1519,
         "effect": "execute",
         "asset": "#blame",
         "identity": null,
@@ -14055,7 +14130,7 @@
             "index": 28,
             "claim_key": "a4b86df38204e3e92bc1f5c699ddcd23dfea1309ccb30841e49d79ea911b7343:0",
             "file": "src/mcp/server.ts",
-            "line": 1517,
+            "line": 1518,
             "verb": "agents",
             "actor": "#mcp-agent",
             "agent": true,

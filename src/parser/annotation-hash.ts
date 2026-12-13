@@ -72,7 +72,7 @@ function everyLocation(model: ThreatModel): SourceLocation[] {
   // `?? []` throughout, for the reason `canonicalAnnotationRecords` states.
   return [
     ...(model.assets ?? []), ...(model.threats ?? []), ...(model.controls ?? []),
-    ...(model.mitigations ?? []), ...(model.exposures ?? []), ...(model.confirmed ?? []),
+    ...(model.mitigations ?? []), ...(model.exposures ?? []), ...(model.confirmed ?? []), ...(model.verified ?? []),
     ...(model.acceptances ?? []), ...(model.transfers ?? []), ...(model.flows ?? []),
     ...(model.boundaries ?? []), ...(model.validations ?? []), ...(model.audits ?? []),
     ...(model.ownership ?? []), ...(model.data_handling ?? []), ...(model.assumptions ?? []),
