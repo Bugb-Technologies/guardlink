@@ -1,7 +1,7 @@
 {
   "provenance": {
     "annotation_hash": "sha256-v3:b2ef55835340f79f725dca92e2576abe0d1b24c0abb0af275dd576d0189eaaa0",
-    "generator": "guardlink@2.7.2"
+    "generator": "guardlink@2.8.0"
   },
   "version": "1.2.0",
   "project": "guardlink",
@@ -1317,7 +1317,7 @@
       "description": "Reads optional local CXG authoring references; returns text without writing files or executing a child process",
       "location": {
         "file": "src/agents/prompts.ts",
-        "line": 815
+        "line": 816
       }
     },
     {
@@ -12562,12 +12562,12 @@
           "cline"
         ],
         "scope": "root",
-        "bytes": 4295,
+        "bytes": 4403,
         "guardlink_block": {
           "line": 1,
-          "stamp": "sha256-v3:715d6643a41c3aa6d51fbcc0fbcd96ff0fd7899766a156d7b05078ba9410f64e",
+          "stamp": "sha256-v3:b2ef55835340f79f725dca92e2576abe0d1b24c0abb0af275dd576d0189eaaa0",
           "agent_config_stamp": "sha256-v1:8f2ce3fa1530ad95a97dc18a67880c540362808b95d3b0cb79f5c973e6427d25",
-          "current": false
+          "current": true
         },
         "hidden_unicode": []
       },
@@ -12578,12 +12578,12 @@
           "cursor"
         ],
         "scope": "root",
-        "bytes": 4378,
+        "bytes": 4486,
         "guardlink_block": {
           "line": 7,
-          "stamp": "sha256-v3:715d6643a41c3aa6d51fbcc0fbcd96ff0fd7899766a156d7b05078ba9410f64e",
+          "stamp": "sha256-v3:b2ef55835340f79f725dca92e2576abe0d1b24c0abb0af275dd576d0189eaaa0",
           "agent_config_stamp": "sha256-v1:8f2ce3fa1530ad95a97dc18a67880c540362808b95d3b0cb79f5c973e6427d25",
-          "current": false
+          "current": true
         },
         "hidden_unicode": []
       },
@@ -12595,12 +12595,12 @@
           "gemini-cli"
         ],
         "scope": "root",
-        "bytes": 4332,
+        "bytes": 4440,
         "guardlink_block": {
           "line": 3,
-          "stamp": "sha256-v3:715d6643a41c3aa6d51fbcc0fbcd96ff0fd7899766a156d7b05078ba9410f64e",
+          "stamp": "sha256-v3:b2ef55835340f79f725dca92e2576abe0d1b24c0abb0af275dd576d0189eaaa0",
           "agent_config_stamp": "sha256-v1:8f2ce3fa1530ad95a97dc18a67880c540362808b95d3b0cb79f5c973e6427d25",
-          "current": false
+          "current": true
         },
         "hidden_unicode": []
       },
@@ -12612,12 +12612,12 @@
           "copilot-review"
         ],
         "scope": "root",
-        "bytes": 4332,
+        "bytes": 4440,
         "guardlink_block": {
           "line": 3,
-          "stamp": "sha256-v3:715d6643a41c3aa6d51fbcc0fbcd96ff0fd7899766a156d7b05078ba9410f64e",
+          "stamp": "sha256-v3:b2ef55835340f79f725dca92e2576abe0d1b24c0abb0af275dd576d0189eaaa0",
           "agent_config_stamp": "sha256-v1:8f2ce3fa1530ad95a97dc18a67880c540362808b95d3b0cb79f5c973e6427d25",
-          "current": false
+          "current": true
         },
         "hidden_unicode": []
       },
@@ -12628,12 +12628,12 @@
           "windsurf"
         ],
         "scope": "root",
-        "bytes": 4295,
+        "bytes": 4403,
         "guardlink_block": {
           "line": 1,
-          "stamp": "sha256-v3:715d6643a41c3aa6d51fbcc0fbcd96ff0fd7899766a156d7b05078ba9410f64e",
+          "stamp": "sha256-v3:b2ef55835340f79f725dca92e2576abe0d1b24c0abb0af275dd576d0189eaaa0",
           "agent_config_stamp": "sha256-v1:8f2ce3fa1530ad95a97dc18a67880c540362808b95d3b0cb79f5c973e6427d25",
-          "current": false
+          "current": true
         },
         "hidden_unicode": []
       },
@@ -12647,12 +12647,12 @@
           "opencode"
         ],
         "scope": "root",
-        "bytes": 4972,
+        "bytes": 5080,
         "guardlink_block": {
           "line": 3,
-          "stamp": "sha256-v3:715d6643a41c3aa6d51fbcc0fbcd96ff0fd7899766a156d7b05078ba9410f64e",
+          "stamp": "sha256-v3:b2ef55835340f79f725dca92e2576abe0d1b24c0abb0af275dd576d0189eaaa0",
           "agent_config_stamp": "sha256-v1:8f2ce3fa1530ad95a97dc18a67880c540362808b95d3b0cb79f5c973e6427d25",
-          "current": false
+          "current": true
         },
         "hidden_unicode": []
       },
@@ -12664,12 +12664,12 @@
           "copilot-review"
         ],
         "scope": "root",
-        "bytes": 4332,
+        "bytes": 4440,
         "guardlink_block": {
           "line": 3,
-          "stamp": "sha256-v3:715d6643a41c3aa6d51fbcc0fbcd96ff0fd7899766a156d7b05078ba9410f64e",
+          "stamp": "sha256-v3:b2ef55835340f79f725dca92e2576abe0d1b24c0abb0af275dd576d0189eaaa0",
           "agent_config_stamp": "sha256-v1:8f2ce3fa1530ad95a97dc18a67880c540362808b95d3b0cb79f5c973e6427d25",
-          "current": false
+          "current": true
         },
         "hidden_unicode": []
       },
