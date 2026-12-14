@@ -5,9 +5,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## \[Unreleased\]
 
+## \[2.8.0\] - 2026-12-14
+
 ### Upgrading
 
+- **Regenerate committed artifacts after upgrading** with `guardlink artifacts .` so their generator stamps match 2.8.0.
 - **JSON-output additions.** The model gains an optional `verified[]` array (`{ threat, asset, external_refs, description, location }`), absent until an `@verified` is written, so the annotation hash of a model without one does not move. `guardlink_status` (MCP) and the workspace merge totals gain `verified`, and `guardlink diff --json` gains `verified[]` changes. The model version (`1.2.0`) is unchanged.
+- **`guardlink attest` exits 1 on drift.** It still prints the comparison first, then fails when anything is observed and not declared, declared and not observed, or a description pin changed. A CI step that ran it for information only needs `|| true`.
+- **The model gains an optional `artifacts[]` array**, absent until an `@artifact` is written, so a model without one keeps its annotation hash. The model version (`1.2.0`) is unchanged.
 - **Release GuardLink before a Bravos that writes `@verified`.** GuardLink 2.7.2 does not know the verb and drops every `@verified` line as an unknown annotation.
 
 ### Added
@@ -18,14 +23,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - Works in external mode: the line goes into the `.gal` block under the `@exposes`, and a claim anchored to its whole file is re-recorded after the write so the comment does not expire the outcome it states.
   - Shown everywhere a model is read: `guardlink_lookup("verified")`, `guardlink_context` and `guardlink_graph`, `--feature` slices, `guardlink status` (`Held (@verified)`), `guardlink diff` (added, removed, evidence restated; the risk verdict does not move), `guardlink report` (a Tested, Guard Held section), the dashboard (Code page entries and an inventory tile), `guardlink sync`'s agent block, workspace merges, `gal` help and the TUI. SARIF emits no result for it.
   - Documented in SPEC §2 and the annotation reference. The agent prompts, the reference and the evidence bar tell agents never to write it by hand.
+- **`@artifact <name> (#id) sha256:<hex> file:<path>`: declare the expected digest of a model file.** An optional `format:` (`gguf`, `safetensors`, `openvino`) and `from:#parent` record format and lineage. `guardlink verify-artifacts [dir] [--json]` checks the declared SHA-256 against the files on disk, offline, and exits 1 on a mismatch, a missing file or an incomplete check. `guardlink diff` and `guardlink lint --since` list added, removed and changed declarations, with a line for each changed digest. `validate` reports a `from:` chain that loops back (`artifact-parent-cycle`). Documented in SPEC §5.9 (#115).
+- **`guardlink release-pack <release> [dir] -o <directory>` writes an offline release evidence pack** from `.guardlink/releases/<release>.json` (`guardlink.release/v1`): a `README.txt`, a CycloneDX 1.6 `ml-bom.cdx.json` following each artifact's `from:` lineage, and a `threat-model.json` snapshot. Incomplete evidence still writes the pack and exits 1, with a summary of what matched and what is missing. Documented in SPEC §5.10 (#115, #116).
+- **The translate prompt tells probe authors to prove a call-out with the engine's canary.** For a threat proven by the target calling out (SSRF, blind XXE, blind command or SQL injection, a webhook, a DNS lookup, an email link, a model made to fetch a URL), the probe plants `cxg.oast.url(label)` and reads it back with `cxg.oast.poll`, and never hosts its own listener or uses a request bin (#119).
+- **Codex hooks are read as agent configuration.** `.codex/hooks.json` is scanned like the other harnesses' hook files and reported as arbitrary execution once Codex trusts it (#112).
 
 ### Changed
 
 - **Wording: a reproduced exploit is "reproduced", not "verified".** The report's Confirmed Exploitable section and the synced agent block now say the threats were reproduced through testing, so "verified" names only the new verb and the verification ledger.
 - **guardlink prefers `bravos-cxg` and falls back to `cxg`.** `bravos-cxg` is the Bravos edition of cxg and takes the same arguments. Scanner-template validation runs `bravos-cxg template validate` when `bravos-cxg` is on PATH and `cxg template validate` otherwise. The translate prompt and playbook tell the agent to use `bravos-cxg` when it is installed. Nothing changes for anyone who has only the public `cxg`.
 
+- **`guardlink sync` uses the `definitions` path in `.guardlink/config.json`** when it writes the agent instructions, rather than the detected language's default, so a Python file added to a TypeScript project no longer points agents at the wrong definitions file. `validate` warns when the configured file is missing (`definitions-file-missing`) (#115).
+
 ### Fixed
 
+- **`guardlink attest` matches observations to the right declarations.** An MCP server declared by its configuration matches only observations naming that server, an actor that does not resolve is reported once as `unresolved_actor`, an identity that matches no row is `identity_mismatch`, `matched_tools` counts each tool once, and partial or unknown call coverage is reported as unknown. A refused document prints one error line (#113).
+- **The Agents page and report count the coding agents actually configured here**, and list ungated mutations from configuration beside the annotated ones, so the tiles agree with the sections under them (#112).
+- **`guardlink dashboard` renders a repository with no annotations** instead of exiting with "No annotations found". The code graph is queried with `-C <root>`, `reach-check` trims long descriptions at a word, and `init` detects a Python project from `.py` files alone (#114).
 - **`guardlink ci` and `guardlink reanchor` no longer report a correct sidecar anchor as moved.** A `@source … line:N symbol:S` block whose line points at a statement inside `S`'s body is a placement the parser already honours (SPEC §3.6.1), but the drift check only accepted the line that names `S`, so every such block read as `moved` to the declaration. A line within the range of the declaration `symbol:` resolved to is now correct; a line outside it, or a symbol the parser cannot resolve, still reports drift. Measured on two external-mode repositories: 78 to 57 and 110 to 69 drift warnings, every one removed a line inside its symbol.
 - **`hypothesis confirm --from-scan --write` reports a replaced `@verified` correctly.** It is listed as replaced, at its line after the other writes, rather than as already confirmed.
 
