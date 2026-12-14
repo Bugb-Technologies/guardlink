@@ -13,7 +13,9 @@ DEFINE   @asset <Component.Path> (#id) -- "description"
 
 RELATE   @mitigates <Asset> against <#threat> using <#control> -- "how"
          @exposes <Asset> to <#threat> [severity] cwe:CWE-NNN -- "what's wrong"
-         @confirmed <#threat> on <Asset> [severity] cwe:CWE-NNN -- "verified evidence"
+         @confirmed <#threat> on <Asset> [severity] cwe:CWE-NNN -- "reproduction evidence"
+         @verified <#threat> on <Asset> cwe:CWE-NNN -- "what was tried, and the guard held"
+                   ^ WRITTEN BY `guardlink hypothesis refute --write` only, never by hand
          @accepts <#threat> on <Asset> by "<who>" until <YYYY-MM-DD> -- "why it is acceptable"
                    ^ HUMAN-ONLY — AI agents must use @audit instead. Needs a name, a horizon
                      and a real reason, or the gate does not count it as an acceptance
@@ -178,6 +180,7 @@ with three different fixes, and each is a warning rather than a silent zero. A s
 | Finding needs privilege X, and X is allowed to do that | Propose an entitlement (`guardlink entitle --propose … --rationale "by design + authz file:line"`) — do not write `@entitles` yourself |
 | Security gap exists | `@exposes Asset to #threat` + `@audit Asset` |
 | Threat verified exploitable | `@confirmed #threat on Asset [severity] -- "pentest/scan evidence"` |
+| Threat attacked and the guard held | `guardlink hypothesis refute <file:line> --evidence "…" --write` (writes `@verified`; never write it by hand) |
 | Risk with no fix yet | `@audit Asset` + `@comment` explaining potential controls. NEVER `@accepts`. |
 | Implementing a fix | `@mitigates Asset against #threat using #control` |
 | Processing sensitive data | `@handles pii on Asset` |
@@ -343,7 +346,7 @@ attacker-controlled input, the sink and the absent control, in the code's own na
 meet the bar is written as `@audit`. Severity never outranks the threat's declared severity;
 within the band, rate the instance by impact, reach and ease, and say why when you rate it lower
 (`lint` notes an unexplained lower rating at level `info`, `exposes-severity-unexplained`).
-`@confirmed` needs evidence in hand. `@accepts` and `@entitles` are never written by an agent.
+`@confirmed` needs evidence in hand. `@accepts` and `@entitles` are never written by an agent, and `@verified` only by `hypothesis refute --write`.
 
 **Intent and invariants.** Pattern playbooks find dangerous calls; the `logic` playbook finds
 broken rules. It reads the product's intent first (an intent file such as `.guardlink/intent.md`,
@@ -380,7 +383,7 @@ when, and the code hash beneath the claim at that moment.
 ```bash
 guardlink hypothesis list [dir] [--state untested|confirmed|refuted|retest] [--json]
 guardlink hypothesis next [dir] [-n 10] [--intake] [--json]  # what to test next; --intake prints a brief for bugb intake
-guardlink hypothesis refute  src/x.ts:12 --evidence "POST /login with payload X returned 400 from validateEmail()"
+guardlink hypothesis refute  src/x.ts:12 --evidence "POST /login with payload X returned 400 from validateEmail()" [--write]   # --write inserts @verified beneath the @exposes
 guardlink hypothesis confirm src/x.ts:12 --evidence "request … response …" [--write]   # --write inserts the @confirmed line beneath the @exposes
 guardlink hypothesis confirm --from-scan .guardlink/pentest/<report>.json [--write]     # cxg findings joined to claims; --write inserts only uncontested key-verified ones
 ```
@@ -398,6 +401,14 @@ guardlink hypothesis confirm --from-scan .guardlink/pentest/<report>.json [--wri
   `retest` row stays open with a badge saying why. Threat reports see `hypothesis` on each
   exposure and treat refuted as not an open risk. `guardlink lint` treats a refuted exposure as
   paired.
+- **`@verified` puts a refutation in source.** `refute --write` writes
+  `@verified #threat on Asset -- "<evidence>"` beneath the `@exposes`, the way `confirm --write`
+  writes `@confirmed`. The ledger stays the record: `guardlink validate` warns `verified-stale`
+  when no current refuted outcome backs the line (the code changed, or none was recorded), and a
+  later `confirm --write` replaces the `@verified` in place. A refutation is refused while an
+  `@confirmed` for the same pair is still in the source; removing it is a person's act after the
+  fix. `@verified` is not a control: it covers nothing and never closes an exposure on its own.
+  `guardlink_lookup("verified")` lists every line.
 - **The queue.** `next` puts retests first, then untested exposures by severity, then those on an
   undefended path (`guardlink paths`), then unowned ones. No AI: the ledger is bookkeeping and
   the ranking is arithmetic. Testing stays with bugb and cxg.
@@ -615,7 +626,7 @@ Run `guardlink tui` for the interactive terminal interface:
 5. **Descriptions in double quotes after --**: `-- "description text here"`.
 6. **IDs use parentheses in definitions, hash in references**: Define `(#sqli)`, reference `#sqli`.
 7. **Asset references**: Use `#id` or `Dotted.Path` — no spaces or special chars.
-8. **External refs space-separated after severity**: `cwe:CWE-89 owasp:A03:2021 capec:CAPEC-66` (on `@threat`, `@exposes`, `@confirmed`).
+8. **External refs space-separated after severity**: `cwe:CWE-89 owasp:A03:2021 capec:CAPEC-66` (on `@threat`, `@exposes`, `@confirmed`, `@verified`).
 9. **@comment always needs -- and quotes**: `@comment -- "your note here"`.
 10. **One annotation per comment line.** Do NOT put two @verbs on the same line.
 11. **@entitles capability is ONE identifier, not prose**: `configure-archival-destination`, not `"can configure archival"`. It is the join key, and prose would not join.
@@ -634,7 +645,7 @@ Generated `.guardlink/cxg-templates/` files do not automatically become durable 
 
 When connected via `.mcp.json`, use:
 - `guardlink_parse` — parse annotations, return threat model
-- `guardlink_lookup` — query threats, controls, exposures by ID (try `unmitigated`, `confirmed`, `actors`, `entitlements`, `agents`, `unentitled reaches`, `effects for #db`, `gates`, `ungated effects`, `tickets for #api`)
+- `guardlink_lookup` — query threats, controls, exposures by ID (try `unmitigated`, `confirmed`, `verified`, `actors`, `entitlements`, `agents`, `unentitled reaches`, `effects for #db`, `gates`, `ungated effects`, `tickets for #api`)
 - `guardlink_suggest` — get annotation suggestions for a file
 - `guardlink_validate` — check for syntax errors
 - `guardlink_status` — coverage stats

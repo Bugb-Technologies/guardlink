@@ -212,6 +212,7 @@ ${changes ? sinceStrip(changes) : ''}
     ${statCard(unmitigated.length, 'Open Threats', 'danger', '#exposures?status=open')}
     ${stats.confirmed > 0 ? statCard(stats.confirmed, 'Confirmed', 'danger', '#exposures?status=confirmed') : ''}
     ${statCard(mitigatedCount, 'Mitigated', 'success', '#exposures?status=mitigated')}
+    ${stats.verified > 0 ? statCard(stats.verified, 'Held (@verified)', 'success', '#code?q=verified') : ''}
     ${statCard(stats.controls, 'Controls', 'success', '#diagrams?tab=threat')}
     ${statCard(stats.flows, 'Data Flows', '', '#diagrams?tab=flow')}
     ${statCard(stats.boundaries, 'Boundaries', '', '#diagrams?tab=flow&q=boundary')}

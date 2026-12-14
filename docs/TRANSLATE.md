@@ -113,11 +113,12 @@ on another resource. Where possible compare entitled and unauthorized access to
 the same resource as a negative control; missing context means unevaluated or
 audit-only, rather than inventing endpoints or confirming on a version banner.
 `cxg scan` runs scanner templates in multiple languages, where templates send
-their own requests and declare findings. **`cxg pentest` runs JavaScript probes
-only**, in the form `async function cxgProbe(cxg)`. Its engine owns requests,
-sessions and proof, and adjudicates candidate findings; a template's own
+their own requests and declare findings. **Probes are JavaScript only**, in the
+form `async function cxgProbe(cxg)`: `bravos-cxg scan --template-dir` runs them,
+and with the public cxg they run under `cxg pentest`. The probe engine owns
+requests, sessions and proof, and adjudicates candidate findings; a template's own
 `confirmed: true` is not trusted proof. Other scanner languages need re-authoring
-before they can be used with pentest.
+before they can be used as probes.
 
 `--contract probe` requests JavaScript with `async function cxgProbe(cxg)` and
 single-line metadata headers including `@id`, `@vuln_class`, `@severity`,
@@ -329,8 +330,9 @@ Headless stdout is one JSON object (also the default without `--format json`):
 ```
 
 `template_dir` is the exact per-exposure directory used by the author. Pass that
-directory to `cxg scan --pentest --template-dir`, one exposure at a time; the
-pentest runner may not recurse through the parent `--out` directory.
+directory to `bravos-cxg scan --template-dir` (with the public cxg,
+`cxg scan --pentest --template-dir`), one exposure at a time; the runner may not
+recurse through the parent `--out` directory.
 `templates` paths are absolute and list regular template files created or changed
 during that exposure's run; README indexes and symlinks are excluded. `no_templates`
 means the author exited successfully without writing a template; consult its

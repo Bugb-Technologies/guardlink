@@ -33,7 +33,7 @@ query or authentication check. Human review remains part of that workflow.
 | What are we building? | `@asset`, `@flows`, `@boundary` |
 | What can go wrong? | `@threat`, `@exposes` |
 | What will we do about it? | `@mitigates`, human-only `@accepts`; `@transfers` and `@assumes` for dependencies and assumptions |
-| Did we do a good enough job? | CI validation, verified/unverified/stale claims, and hypotheses to test |
+| Did we do a good enough job? | CI validation, verified/unverified/stale claims, hypotheses to test, and their outcomes beside the claim: `@confirmed` (exploitable) and `@verified` (attacked, the guard held) |
 
 Controls outside the application, such as authentication at a gateway, can be
 recorded as dependencies or assumptions. Risk acceptance names the person making

@@ -667,7 +667,7 @@ table.heat { width: auto; min-width: 100%; }
 .ann-line { font-family: var(--font-mono); font-size: 11px; color: var(--fg-subtle); min-width: 36px; }
 .ann-badge { font-family: var(--font-mono); font-size: 10.5px; padding: 0 6px; border-radius: 4px; border: 1px solid var(--border-strong); color: var(--fg-muted); background: var(--sunken); }
 .ann-exposes, .ann-confirmed, .ann-threat { border-color: var(--sev-high); color: var(--fg); }
-.ann-mitigates, .ann-validates, .ann-control { border-color: var(--resolved); color: var(--fg); }
+.ann-mitigates, .ann-validates, .ann-verified, .ann-control { border-color: var(--resolved); color: var(--fg); }
 .ann-audit, .ann-assumes { border-color: var(--review); border-style: dashed; color: var(--fg); }
 .ann-flows, .ann-boundary { border-color: var(--structure); color: var(--fg); }
 .ann-owns { border-color: var(--people); color: var(--fg); }

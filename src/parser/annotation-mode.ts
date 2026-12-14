@@ -50,7 +50,7 @@ export interface AnnotationModeReport {
  */
 function evidenceLocations(model: ThreatModel): SourceLocation[] {
   return [
-    ...model.mitigations, ...model.exposures, ...(model.confirmed || []),
+    ...model.mitigations, ...model.exposures, ...(model.confirmed || []), ...(model.verified || []),
     ...model.acceptances, ...model.transfers, ...model.flows,
     ...model.boundaries, ...model.validations, ...model.audits,
     ...model.ownership, ...model.data_handling, ...model.assumptions,

@@ -5,6 +5,30 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## \[Unreleased\]
 
+### Upgrading
+
+- **JSON-output additions.** The model gains an optional `verified[]` array (`{ threat, asset, external_refs, description, location }`), absent until an `@verified` is written, so the annotation hash of a model without one does not move. `guardlink_status` (MCP) and the workspace merge totals gain `verified`, and `guardlink diff --json` gains `verified[]` changes. The model version (`1.2.0`) is unchanged.
+- **Release GuardLink before a Bravos that writes `@verified`.** GuardLink 2.7.2 does not know the verb and drops every `@verified` line as an unknown annotation.
+
+### Added
+
+- **`@verified <threat> on <asset>`: a refuted test, written back beside its claim.** `guardlink hypothesis refute <file:line> --evidence "…" --write` now writes `@verified` beneath the `@exposes` it tested, from the outcome it has just recorded, the way `confirm --write` writes `@confirmed`. The hypothesis ledger stays the record; the line makes the result visible where the code is read. It carries no severity and is not a control: it covers nothing and never closes an exposure on its own.
+  - `guardlink validate` warns `verified-stale` when no current refuted outcome stands behind an `@verified` (the code under the claim changed, or none was recorded), and reports an undeclared `#id` in one as a dangling reference.
+  - A refutation is refused while an `@confirmed` for the same pair is still in the source. A later `confirm --write` (by hand or `--from-scan`) replaces the `@verified` in place, so no line moves.
+  - Works in external mode: the line goes into the `.gal` block under the `@exposes`, and a claim anchored to its whole file is re-recorded after the write so the comment does not expire the outcome it states.
+  - Shown everywhere a model is read: `guardlink_lookup("verified")`, `guardlink_context` and `guardlink_graph`, `--feature` slices, `guardlink status` (`Held (@verified)`), `guardlink diff` (added, removed, evidence restated; the risk verdict does not move), `guardlink report` (a Tested, Guard Held section), the dashboard (Code page entries and an inventory tile), `guardlink sync`'s agent block, workspace merges, `gal` help and the TUI. SARIF emits no result for it.
+  - Documented in SPEC §2 and the annotation reference. The agent prompts, the reference and the evidence bar tell agents never to write it by hand.
+
+### Changed
+
+- **Wording: a reproduced exploit is "reproduced", not "verified".** The report's Confirmed Exploitable section and the synced agent block now say the threats were reproduced through testing, so "verified" names only the new verb and the verification ledger.
+- **guardlink prefers `bravos-cxg` and falls back to `cxg`.** `bravos-cxg` is the Bravos edition of cxg and takes the same arguments. Scanner-template validation runs `bravos-cxg template validate` when `bravos-cxg` is on PATH and `cxg template validate` otherwise. The translate prompt and playbook tell the agent to use `bravos-cxg` when it is installed. Nothing changes for anyone who has only the public `cxg`.
+
+### Fixed
+
+- **`guardlink ci` and `guardlink reanchor` no longer report a correct sidecar anchor as moved.** A `@source … line:N symbol:S` block whose line points at a statement inside `S`'s body is a placement the parser already honours (SPEC §3.6.1), but the drift check only accepted the line that names `S`, so every such block read as `moved` to the declaration. A line within the range of the declaration `symbol:` resolved to is now correct; a line outside it, or a symbol the parser cannot resolve, still reports drift. Measured on two external-mode repositories: 78 to 57 and 110 to 69 drift warnings, every one removed a line inside its symbol.
+- **`hypothesis confirm --from-scan --write` reports a replaced `@verified` correctly.** It is listed as replaced, at its line after the other writes, rather than as already confirmed.
+
 ## \[2.7.2\] - 2026-12-04
 
 ### Upgrading

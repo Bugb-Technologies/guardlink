@@ -97,6 +97,8 @@ export function formatDiff(diff: ThreatModelDiff): string {
   emitSection('Controls', diff.controls, lines, c => c.id || c.canonical_name);
   emitSection('Mitigations', diff.mitigations, lines, m => `${m.asset} ← ${m.control || '?'} against ${m.threat}`);
   emitSection('Exposures', diff.exposures, lines, e => `${e.asset} → ${e.threat}${e.severity ? ` [${e.severity}]` : ''}`);
+  emitSection('Confirmed', diff.confirmed ?? [], lines, c => `${c.threat} on ${c.asset}${c.severity ? ` [${c.severity}]` : ''}`);
+  emitSection('Verified', diff.verified ?? [], lines, v => `${v.threat} on ${v.asset} (guard held)`);
   emitSection('Acceptances', diff.acceptances, lines, a => `${a.asset} accepts ${a.threat}`);
   emitSection('Entitlements', diff.entitlements, lines, e =>
     `${e.actor} entitled to ${e.capability}${e.asset ? ` on ${e.asset}` : ''}${e.threat ? ` against ${e.threat}` : ''}`
@@ -371,6 +373,16 @@ export function formatDiffMarkdown(diff: ThreatModelDiff): string {
     for (const c of diff.reaches) lines.push(`- ${mark(c.kind)} ${describeReach(c.item)}${c.details ? ` (${c.details})` : ''}`);
     for (const c of diff.effects) lines.push(`- ${mark(c.kind)} @effects ${c.item.effect} on ${c.item.asset}${c.item.identity ? ` as ${c.item.identity}` : ''}`);
     for (const c of diff.gates) lines.push(`- ${mark(c.kind)} @gates ${c.item.asset} by ${c.item.approver}${c.item.capability ? ` for ${c.item.capability}` : ''}`);
+    lines.push('');
+  }
+
+  if ((diff.verified ?? []).length > 0) {
+    lines.push('#### Verified');
+    lines.push('');
+    lines.push('Threats attacked and refuted: the guard held. Each `@verified` mirrors a refuted outcome in the hypothesis ledger.');
+    lines.push('');
+    const mark = (k: string) => (k === 'added' ? '+' : k === 'removed' ? '-' : '~');
+    for (const c of diff.verified) lines.push(`- ${mark(c.kind)} @verified ${c.item.threat} on ${c.item.asset}${c.details ? ` (${c.details})` : ''}`);
     lines.push('');
   }
 

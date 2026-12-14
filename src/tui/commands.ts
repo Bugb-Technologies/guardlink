@@ -228,6 +228,12 @@ export function cmdGal(): void {
   console.log(EX('    // @mitigates  db.users  against  Token Theft  -- "Rotation implemented in v2"'));
   console.log('');
 
+  console.log(`  ${V('@verified')}  ${K('<threat>')}  ${D('on')}  ${K('<asset>')}  ${D('[ext-refs]')}  ${D('[-- "evidence"]')}`);
+  console.log(D('    The threat was attacked here and the guard held (a refuted test). Written only by'));
+  console.log(D('    hypothesis refute --write, from the ledger; validate warns once no current refutation backs it.'));
+  console.log(EX('    // @verified  #path-traversal  on  #artifacts  -- "clean name 200, ../ name 400, same user"'));
+  console.log('');
+
   console.log(`  ${V('@ticket')}  ${K('<threat>')}  ${D('on')}  ${K('<asset>')}  ${K('<id-or-url>')}  ${D('[sla "<label>"]')}  ${D('[by')}  ${K('<assignee>')}${D(']')}  ${D('[until YYYY-MM-DD]')}  ${D('[-- "description"]')}`);
   console.log(D('    Record that a threat on an asset has an open ticket in your tracker (Jira, Linear, GitHub...).'));
   console.log(D('    The line is the whole record: GuardLink never calls the tracker. Remove it when the ticket closes.'));
@@ -2110,6 +2116,7 @@ export function cmdFeature(args: string, ctx: TuiContext): void {
     console.log(`    Mitigations:  ${filtered.mitigations.length}`);
     console.log(`    Exposures:    ${filtered.exposures.length}`);
     if (filtered.confirmed.length > 0) console.log(`    Confirmed:    ${filtered.confirmed.length} 🔴`);
+    if ((filtered.verified || []).length > 0) console.log(`    Held:         ${filtered.verified!.length} 🟢`);
     console.log(`    Flows:        ${filtered.flows.length}`);
     console.log(`    Boundaries:   ${filtered.boundaries.length}`);
 

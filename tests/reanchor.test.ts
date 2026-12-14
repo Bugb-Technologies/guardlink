@@ -230,3 +230,45 @@ describe('GL-505 — applyReanchor, when explicitly confirmed', () => {
     expect(applyReanchor(root, await drifts()).updated).toEqual([]);
   });
 });
+
+describe('a @source line inside its symbol\'s body is a placement, not drift (SPEC §3.6.1)', () => {
+  const BODY = `export function handler(req) {
+  const q = 'SELECT ' + req.id;
+  return run(q);
+}
+
+export function other() {
+  return 1;
+}
+`;
+
+  it('reports nothing for a line that names a statement inside the symbol', async () => {
+    await writeFile(join(root, 'src', 'api.ts'), BODY);
+    await writeFile(galPath(),
+      '@source file:src/api.ts line:2 symbol:handler\n'
+      + '@exposes #api to #sqli [critical] -- "req.id concatenated into SQL"\n');
+    expect(await drifts()).toEqual([]);
+  });
+
+  it('still reports drift when the line has left the symbol it names', async () => {
+    await writeFile(join(root, 'src', 'api.ts'), BODY);
+    await writeFile(galPath(),
+      '@source file:src/api.ts line:7 symbol:handler\n'
+      + '@exposes #api to #sqli [critical] -- "req.id concatenated into SQL"\n');
+    const d = await drifts();
+    expect(d).toHaveLength(1);
+    expect(d[0]).toMatchObject({ kind: 'moved', symbol: 'handler', suggested_line: 1 });
+  });
+
+  it('does not excuse drift when symbol: names nothing the parser can resolve', async () => {
+    // `ghost` appears only in a comment, so the regex finds it but the syntax
+    // tree has no declaration: the fallback anchor encloses line 2 by construction.
+    await writeFile(join(root, 'src', 'api.ts'), `// ghost was here\n${BODY}`);
+    await writeFile(galPath(),
+      '@source file:src/api.ts line:3 symbol:ghost\n'
+      + '@exposes #api to #sqli [critical] -- "req.id concatenated into SQL"\n');
+    const d = await drifts();
+    expect(d).toHaveLength(1);
+    expect(d[0]).toMatchObject({ kind: 'moved', symbol: 'ghost', suggested_line: 1 });
+  });
+});

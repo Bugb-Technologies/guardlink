@@ -24,6 +24,8 @@ export interface DashboardStats {
   mitigations: number;
   exposures: number;
   confirmed: number;
+  /** `@verified` lines: refuted tests written back beside their claims. */
+  verified: number;
   acceptances: number;
   actors: number;
   entitlements: number;
@@ -138,6 +140,7 @@ export function computeStats(model: ThreatModel): DashboardStats {
     mitigations: model.mitigations.length,
     exposures: model.exposures.length,
     confirmed: model.confirmed.length,
+    verified: (model.verified || []).length,
     acceptances: model.acceptances.length,
     actors: (model.actors || []).length,
     entitlements: (model.entitlements || []).length,

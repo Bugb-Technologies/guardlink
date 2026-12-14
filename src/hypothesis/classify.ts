@@ -11,7 +11,7 @@
  * @flows #cli -> ThreatModel via attachHypotheses -- "The state stamped onto each exposure for the dashboard, the report and the lint"
  * @comment -- "Pure over the model and a ledger read; no clock, no file, no git — ranking is arithmetic on facts the model already holds"
  */
-import type { ThreatModel, ThreatModelExposure, ExposureHypothesis, SourceLocation } from '../types/index.js';
+import type { ThreatModel, ThreatModelExposure, ExposureHypothesis, SourceLocation, ParseDiagnostic } from '../types/index.js';
 import { relationRecords, withCurrentClaimKeys } from '../parser/claim-key.js';
 import { isExposureEntry, type HypothesesRead, type HypothesisEntry, type HypothesisOutcomeRecord } from './ledger.js';
 
@@ -166,4 +166,26 @@ export function rankUntested(records: HypothesisRecord[], model: ThreatModel, pa
     || (a.file < b.file ? -1 : a.file > b.file ? 1 : a.line - b.line));
   queue.forEach((r, i) => { r.rank = i + 1; });
   return queue;
+}
+
+/**
+ * `@verified` lines the ledger no longer stands behind. An `@verified` mirrors a
+ * refuted outcome; when no `@exposes` on its pair is refuted now (the code under
+ * the claim changed and the outcome lapsed, or none was ever recorded), the line
+ * says more than is known and is reported so it is retested or removed.
+ */
+// @comment -- "The staleness rule for @verified: the line is only as good as a current refuted ledger outcome on its pair, the same anchor-and-digest rule that sends a refutation back to untested when the code changes. A warning, not an error: the source still parses; it overstates."
+export function findStaleVerified(model: ThreatModel, classification: HypothesisClassification): ParseDiagnostic[] {
+  const refuted = new Set(classification.records
+    .filter(r => r.verb === 'exposes' && r.state === 'refuted')
+    .map(r => `${r.asset}\u0000${r.threat}`));
+  return (model.verified ?? [])
+    .filter(v => !refuted.has(`${v.asset}\u0000${v.threat}`))
+    .map(v => ({
+      level: 'warning' as const,
+      code: 'verified-stale' as const,
+      message: `@verified ${v.threat} on ${v.asset} has no current refuted test behind it (the code changed since, or none was recorded). Retest it: hypothesis refute --write re-states it; a confirmation replaces it`,
+      file: v.location.origin_file ?? v.location.file,
+      line: v.location.origin_line ?? v.location.line,
+    }));
 }

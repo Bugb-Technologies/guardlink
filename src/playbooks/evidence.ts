@@ -17,7 +17,7 @@ If you cannot name all four after reading the path, it is not an \`@exposes\`. W
 
 Severity estimates the potential worst case supported by the source path; label runtime-observed impact separately. An exposure never outranks the threat's declared severity: a threat declared \`[medium]\` does not get a \`[critical]\` instance without a definition change. Within that band, rate the instance by impact (what the asset holds — its \`@handles\` class), reach (who can get to it: public, signed-in, admin-only, internal) and ease (the preconditions), and when you rate it below the threat's band say why in the description (\`"low: reachable only by an admin, by design"\`).
 
-\`@confirmed\` is reserved for evidence in hand — a request and its response, a reproduction, a scan with proof. Reading the code or generating a template is not reproduction.
+\`@confirmed\` is reserved for evidence in hand — a request and its response, a reproduction, a scan with proof. Reading the code or generating a template is not reproduction. \`@verified\` (attacked, the guard held) is written only by \`guardlink hypothesis refute --write\`, from a recorded outcome; never write it by hand.
 
 Never write \`@accepts\` — accepting a risk is a human decision. Never write \`@entitles\` — propose it with \`guardlink entitle --propose\` instead. Never write a lone \`@exposes\`: pair it with the \`@mitigates\` that covers it, or the \`@audit\` that flags it.`;
 

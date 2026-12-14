@@ -64,7 +64,7 @@ function symbolLines(lines: string[], symbol: string): number[] {
 function anchoredBlocks(model: ThreatModel): SourceLocation[] {
   const rows = [
     ...model.assets, ...model.threats, ...model.controls,
-    ...model.mitigations, ...model.exposures, ...(model.confirmed || []),
+    ...model.mitigations, ...model.exposures, ...(model.confirmed || []), ...(model.verified || []),
     ...model.acceptances, ...model.transfers, ...model.flows,
     ...model.boundaries, ...model.validations, ...model.audits,
     ...model.ownership, ...model.data_handling, ...model.assumptions,
@@ -129,6 +129,17 @@ export function findAnchorDrift(root: string, model: ThreatModel): AnchorDrift[]
 
     const found = symbolLines(lines, symbol);
     if (found.includes(recorded)) continue;   // still correct
+
+    // A `line:` inside the symbol's body is a placement, not drift (SPEC §3.6.1):
+    // the author named a statement in the handler, and the parser already sites
+    // the claim there. The anchor is the declaration the parse resolved `symbol:`
+    // to, so a recorded line within its range still points into that symbol.
+    // Without this every such block read as `moved` to its first line, and
+    // `guardlink ci` printed a warning per block for anchors that were correct.
+    // @comment -- "Only an anchor resolved to this same symbol counts: when symbol: did not resolve, the parse falls back to the anchor enclosing line:, which contains it by construction and would excuse real drift"
+    const anchor = location.anchor;
+    if (anchor && anchor.scope !== 'file' && anchor.symbol === symbol
+      && anchor.start_line <= recorded && recorded <= anchor.end_line) continue;
 
     if (found.length === 0) {
       drifts.push({

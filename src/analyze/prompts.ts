@@ -52,6 +52,7 @@ You will receive:
 - **@mitigates** — a real control exists in code defending an asset against a threat. This is a genuine defense.
 - **@exposes** — a known vulnerability: this asset is exposed to this threat
 - **@confirmed** — the threat was **verified** exploitable (pentest, scan with evidence, or manual reproduction). Treat as ground truth for that finding, not a hypothesis. Distinct from @exposes (theoretical) and @accepts (governance).
+- **@verified** — the threat was **attacked and the guard held**: a refuted test written back beside its @exposes from the hypothesis ledger. Report it as tested and held, not as an open risk, and keep it out of the priority list. It is not a control: it does not close the exposure, and it lapses when the code beneath it changes.
 - **@accepts** — risk acknowledged but **NO control in code**. This is a governance decision, not a technical fix.
 - **@flows** — data movement between components
 - **@boundary** — a trust boundary between security zones
