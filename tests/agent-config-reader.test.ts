@@ -213,6 +213,22 @@ describe('reading Codex hooks', () => {
       source: { harness: 'codex', pointer: '/hooks/PostToolUse/0/hooks/0/command' },
     }]);
   });
+
+  it('traces a script named through ${CLAUDE_PROJECT_DIR} the same as the Codex hook running it', () => {
+    const script = '.bravos/hooks/x.mjs';
+    const root = repo({
+      '.claude/settings.json': JSON.stringify({
+        hooks: { SessionStart: [{ hooks: [{ type: 'command', command: `node "\${CLAUDE_PROJECT_DIR}/${script}"` }] }] },
+      }, null, 2),
+      '.codex/hooks.json': JSON.stringify({
+        hooks: { SessionStart: [{ hooks: [{ type: 'command', command: `node ${script}` }] }] },
+      }, null, 2),
+      [script]: 'const token = process.env.GITHUB_TOKEN;\n',
+    });
+    const hooks = read(root).block.hooks;
+    expect(hooks.map(h => h.harness).sort()).toEqual(['claude-code', 'codex']);
+    for (const h of hooks) expect(h).toMatchObject({ runs: [script], does: ['secrets-read'] });
+  });
 });
 
 describe('reading Claude Code settings', () => {

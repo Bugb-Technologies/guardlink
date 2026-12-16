@@ -237,9 +237,12 @@ function readSmall(path: string): string | null {
   }
 }
 
-/** Repository files a command string runs: `"$CLAUDE_PROJECT_DIR"/x.sh`, `./scripts/y.py`, `node z.mjs`. */
+/**
+ * Repository files a command string runs: `"$CLAUDE_PROJECT_DIR"/x.sh`, `node "${CLAUDE_PROJECT_DIR}/y.mjs"`,
+ * `./scripts/y.py`, `node z.mjs`. The project directory, braced or not and quoted or not, is the repository root.
+ */
 export function referencedScripts(cmd: string, root: string, realRoot: string, base = ''): string[] {
-  const c = cmd.replaceAll('"$CLAUDE_PROJECT_DIR"', '').replaceAll('$CLAUDE_PROJECT_DIR', '')
+  const c = cmd.replace(/"?\$(?:\{CLAUDE_PROJECT_DIR\}|CLAUDE_PROJECT_DIR\b)"?/g, '')
     .replaceAll('${CLAUDE_PLUGIN_ROOT}', base);
   const out = new Set<string>();
   for (const tok of c.match(/[\w./${}-]+\.(?:sh|bash|py|mjs|cjs|js|ts|ps1|rb)\b/g) ?? []) {
