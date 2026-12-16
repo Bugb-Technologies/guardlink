@@ -5,6 +5,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## \[Unreleased\]
 
+### Fixed
+
+- **A Claude Code hook that names its script through `${CLAUDE_PROJECT_DIR}` is traced to that script.** Only the unbraced `$CLAUDE_PROJECT_DIR` was resolved to the repository root, so `node "${CLAUDE_PROJECT_DIR}/.bravos/hooks/x.mjs"` ran no script GuardLink could find and was reported as "local commands only", while a Codex hook running the same script reported what it does. The braced form, quoted or not, now resolves the same way.
+
 ## \[2.8.0\] - 2026-12-14
 
 ### Upgrading
