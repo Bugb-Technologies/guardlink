@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **Model locations use `/` on Windows too.** `location.file`, `origin_file` and a diagnostic's `file` came from `path.relative()`, so on Windows they read `src\\api\\users.ts` while git and the hypothesis ledger write `src/api/users.ts`, and a tool joining the two (a pre-PR gate asking which claims sit on changed files) found none. They are now root-relative with forward slashes on every platform; output on macOS and Linux is unchanged.
 - **A Claude Code hook that names its script through `${CLAUDE_PROJECT_DIR}` is traced to that script.** Only the unbraced `$CLAUDE_PROJECT_DIR` was resolved to the repository root, so `node "${CLAUDE_PROJECT_DIR}/.bravos/hooks/x.mjs"` ran no script GuardLink could find and was reported as "local commands only", while a Codex hook running the same script reported what it does. The braced form, quoted or not, now resolves the same way.
 
 ## \[2.8.0\] - 2026-12-14
