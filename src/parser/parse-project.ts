@@ -27,6 +27,7 @@ import { readObservedState, buildReachAttestation } from '../attest/index.js';
 import fg from 'fast-glob';
 import { GAL_GLOB, sourceGlobs } from './languages.js';
 import { existsSync, readFileSync } from 'node:fs';
+import * as nodePath from 'node:path';
 import { isAbsolute, join, relative } from 'node:path';
 import type {
   Annotation, ThreatModel, ParseDiagnostic,
@@ -422,7 +423,7 @@ export async function parseProject(options: ParseProjectOptions): Promise<{
 
   for (const file of files) {
     const result = await parseFile(file);
-    const relPath = relative(root, file);
+    const relPath = rootRelative(root, file);
     // Normalize file paths to relative
     for (const ann of result.annotations) {
       ann.location.file = normalizeLocationPath(ann.location.file, file, root);
@@ -596,9 +597,20 @@ export function mergeAgentConfig(model: ThreatModel, ac: AgentConfigResult): Thr
   return model;
 }
 
+// @comment -- "Every location in the model is root-relative and uses '/', on Windows too: a backslash path never equals git's or a ledger record's path for the same file, so a claim on a changed file would read as on an unchanged one."
+/**
+ * A path relative to the project root, always written with `/`: the model's
+ * locations are compared with git's paths and with ledger records, which use
+ * `/` on every platform, so on Windows `relative()`'s `\\` would make the same
+ * file two different strings.
+ */
+export function rootRelative(root: string, file: string, path: Pick<typeof nodePath, 'relative'> = nodePath): string {
+  return path.relative(root, file).replaceAll('\\', '/');
+}
+
 function normalizeLocationPath(locationFile: string, physicalFile: string, root: string): string {
-  if (locationFile === physicalFile) return relative(root, physicalFile);
-  if (isAbsolute(locationFile)) return relative(root, locationFile);
+  if (locationFile === physicalFile) return rootRelative(root, physicalFile);
+  if (isAbsolute(locationFile)) return rootRelative(root, locationFile);
   return locationFile.replaceAll('\\', '/');
 }
 
