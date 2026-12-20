@@ -1,12 +1,12 @@
 {
   "provenance": {
-    "annotation_hash": "sha256-v3:b2ef55835340f79f725dca92e2576abe0d1b24c0abb0af275dd576d0189eaaa0",
+    "annotation_hash": "sha256-v3:74e206ea2288de6fa5ea0017620724e75a2cf770fc5e3c2b34d1e9899e4852a6",
     "generator": "guardlink@2.8.0"
   },
   "version": "1.2.0",
   "project": "guardlink",
   "source_files": 204,
-  "annotations_parsed": 1227,
+  "annotations_parsed": 1228,
   "annotated_files": [
     ".guardlink/definitions.ts",
     "src/agentconfig/bundle.ts",
@@ -1647,7 +1647,7 @@
       "description": "No environment value reaches raw, descriptions, assets or generated capabilities",
       "location": {
         "file": "src/agentconfig/read.ts",
-        "line": 414
+        "line": 417
       }
     },
     {
@@ -3227,7 +3227,7 @@
       "description": "Existence only: no read, no write, and the result reaches the model as a warning string that echoes the path the author already wrote",
       "location": {
         "file": "src/parser/parse-project.ts",
-        "line": 160
+        "line": 161
       }
     },
     {
@@ -3237,7 +3237,7 @@
       "description": "Artifact parents resolve only to artifact IDs in the declaring project; walks reject cyclic lineage",
       "location": {
         "file": "src/parser/parse-project.ts",
-        "line": 611
+        "line": 623
       }
     },
     {
@@ -5505,7 +5505,7 @@
       "description": "`@source file:` is author-controlled text and is joined onto the project root to test existence",
       "location": {
         "file": "src/parser/parse-project.ts",
-        "line": 159
+        "line": 160
       }
     },
     {
@@ -8142,7 +8142,7 @@
       "description": "Declared @source paths probed for existence",
       "location": {
         "file": "src/parser/parse-project.ts",
-        "line": 161
+        "line": 162
       }
     },
     {
@@ -8153,7 +8153,7 @@
       "description": "Generated reach rows, actors and the agent_config block join the assembled model",
       "location": {
         "file": "src/parser/parse-project.ts",
-        "line": 576
+        "line": 577
       }
     },
     {
@@ -9422,7 +9422,7 @@
       "description": "Environment values are read only to establish nonempty configuration; exports retain names and pointers",
       "location": {
         "file": "src/agentconfig/read.ts",
-        "line": 413
+        "line": 416
       }
     },
     {
@@ -11824,21 +11824,28 @@
       "description": "A traversing path is already a broken annotation and this is the diagnostic that says so; refusing to stat it would return the silence this function exists to remove",
       "location": {
         "file": "src/parser/parse-project.ts",
-        "line": 162
+        "line": 163
       }
     },
     {
       "description": "Another checkout nested in the tree: Claude Code's per-session worktrees under .claude/worktrees/, each a full copy of the repository with its own definitions, which parsed as source made every definition id a duplicate and every exposure count twice. This is the by-name half of the rule; the .git-file half cannot be a glob and is applied by scanIgnore (nested-checkouts.ts)",
       "location": {
         "file": "src/parser/parse-project.ts",
-        "line": 270
+        "line": 271
       }
     },
     {
       "description": "scanIgnore adds one ignore per nested checkout found under root (a directory holding a .git FILE: a linked worktree or a submodule), so another checkout's source and definitions are never read as this repository's. The same call bounds clear, the fingerprint and init's scope, so the four walks keep one scan set",
       "location": {
         "file": "src/parser/parse-project.ts",
-        "line": 382
+        "line": 383
+      }
+    },
+    {
+      "description": "Every location in the model is root-relative and uses '/', on Windows too: a backslash path never equals git's or a ledger record's path for the same file, so a claim on a changed file would read as on an unchanged one.",
+      "location": {
+        "file": "src/parser/parse-project.ts",
+        "line": 600
       }
     },
     {
@@ -12242,7 +12249,7 @@
     }
   ],
   "coverage": {
-    "annotation_count": 1227,
+    "annotation_count": 1228,
     "coverage_percent": 92
   },
   "annotation_scope": {
@@ -12567,7 +12574,7 @@
           "line": 1,
           "stamp": "sha256-v3:b2ef55835340f79f725dca92e2576abe0d1b24c0abb0af275dd576d0189eaaa0",
           "agent_config_stamp": "sha256-v1:8f2ce3fa1530ad95a97dc18a67880c540362808b95d3b0cb79f5c973e6427d25",
-          "current": true
+          "current": false
         },
         "hidden_unicode": []
       },
@@ -12583,7 +12590,7 @@
           "line": 7,
           "stamp": "sha256-v3:b2ef55835340f79f725dca92e2576abe0d1b24c0abb0af275dd576d0189eaaa0",
           "agent_config_stamp": "sha256-v1:8f2ce3fa1530ad95a97dc18a67880c540362808b95d3b0cb79f5c973e6427d25",
-          "current": true
+          "current": false
         },
         "hidden_unicode": []
       },
@@ -12600,7 +12607,7 @@
           "line": 3,
           "stamp": "sha256-v3:b2ef55835340f79f725dca92e2576abe0d1b24c0abb0af275dd576d0189eaaa0",
           "agent_config_stamp": "sha256-v1:8f2ce3fa1530ad95a97dc18a67880c540362808b95d3b0cb79f5c973e6427d25",
-          "current": true
+          "current": false
         },
         "hidden_unicode": []
       },
@@ -12617,7 +12624,7 @@
           "line": 3,
           "stamp": "sha256-v3:b2ef55835340f79f725dca92e2576abe0d1b24c0abb0af275dd576d0189eaaa0",
           "agent_config_stamp": "sha256-v1:8f2ce3fa1530ad95a97dc18a67880c540362808b95d3b0cb79f5c973e6427d25",
-          "current": true
+          "current": false
         },
         "hidden_unicode": []
       },
@@ -12633,7 +12640,7 @@
           "line": 1,
           "stamp": "sha256-v3:b2ef55835340f79f725dca92e2576abe0d1b24c0abb0af275dd576d0189eaaa0",
           "agent_config_stamp": "sha256-v1:8f2ce3fa1530ad95a97dc18a67880c540362808b95d3b0cb79f5c973e6427d25",
-          "current": true
+          "current": false
         },
         "hidden_unicode": []
       },
@@ -12652,7 +12659,7 @@
           "line": 3,
           "stamp": "sha256-v3:b2ef55835340f79f725dca92e2576abe0d1b24c0abb0af275dd576d0189eaaa0",
           "agent_config_stamp": "sha256-v1:8f2ce3fa1530ad95a97dc18a67880c540362808b95d3b0cb79f5c973e6427d25",
-          "current": true
+          "current": false
         },
         "hidden_unicode": []
       },
@@ -12669,7 +12676,7 @@
           "line": 3,
           "stamp": "sha256-v3:b2ef55835340f79f725dca92e2576abe0d1b24c0abb0af275dd576d0189eaaa0",
           "agent_config_stamp": "sha256-v1:8f2ce3fa1530ad95a97dc18a67880c540362808b95d3b0cb79f5c973e6427d25",
-          "current": true
+          "current": false
         },
         "hidden_unicode": []
       },
