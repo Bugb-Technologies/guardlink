@@ -7,7 +7,7 @@
 
 ```
 DEFINE   @asset <Component.Path> (#id) -- "description"
-         @threat <Name> (#id) [severity] cwe:CWE-NNN -- "description"
+         @threat <What could go wrong> (#id) [severity] cwe:CWE-NNN -- "<plain sentence> Technical: <code detail>"
          @control <Name> (#id) -- "description"
          @actor <Name> (#id) -- "a principal in the authz model — a role, not a person"
 
@@ -72,6 +72,7 @@ Append after severity: `cwe:CWE-89`, `owasp:A03:2021`, `capec:CAPEC-66`, `attack
 6. **`@entitles` is proposed, never written by hand.** An over-grant closes a real privilege escalation as by-design, so the claim goes through a review artifact: propose it (`guardlink entitle --propose`, or the `guardlink_entitlement_propose` MCP tool), and a human accepts it with `guardlink entitle` — acceptance is what writes the annotation, with their name next to it. An `@entitles` in source with no accepted proposal behind it is a validation error. The rationale must cite the authz code (`Authz: common/api/metadata.go:189`); without a `file:line` pointer the claim is **inert** — parsed but ignored — and accepting it takes an explicit acknowledgement of that. It never hides a finding and never gates testing; it only changes what triage recommends. Never propose one for an ownership question (IDOR, tenant isolation): both peers hold the capability, so entitlement cannot answer *whose object it was*.
 7. **Declare what an embedded agent can reach.** When code hands an LLM agent a tool, an MCP server, file, shell or database access, write `@agents` on the registration, `@effects` on the code that acts and `@gates` on any approval step. `@reaches` is the same claim for a principal that is not an agent; naming one actor under both verbs is a validation error, because writing `@agents` about an actor is what marks it as an agent. The capability is the token an `@entitles` would use, so `guardlink lookup unentitled reaches` lists the capabilities no human approved (SPEC §3.2.1). `guardlink report` adds an **Agents and LLM Reach** section mapped to the OWASP Top 10 for LLM Applications (`--agents` writes it alone), and the dashboard's **Agents & Reach** page draws the reach map.
 8. **Record tickets your tracker already holds.** `@ticket #threat on Asset SEC-42 sla "High" by owner until 2026-11-30` says a risk already has an open ticket in Jira, Linear, GitHub Issues or similar. GuardLink ships no connector: the line is the record, and removing it is how the ticket leaves the model. `sla` is the tracker's own priority word, kept verbatim. A ticket is not a control — the exposure stays open until a `@mitigates` covers it; once one does, `guardlink lint` notes it (`info`) and you choose whether to keep or remove the line. The dashboard's **Tickets** page, shown only when a `@ticket` exists, lists them with search and each pair's state; `guardlink lookup tickets` answers the same. Never invent an id, SLA, assignee or date (SPEC §3.2).
+9. **Word a threat for people.** A `@threat`'s name is the title a manager or a developer outside security reads, often alone: what could go wrong, in about 8 plain words, sentence case (`A visitor could read any customer record`, not `SQL_Injection`). Its description opens with one plain sentence of 25 words or fewer on what harm could come to whom, then ` Technical: ` and the technical text, which names the code like any description. Say "could", use no acronyms or attack names before `Technical:`, and claim the worst realistic harm, no more. A threat for a rule of a security decision record opens `SDR-n Rk: <plain sentence> Technical: <the rule's own words>`; tools join it to the rule by that opening. Only `@threat` works this way; every other verb's description describes the code. This is a recommended convention, not grammar (SPEC §2.13): a threat written otherwise stays valid. `guardlink lint` reports it as the warning `threat-not-plain` (one summary line for a whole tree, one line per threat added or reworded under `--since`), which never changes an exit code. The library's `splitThreatWording(description)` returns the plain sentence, the technical text and the record opening, so a reader never re-implements the split.
 
 ### Definitions file
 
@@ -346,12 +347,15 @@ attacker-controlled input, the sink and the absent control, in the code's own na
 meet the bar is written as `@audit`. Severity never outranks the threat's declared severity;
 within the band, rate the instance by impact, reach and ease, and say why when you rate it lower
 (`lint` notes an unexplained lower rating at level `info`, `exposes-severity-unexplained`).
+A `@threat` the run adds or rewords gets the warning `threat-not-plain` when its name or its
+description has no plain wording (rule 9 above); a warning never fails the gate.
 `@confirmed` needs evidence in hand. `@accepts` and `@entitles` are never written by an agent, and `@verified` only by `hypothesis refute --write`.
 
 **Intent and invariants.** Pattern playbooks find dangerous calls; the `logic` playbook finds
 broken rules. It reads the product's intent first (an intent file such as `.guardlink/intent.md`,
 or the owners' README), records actors (`@actor`), the assets that matter (`@handles`), and each
-rule that must never break as a threat (`@threat Cross-tenant read (#inv-tenant-isolation) [high]`).
+rule that must never break as a threat named for what breaking it could do
+(`@threat A customer could see data of another customer (#inv-tenant-isolation) [high]`).
 For a logic claim the sink is the state change and the absent control is the missing ownership,
 tenant, role, state or limit check. Something the product does on purpose is not an exposure:
 cite the intent in an `@audit`, or ask "intended?" in one when nothing says so. The owners decide.

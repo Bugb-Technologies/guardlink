@@ -29,3 +29,20 @@ Phases are ordered so that reading comes before claiming. Hold every candidate a
 
 export const STOP_CONDITIONS = `### When to stop
 Stop when every entry point in scope has been traced to its sinks and either annotated or recorded as reviewed with no supported exposure in a \`@comment\`. Do not pad: a file with nothing security-relevant gets nothing. Do not repeat what the model already says — extend it. End by running \`guardlink validate .\` and fixing what it reports. This completes annotation review, not behavioral testing. For developer checks next scope \`guardlink_translate\` (or \`guardlink translate --stdout "<changed paths and threats>"\`) to the change, review and validate the generated templates, then execute selected tests separately. Retain durable regression tests under the repository's configured suite (\`security_tests_dir\` in \`.guardlink/config.json\`, default \`security/\`) before review, even when a mitigation removes an exposure from future translation candidates.`;
+
+/**
+ * How to word a new or renamed `@threat` (SPEC §2.13). Rendered once per
+ * annotate prompt and once per annotate skill, not in each playbook body,
+ * because it is paid for on every run.
+ *
+ * @comment -- "The lint rule threat-not-plain checks the same three things: a name that says what could go wrong, no identifier shape, a plain sentence before Technical:"
+ */
+export const THREAT_WORDING = `### Wording a \`@threat\` for people
+A threat's name and the first sentence of its description are what a manager or developer outside security reads, often with nothing beside them:
+- **Name**: what could go wrong, about 8 words, sentence case, letters, digits, spaces and hyphens only.
+- **Description**: one plain sentence (25 words or fewer) on what harm could come to whom, then \` Technical: \` and the technical text, naming the real code like any description.
+- The plain part says "could", has no acronyms or attack names, and stays true to the code: the worst realistic harm, no more.
+- A threat for a security decision record's rule opens its description \`SDR-n Rk: \`, before the plain sentence.
+- Good: \`@threat A visitor could read any customer record (#sqli) [critical] cwe:CWE-89 -- "Someone who has not signed in could read or change every customer record we keep. Technical: req.query.id is concatenated into db.query() in users.ts:40"\`
+- Bad: \`@threat SQL_Injection (#sqli) -- "Unsanitized input reaches query builder"\`, an identifier and no plain sentence.
+Keep the \`#id\`, severity and references when you reword an existing threat. Only \`@threat\` works this way; other verbs' descriptions describe the code.`;

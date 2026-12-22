@@ -82,7 +82,7 @@ import { loadWorklist, worklistSummaryLine } from '../codegraph/index.js';
 import { checkBoundaries, boundaryCheckSummaryLine } from '../codegraph/boundary-check.js';
 import { loadReachCheck, checkReach, reachCheckSummaryLine, reachDrafts, renderDrafts, type ReachCheck } from '../codegraph/reach-check.js';
 import { selectAnnotatePlaybook, selectReportShape, ANNOTATE_PLAYBOOKS, REPORT_SHAPES } from '../playbooks/index.js';
-import { lintAnnotations, runGate, formatGateReport, buildGateFollowUp, stripViolations, RULE_FIX } from '../gate/index.js';
+import { lintAnnotations, runGate, formatGateReport, buildGateFollowUp, stripViolations, RULE_FIX, threatSignature } from '../gate/index.js';
 import { relationRecords, CLAIM_KEY_NAMES, CLAIM_KEY_SURFACES } from '../parser/claim-key.js';
 import { lookup } from '../mcp/lookup.js';
 import { parseFindingsBlock, validateFindings } from '../analyze/findings.js';
@@ -2105,6 +2105,7 @@ program
     const project = detectProjectName(root, opts.project);
     const { model } = await parseProject({ root, project });
     let only: Set<string> | undefined;
+    let threatsBefore: Set<string> | undefined;
     let artifactChanges: ReturnType<typeof diffArtifactClaims> = [];
     let scopeClaims = relationRecords(model).length;
     if (opts.since) {
@@ -2113,6 +2114,7 @@ program
         const beforeKeys = new Set(relationRecords(before).map(r => r.key));
         const added = relationRecords(model).filter(r => !beforeKeys.has(r.key));
         only = new Set(added.map(r => r.key));
+        threatsBefore = new Set(before.threats.map(threatSignature));
         artifactChanges = diffArtifactClaims(before, model);
         scopeClaims = added.length + artifactChanges.length;
       } catch (e) {
@@ -2140,7 +2142,7 @@ program
         return;
       }
     }
-    const violations = lintAnnotations(model, { only, governance: opts.since ? 'error' : 'ignore', acceptedEntitlements: approved });
+    const violations = lintAnnotations(model, { only, governance: opts.since ? 'error' : 'ignore', acceptedEntitlements: approved, threatsBefore });
     const errors = violations.filter(v => v.level === 'error').length;
     const warnings = violations.filter(v => v.level === 'warn').length;
     const infos = violations.length - errors - warnings;
@@ -2154,12 +2156,26 @@ program
         ...(artifactChanges.length ? { artifact_changes: artifactChanges } : {}),
       }, null, 2));
     } else {
-      for (const v of violations) console.log(`${v.file}:${v.line}  ${v.level === 'error' ? 'error' : v.level === 'warn' ? 'warn ' : 'info '}  ${v.rule}  ${v.message}`);
+      // A whole-tree run reads models written before the threat wording convention (SPEC §2.13):
+      // one line says how many threats it would reword, instead of a warning per threat.
+      // --since lists each threat the change added or reworded, and --json lists all of them.
+      const unplain = opts.since ? [] : violations.filter(v => v.rule === 'threat-not-plain');
+      for (const v of violations) {
+        if (unplain.includes(v)) continue;
+        console.log(`${v.file}:${v.line}  ${v.level === 'error' ? 'error' : v.level === 'warn' ? 'warn ' : 'info '}  ${v.rule}  ${v.message}`);
+      }
+      if (unplain.length > 0) {
+        const files = [...new Set(unplain.map(v => v.file))];
+        console.log(`${files.length === 1 ? files[0] : `${files.length} files`}  warn   threat-not-plain  ${unplain.length} of ${model.threats.length} ${model.threats.length === 1 ? 'threat has' : 'threats have'} no plain title or sentence (SPEC §2.13); --json lists them, --since <ref> checks only new ones`);
+      }
       if (violations.length > 0) console.log('');
       for (const change of artifactChanges) for (const line of formatArtifactChange(change)) console.log(line);
       if (artifactChanges.length > 0) console.log('');
       const scope = opts.since ? ` ${artifactChanges.length ? 'reviewed' : 'added'} since ${opts.since}` : '';
-      console.log(`${scopeClaims} ${scopeClaims === 1 ? 'claim' : 'claims'}${scope}: ${errors} ${errors === 1 ? 'error' : 'errors'}, ${warnings} ${warnings === 1 ? 'warning' : 'warnings'}${infos > 0 ? `, ${infos} info` : ''}`);
+      // Threats are definitions, not claims: name the ones --since checked beside the claims.
+      const threatsChecked = threatsBefore ? model.threats.filter(t => !threatsBefore!.has(threatSignature(t))).length : 0;
+      const threatScope = threatsChecked > 0 ? `, ${threatsChecked} ${threatsChecked === 1 ? 'threat' : 'threats'} added or reworded` : '';
+      console.log(`${scopeClaims} ${scopeClaims === 1 ? 'claim' : 'claims'}${scope}${threatScope}: ${errors} ${errors === 1 ? 'error' : 'errors'}, ${warnings} ${warnings === 1 ? 'warning' : 'warnings'}${infos > 0 ? `, ${infos} info` : ''}`);
       if (!opts.since) console.log('(governance verbs are not checked without --since: a person may have written them)');
     }
     if (errors > 0) process.exitCode = 1;
@@ -4138,8 +4154,9 @@ program
 
       console.log(`  ${V('@threat')}  ${K('<name>')}  ${D('(#id)')}  ${D('[critical|high|medium|low]')}  ${D('[ext-refs]')}  ${D('[-- "description"]')}`);
       console.log(D('    Declare a named threat. Severity in brackets: [P0]=[critical] [P1]=[high] [P2]=[medium] [P3]=[low].'));
-      console.log(EX('    // @threat  SQL Injection  (#sql-inj)  [high]  cwe:CWE-89  -- "Unsanitized input reaches DB"'));
-      console.log(EX('    // @threat  Token Theft  [P0]'));
+      console.log(D('    Name it for what could go wrong, in plain words; open the description with a plain sentence before " Technical: ".'));
+      console.log(EX('    // @threat  A visitor could read any customer record  (#sql-inj)  [high]  cwe:CWE-89  -- "Someone could read or change every customer record. Technical: unsanitized input reaches DB"'));
+      console.log(EX('    // @threat  Someone could take over a signed-in session  [P0]'));
       console.log('');
 
       console.log(`  ${V('@control')}  ${K('<name>')}  ${D('(#id)')}  ${D('[-- "description"]')}`);

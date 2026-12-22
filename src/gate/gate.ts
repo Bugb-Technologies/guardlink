@@ -19,7 +19,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 import type { ThreatModel } from '../types/index.js';
 import { relationRecords, type ClaimSource } from '../parser/claim-key.js';
-import { lintAnnotations, RULE_FIX, type Violation, type LintOptions } from './lint.js';
+import { lintAnnotations, RULE_FIX, threatSignature, type Violation, type LintOptions } from './lint.js';
 
 export interface GateReport {
   /** Claims present after the run and absent before it. */
@@ -32,13 +32,15 @@ export interface GateReport {
   ok: boolean;
 }
 
-export function runGate(before: ThreatModel | null, after: ThreatModel, opts: Omit<LintOptions, 'only'> = {}): GateReport {
+export function runGate(before: ThreatModel | null, after: ThreatModel, opts: Omit<LintOptions, 'only' | 'threatsBefore'> = {}): GateReport {
   const beforeKeys = new Set(before ? relationRecords(before).map(r => r.key) : []);
   const afterRecs = relationRecords(after);
   const added = before ? afterRecs.filter(r => !beforeKeys.has(r.key)) : afterRecs;
   const afterKeys = new Set(afterRecs.map(r => r.key));
   const removed = [...beforeKeys].filter(k => !afterKeys.has(k)).length;
-  const violations = lintAnnotations(after, { ...opts, only: new Set(added.map(r => r.key)) });
+  // Threats are definitions, not claims: the run's are the ones it added or reworded.
+  const threatsBefore = new Set((before?.threats ?? []).map(threatSignature));
+  const violations = lintAnnotations(after, { ...opts, only: new Set(added.map(r => r.key)), threatsBefore });
   const errors = violations.filter(v => v.level === 'error').length;
   const warnings = violations.filter(v => v.level === 'warn').length;
   return { added, removed, violations, errors, warnings, ok: errors === 0 };

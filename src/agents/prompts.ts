@@ -47,7 +47,7 @@ function readIfExists(path: string, maxChars = 5000): string {
 
 import { ANNOTATIONS_DIR, galPathFor } from '../parser/gal-path.js';
 import { buildCoverageIndex } from '../parser/coverage.js';
-import { selectAnnotatePlaybook, getPlaybook, type AnnotatePlaybookId, buildTranslateGuide } from '../playbooks/index.js';
+import { selectAnnotatePlaybook, getPlaybook, type AnnotatePlaybookId, buildTranslateGuide, THREAT_WORDING } from '../playbooks/index.js';
 import { renderWorklistBlock, type Worklist } from '../codegraph/index.js';
 import { renderUndeclaredToolsBlock, type ReachCheck } from '../codegraph/reach-check.js';
 
@@ -357,7 +357,7 @@ A file's doc-block should paint the full security picture of that module. Group 
 \`\`\`
 
 ### Description Style — Reference Actual Code
-Descriptions must reference the real code: function names, variable names, libraries, mechanisms.
+Descriptions of relationship verbs, and the technical part of a \`@threat\`, must reference the real code: function names, variable names, libraries, mechanisms.
 
 \`\`\`
 // @shield:begin -- "Description examples, excluded from parsing"
@@ -562,10 +562,12 @@ Definitions go in .guardlink/definitions.{ts,js,py,rs}. Relationship annotations
 \`\`\`
 // @shield:begin -- "Definition syntax examples, excluded from parsing"
 // @asset Server.Auth (#auth) -- "Authentication service handling login and session management"
-// @threat SQL_Injection (#sqli) [P0] cwe:CWE-89 -- "Unsanitized input reaches SQL query builder"
+// @threat A visitor could read any customer record (#sqli) [P0] cwe:CWE-89 -- "Someone who has not signed in could read or change every customer record. Technical: unsanitized input reaches the SQL query builder"
 // @control Prepared_Statements (#prepared-stmts) -- "Parameterized queries via ORM or driver placeholders"
 // @shield:end
 \`\`\`
+
+${THREAT_WORDING}
 
 ### Relationships (in source files)
 \`\`\`
@@ -612,7 +614,7 @@ Definitions go in .guardlink/definitions.{ts,js,py,rs}. Relationship annotations
    An HTTP route is the mechanism \`METHOD./path\` on the handler that serves it: \`@flows #client -> #orders via GET./orders/<id>\`.
 
 3. **@exposes / @mitigates require DEFINED #id refs**: Every \`#id\` you reference must exist as a definition.
-   Before using \`@exposes #app to #sqli\`, ensure \`@threat SQL_Injection (#sqli)\` exists in definitions.
+   Before using \`@exposes #app to #sqli\`, ensure a \`@threat … (#sqli)\` definition exists.
    Add new definitions to the .guardlink/definitions file FIRST, then reference them in source files.
 
 4. **Severity in square brackets**: \`[P0]\` \`[P1]\` \`[P2]\` \`[P3]\` or \`[critical]\` \`[high]\` \`[medium]\` \`[low]\`.
@@ -624,7 +626,7 @@ Definitions go in .guardlink/definitions.{ts,js,py,rs}. Relationship annotations
    RIGHT: \`@comment -- "security-relevant developer note"\`
 
 6. **IDs use parentheses in definitions, hash in references**:
-   Definition: \`@threat SQL_Injection (#sqli)\`
+   Definition: \`@threat A visitor could read any customer record (#sqli)\`
    Reference:  \`@exposes #app to #sqli\`
 
 7. **Asset references**: Use \`#id\` or \`Dotted.Path\` (e.g., \`Server.Auth\`, \`req.body.input\`).

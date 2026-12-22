@@ -21,6 +21,7 @@ import type { CommitRef } from '../blame/types.js';
 import { findUnmitigatedExposures, normalizeRef, ticketStatusResolver } from '../parser/coverage.js';
 import { ACCEPTANCE_REGISTER_SHORT, ACCEPTANCE_REGISTER_NOTE } from '../parser/acceptance.js';
 import { normalizeName } from '../parser/normalize.js';
+import { splitThreatWording } from '../parser/threat-wording.js';
 import { entitlementDemotionBlockers } from '../parser/parse-project.js';
 import { hasReach, summarizeReach } from '../reach/index.js';
 import { emitAgentReach } from './agent-reach.js';
@@ -795,12 +796,17 @@ function emitScope(model: ThreatModel, lines: string[]): void {
   lines.push('');
   if (threatCategories.length > 0) {
     const severityMap = new Map<string, string>();
+    // A threat worded for people (SPEC §2.13) is listed by its own title and plain sentence.
+    const plainMap = new Map<string, { title: string; plain: string }>();
     for (const t of model.threats) {
       severityMap.set(t.canonical_name || t.name, t.severity || 'unset');
+      const plain = splitThreatWording(t.description).plain;
+      if (plain) plainMap.set(t.canonical_name || t.name, { title: t.name, plain });
     }
     for (const cat of threatCategories) {
       const sev = severityMap.get(cat) || 'unset';
-      lines.push(`- **${cat}** (${sev})`);
+      const worded = plainMap.get(cat);
+      lines.push(worded ? `- **${worded.title}** (${sev}): ${worded.plain}` : `- **${cat}** (${sev})`);
     }
   } else {
     lines.push(nothingFound('threats referenced', slice, '_No explicit threats defined._'));
