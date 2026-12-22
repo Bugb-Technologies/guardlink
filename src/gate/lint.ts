@@ -8,10 +8,12 @@
  * @flows ThreatModel -> #gate via lintAnnotations -- "Claims and their descriptions"
  * @comment -- "Errors are what the gate rejects; warnings are what it reports. Governance verbs (@accepts, @entitles) are errors only for claims under check; an entitlement matched to a named accepted proposal is a human decision, while unchecked or merely proposed grants remain errors"
  * @comment -- "ticket-on-mitigated is the one info-level rule: a @ticket whose pair is now covered is a question for the developer (close it, or keep it as the record), never a failure"
+ * @comment -- "threat-not-plain is a warning and stays one: the wording of a @threat is a recommended convention (SPEC §2.13), so an old model with none of it never fails lint, the gate or ci"
  * @comment -- "@agents, @reaches, @effects and @gates are observations an agent may write, so no rule rejects them. A @gates that does not say what the approval step is gets the vague-description warning, because a gate claim is what a reviewer reads to decide a route is held"
  */
-import type { ThreatModel, ThreatModelExposure, ThreatModelConfirmed, ThreatModelEntitlement } from '../types/index.js';
+import type { ThreatModel, ThreatModelExposure, ThreatModelConfirmed, ThreatModelEntitlement, ThreatModelThreat } from '../types/index.js';
 import { relationRecords } from '../parser/claim-key.js';
+import { splitThreatWording, threatNameProblems } from '../parser/threat-wording.js';
 import { buildCoverageIndex, ticketStatusResolver } from '../parser/coverage.js';
 
 /** `info` never fails anything: it is a question for the developer, not a defect. */
@@ -27,7 +29,8 @@ export type LintRule =
   | 'mitigates-no-control'
   | 'description-vague'
   | 'ticket-on-mitigated'
-  | 'exposes-severity-unexplained';
+  | 'exposes-severity-unexplained'
+  | 'threat-not-plain';
 
 export interface Violation {
   rule: LintRule;
@@ -54,7 +57,17 @@ export interface LintOptions {
   governance?: 'error' | 'ignore';
   /** Records in this model matched to a named accepted proposal by the caller. */
   acceptedEntitlements?: ReadonlySet<ThreatModelEntitlement>;
+  /**
+   * `threatSignature` of every threat before the change. With `only`, a threat
+   * is checked when it is new or reworded since then; with `only` and without
+   * this, no threat is. Without `only`, every threat is.
+   */
+  threatsBefore?: ReadonlySet<string>;
 }
+
+/** A threat definition's identity and wording: it changes when the threat is added or reworded. */
+export const threatSignature = (t: Pick<ThreatModelThreat, 'id' | 'canonical_name' | 'name' | 'description'>): string =>
+  [t.id ?? t.canonical_name, t.name, t.description ?? ''].join('\u0000');
 
 /** What a rule asks the agent to do instead. Used by the follow-up prompt. */
 export const RULE_FIX: Record<LintRule, string> = {
@@ -67,6 +80,7 @@ export const RULE_FIX: Record<LintRule, string> = {
   'mitigates-no-control': 'Name the control with `using #control-id`, adding the control to the definitions file if it does not exist.',
   'description-vague': 'Say what the code does, by name: which function, which field, which library, which check.',
   'exposes-severity-unexplained': 'Say in the description why this instance sits below its threat\'s band: who can reach it (admin-only, internal, signed-in), what it touches, or what must already hold. A reader should see the rating was a judgment, not an omission.',
+  'threat-not-plain': 'Rename the threat for what could go wrong, in about 8 plain words (`A visitor could read any customer record`, not `SQL_Injection`), and start its description with one plain sentence of 25 words or fewer saying what harm could come to whom, then ` Technical: ` and the existing text. No acronyms or attack names in the plain part. Keep the #id, severity and references.',
   'ticket-on-mitigated': 'Nothing is required. If the ticket is closed in the tracker, remove the @ticket line; to keep it as the record of the work, leave it — this stays an info note.',
 };
 
@@ -189,6 +203,15 @@ export function lintAnnotations(model: ThreatModel, opts: LintOptions = {}): Vio
   for (const t of model.transfers) if (under(t.location) && isVague(t.description)) push('description-vague', 'warn', 'transfers', t, `"${t.description ?? ''}" does not say who holds the risk or how`);
   for (const a of model.assumptions) if (under(a.location) && isVague(a.description)) push('description-vague', 'warn', 'assumes', a, `"${a.description ?? ''}" does not say what must hold`);
   for (const g of model.gates || []) if (under(g.location) && isVague(g.description)) push('description-vague', 'warn', 'gates', g, `"${g.description ?? ''}" does not say what the approval step is or how it blocks`);
+  const threatUnder = (t: ThreatModelThreat): boolean => !opts.only || (opts.threatsBefore !== undefined && !opts.threatsBefore.has(threatSignature(t)));
+  for (const t of model.threats) {
+    if (!threatUnder(t)) continue;
+    const problems = threatNameProblems(t.name).map(p => `the name ${p}`);
+    if (!splitThreatWording(t.description).plain) problems.push('the description has no plain sentence before " Technical: "');
+    if (problems.length === 0) continue;
+    const w = where(t.location);
+    out.push({ rule: 'threat-not-plain', level: 'warn', verb: 'threat', file: w.file, line: w.line, claim: t.id ? `#${t.id}` : t.name, message: `${t.id ? `#${t.id}` : t.name}: ${problems.join('; ')}`, key: null });
+  }
   const ticketStatus = ticketStatusResolver(model);
   for (const t of model.tickets || []) {
     if (!under(t.location)) continue;

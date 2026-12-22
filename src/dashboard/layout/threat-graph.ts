@@ -126,7 +126,7 @@ export function renderThreatGraph(m: DiagramModel): ThreatGraphResult {
     const mits = mit.filter(x => x.threat === k).length;
     const t = m.threats.get(k);
     const name = t?.label ?? k;
-    out.push(`<g${attrs({ class: 'nd', 'data-node': `t${i}`, 'data-lights': `t${i}`, 'data-claims': (exByThreat.get(k) ?? []).join(' '), 'data-name': name, role: 'button', 'aria-label': `${name}: ${list.length} exposures, ${open.length} open, ${mits} mitigations`, ...tip(name, [...(t?.name && t.name !== name ? [['name', t.name] as [string, string]] : []), ['declared severity', t?.sev ?? 'unset'], ['exposures', list.length], ['open', worst ? `${open.length} · worst ${worst}` : 0], ['mitigations', mits]]) })}>`);
+    out.push(`<g${attrs({ class: 'nd', 'data-node': `t${i}`, 'data-lights': `t${i}`, 'data-claims': (exByThreat.get(k) ?? []).join(' '), 'data-name': name, role: 'button', 'aria-label': `${name}: ${list.length} exposures, ${open.length} open, ${mits} mitigations`, ...tip(name, [...(t?.name && t.name !== name ? [['name', t.name] as [string, string]] : []), ...(t?.plain ? [['what could happen', t.plain] as [string, string]] : []), ['declared severity', t?.sev ?? 'unset'], ['exposures', list.length], ['open', worst ? `${open.length} · worst ${worst}` : 0], ['mitigations', mits]]) })}>`);
     out.push(`<rect class="slab" x="${X1}" y="${r1(s.y)}" width="${SLAB}" height="${r1(s.h)}" rx="4"/>`);
     if (worst) out.push(`<rect class="slab-edge s-${worst}" x="${X1}" y="${r1(s.y)}" width="3" height="${r1(s.h)}" rx="1"/>`);
     out.push(`<rect class="pinbox" x="${X1 - 1.5}" y="${r1(s.y - 1.5)}" width="${SLAB + 3}" height="${r1(s.h + 3)}" rx="5"/>`);

@@ -387,6 +387,48 @@ first cause; §2.9.3 requires the second to be reported. Their codes,
 the same known-verb scoping, for the same reason: a diagnostic that fires on
 third-party code is one nobody keeps switched on.
 
+### 2.13. Threat Wording (Recommended Convention)
+
+A threat's name and the start of its description are often the only words a
+manager or a developer outside security reads about it, on a dashboard or in a
+report. This section recommends how to write them. It is a convention, not
+grammar: a threat written any other way parses, validates and hashes exactly as
+before, and no reader may refuse or reinterpret it.
+
+```
+// @threat A visitor could read any customer record (#sqli) [critical] cwe:CWE-89
+// -- "Someone who has not signed in could read or change every customer record we keep. Technical: req.query.id is concatenated into the db.query() string in users.ts:40"
+```
+
+- **Name: the title.** What could go wrong, in about 8 words, sentence case,
+  within the characters §2.3 allows for a name (no apostrophes: write "data of
+  another customer"). It says what harm could come to whom, not the attack
+  that causes it: `A visitor could read any customer record`, not
+  `SQL_Injection`.
+- **Description: plain sentence, then the technical text.** One plain sentence
+  of 25 words or fewer, then ` Technical: ` (one space before and after), then
+  the technical text with every code reference, exactly as any other
+  description would carry it.
+- **The plain part** (the name and the plain sentence) says "could", uses no
+  acronyms or attack names, and is true to the code: the worst realistic harm,
+  no more.
+- **A threat for a rule of a security decision record** opens its description
+  with the rule: `SDR-3 R1: <plain sentence> Technical: <the rule's own words>`.
+  The opening is how tools join the threat to its rule; a range (`R1-R3`) or a
+  list (`R4, R5`) may stand in for one rule.
+
+Only `@threat` definitions follow this. `@exposes`, `@mitigates` and every
+other verb keep descriptions that name the real code (§2.7). A description
+without ` Technical: ` has no plain part: all of it is technical text.
+
+Readers split a description in one place, the first ` Technical: `, after any
+record opening. The reference implementation exports that split as
+`splitThreatWording(description)` (plain sentence, technical text, record
+opening) and the title check as `threatNameProblems(name)`. Neither changes the
+stored text, the model's version, `annotation_hash` or any claim key.
+`guardlink lint` reports a threat that does not follow the convention as the
+warning `threat-not-plain`, which never fails a run.
+
 ---
 
 ## 3. Annotation Reference
@@ -421,6 +463,12 @@ Names a threat, attack vector, or vulnerability class. Threats are what the syst
 // @threat SQL_Injection (#sqli) [critical] cwe:CWE-89 -- "Unsanitized input reaches query builder"
 // @threat Broken_Access_Control (#bac) [P0] owasp:A01:2021 -- "Missing authorization checks on resource access"
 // @threat Credential_Stuffing (#cred-stuff) [high] capec:CAPEC-600 -- "Automated login attempts with leaked credentials"
+```
+
+All three are valid. §2.13 recommends a name and a description that a reader with no security background understands:
+
+```java
+// @threat A visitor could read any customer record (#sqli) [critical] cwe:CWE-89 -- "Someone who has not signed in could read or change every customer record we keep. Technical: Unsanitized input reaches query builder"
 ```
 
 #### `@control` — Declare a Security Control
