@@ -102,7 +102,7 @@ function claimRow(c: ClaimView, ctx: PageContext): string {
     <tr class="clickable${c.status === 'open' || c.status === 'confirmed' ? ' row-open' : ''}" data-claim="${c.idx}" ${rowAttrs({ file: c.file, sev: c.severity, status: c.status, who: c.who, state: c.state, search: [c.search, b.status] })}>
       <td data-v="${esc(c.status)}">${stateChip(c.status)}</td>
       ${numCell(sevRank(c.severity), c.verb === 'mitigates' ? '—' : sevBadge(c.severity))}
-      <td data-v="${esc(`${c.asset} ${c.threat}`)}"><div class="claim-cell" title="${esc(`${c.asset} → ${c.threat}`)}"><code class="cc-asset">${esc(c.asset)}</code><code class="cc-threat">${esc(c.threat)}</code></div></td>
+      <td data-v="${esc(`${c.asset} ${c.threat}`)}">${c.title ? `<div class="claim-title">${esc(c.title)}</div>` : ''}<div class="claim-cell" title="${esc(`${c.asset} → ${c.threat}`)}"><code class="cc-asset">${esc(c.asset)}</code><code class="cc-threat">${esc(c.threat)}</code></div></td>
       ${locCellShort(c.file, c.line, ctx.links)}
       ${c.verb === 'mitigates' ? '<td data-v="">—</td>' : refCell(b.introduced, ctx.links)}
       ${refCell(b.declared, ctx.links)}

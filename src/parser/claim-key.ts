@@ -8,6 +8,11 @@
  * claim's own words — verb, identity arguments, external refs, description —
  * plus the logical file, and nothing else.
  *
+ * One part of an exposure's description is left out: its title, the plain
+ * sentence before ` Technical: ` (SPEC §2.13.1). The title is how the claim is
+ * presented, and the technical text is what was tested, so titling an existing
+ * exposure, or rewording its title, keeps the outcome recorded against it.
+ *
  * Severity is deliberately absent: `parseProject` resolves an exposure's
  * severity from the threat definition, so keying on it would re-key every
  * exposure of a threat when that threat's severity changed in definitions.
@@ -28,6 +33,7 @@ import type {
   ThreatModelFeature, ThreatModelComment, ThreatModelEntitlement,
   ThreatModelReach, ThreatModelEffect, ThreatModelGate, ThreatModelTicket,
 } from '../types/index.js';
+import { splitThreatWording } from './threat-wording.js';
 
 export type ClaimVerb =
   | 'mitigates' | 'exposes' | 'confirmed' | 'accepts' | 'transfers' | 'flows' | 'boundary'
@@ -105,6 +111,11 @@ export interface ClaimSource {
    * change; never written anywhere new.
    */
   legacy_key?: string;
+  /**
+   * The key this claim had under claim-key version 2 (an exposure's title in
+   * the digest), present only when it differs from `key`. Read the same way.
+   */
+  v2_key?: string;
   /** Human rendering of the arguments, for reports and the ledger. Never matched on. */
   claim: string;
   location: SourceLocation;
@@ -132,14 +143,25 @@ export const isTaxonomyRef = (ref: string): boolean => {
 
 /**
  * The identity scheme the keys below are minted under. 1: every external ref
- * was in the digest. 2: only taxonomy refs are. Ledgers record the version
- * they were keyed under; one without the field is version 1.
+ * was in the digest. 2: only taxonomy refs are. 3: an exposure's title is not.
+ * Ledgers record the version they were keyed under; one without the field is
+ * version 1.
  */
-export const CLAIM_KEY_VERSION = 2;
+export const CLAIM_KEY_VERSION = 3;
+type Scheme = 1 | 2 | 3;
 
 /** The refs that count toward identity under the given scheme. */
-const identityRefs = (v: string[] | undefined, legacy: boolean): string =>
-  refs(legacy || !v ? v : v.filter(isTaxonomyRef));
+const identityRefs = (v: string[] | undefined, scheme: Scheme): string =>
+  refs(scheme === 1 || !v ? v : v.filter(isTaxonomyRef));
+
+/** The description that counts toward identity: an exposure's without its title, since version 3. */
+function identityDescription([verb, r]: Rec, scheme: Scheme): string {
+  if (scheme < 3 || verb !== 'exposes') return s(r.description);
+  const w = splitThreatWording(r.description);
+  // With no title the text is hashed exactly as written, so an untitled claim's key never moves.
+  if (!w.plain || !w.technical) return s(r.description);
+  return w.record ? `${w.record.opening} ${w.technical}` : w.technical;
+}
 
 type Rec =
   | ['mitigates', ThreatModelMitigation] | ['exposes', ThreatModelExposure] | ['confirmed', ThreatModelConfirmed]
@@ -152,16 +174,16 @@ type Rec =
 
 /**
  * Identity fields per verb, in a fixed order. Description last, file after that.
- * `legacy` reproduces the version-1 scheme, for migration only.
+ * Schemes 1 and 2 are reproduced for migration only.
  */
-function identity([verb, r]: Rec, legacy = false): string[] {
+function identity([verb, r]: Rec, scheme: Scheme): string[] {
   switch (verb) {
     case 'mitigates': return [s(r.asset), s(r.threat), s(r.control)];
     // Taxonomy refs only: a pointer such as `sast:<finding id>` may be added,
     // changed or removed without changing what the claim says, so it must not
     // re-key the claim and drop the outcome recorded against it.
-    case 'exposes':   return [s(r.asset), s(r.threat), identityRefs(r.external_refs, legacy)];
-    case 'confirmed': return [s(r.asset), s(r.threat), identityRefs(r.external_refs, legacy)];
+    case 'exposes':   return [s(r.asset), s(r.threat), identityRefs(r.external_refs, scheme)];
+    case 'confirmed': return [s(r.asset), s(r.threat), identityRefs(r.external_refs, scheme)];
     // The ref is the ticket's identity; sla, assignee and due are its mutable
     // state, so changing them keeps the claim key (diff reads it as modified).
     case 'ticket':    return [s(r.asset), s(r.threat), s(r.ref)];
@@ -218,9 +240,9 @@ export function claimText(rec: Rec): string {
   }
 }
 
-function baseKey(rec: Rec, legacy = false): string {
+function baseKey(rec: Rec, scheme: Scheme): string {
   const [verb, r] = rec;
-  const parts = [verb, ...identity(rec, legacy), s(r.description), f(r.location.file)];
+  const parts = [verb, ...identity(rec, scheme), identityDescription(rec, scheme), f(r.location.file)];
   return createHash('sha256').update(parts.join(FIELD_SEP)).digest('hex');
 }
 
@@ -269,12 +291,12 @@ export const CLAIM_KEY_PATTERN = /^[0-9a-f]{64}:\d+$/;
 export const isClaimKey = (v: string): boolean => CLAIM_KEY_PATTERN.test(v);
 
 /** Full keys (`<digest>:<ordinal>`) for every record under one scheme. */
-function keysFor(recs: Rec[], legacy: boolean): Map<Rec, string> {
+function keysFor(recs: Rec[], scheme: Scheme): Map<Rec, string> {
   // Ordinals in document order: group by base key, sort each group by position.
   const groups = new Map<string, Rec[]>();
   const bases = new Map<Rec, string>();
   for (const rec of recs) {
-    const base = baseKey(rec, legacy);
+    const base = baseKey(rec, scheme);
     bases.set(rec, base);
     const g = groups.get(base);
     if (g) g.push(rec); else groups.set(base, [rec]);
@@ -290,19 +312,22 @@ function keysFor(recs: Rec[], legacy: boolean): Map<Rec, string> {
 /** Every relationship record with its stable key, in model order. */
 export function relationRecords(model: ThreatModel): ClaimSource[] {
   const recs = allRecords(model);
-  const keys = keysFor(recs, false);
-  // The version-1 key is computed over the whole set, not per claim: dropping a
+  const keys = keysFor(recs, 3);
+  // An earlier key is computed over the whole set, not per claim: dropping a
   // pointer ref can merge two claims into one digest group and shift the
   // ordinal of a claim that carries no pointer at all, so whether a claim
   // re-keyed is only known by comparing full keys.
-  const legacy = keysFor(recs, true);
+  const v1 = keysFor(recs, 1);
+  const v2 = keysFor(recs, 2);
   return recs.map(rec => {
     const key = keys.get(rec)!;
-    const old = legacy.get(rec)!;
+    const k1 = v1.get(rec)!;
+    const k2 = v2.get(rec)!;
     return {
       verb: rec[0],
       key,
-      ...(old !== key ? { legacy_key: old } : {}),
+      ...(k1 !== key ? { legacy_key: k1 } : {}),
+      ...(k2 !== key ? { v2_key: k2 } : {}),
       claim: claimText(rec),
       location: rec[1].location,
       demotable: DEMOTABLE_VERBS.has(rec[0]),
@@ -333,9 +358,13 @@ export interface ClaimKeyedLedger<E extends { key: string }> {
  */
 export function migrateClaimKeys<L extends ClaimKeyedLedger<{ key: string }>>(ledger: L, model: ThreatModel): L {
   type E = L['entries'][number];
-  if ((ledger.claim_key_version ?? 1) >= CLAIM_KEY_VERSION) return ledger;
+  const from = ledger.claim_key_version ?? 1;
+  if (from >= CLAIM_KEY_VERSION) return ledger;
   const renamed = new Map<string, string>();
-  for (const r of relationRecords(model)) if (r.legacy_key) renamed.set(r.legacy_key, r.key);
+  for (const r of relationRecords(model)) {
+    const old = from >= 2 ? r.v2_key : r.legacy_key;
+    if (old) renamed.set(old, r.key);
+  }
   const mapped: E[] = [];
   const kept: E[] = [];
   for (const e of ledger.entries) {

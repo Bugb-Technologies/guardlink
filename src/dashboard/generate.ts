@@ -193,7 +193,7 @@ export function generateDashboardHTML(rawModel: ThreatModel, root?: string, anal
   const assetKey = canonicaliser(model);
   const claimsData = claims.map(c => ({
     idx: c.idx, verb: c.verb, status: c.status, statusLabel: c.statusLabel, asset: c.asset, akey: assetKey(c.asset), threat: c.threat, severity: c.severity,
-    description: c.description, control: c.control, refs: c.refs, file: c.file, line: c.line, url: c.url, state: c.state, verifiedBy: c.verifiedBy, verifiedAt: c.verifiedAt,
+    title: c.title, description: c.description, control: c.control, refs: c.refs, file: c.file, line: c.line, url: c.url, state: c.state, verifiedBy: c.verifiedBy, verifiedAt: c.verifiedAt,
     owners: c.owners, handles: c.handles, change: c.change, hypothesis: c.hypothesis, blame: c.blame,
   }));
 

@@ -22,7 +22,7 @@
  * @comment -- "An exposure or confirmed row whose pair has a @ticket carries a ticket chip linking to the Tickets page filtered to that pair; the join is ticketsForResolver in the coverage module"
  * @comment -- "Scope wording lives in a note, not in headings: the client feature filter rewrites headings by textContent"
  */
-import { esc, chip, sortableHead, rowAttrs, sevBadge, sevRank, locCellShort, claimStateBadge, whoLink, badge, scopeLabel, subHead, normSev, descCell, colgroup, pager, pageHead, stateChip, heatTable, barList, plural, routeWithQuery, numCell, shortPath, icon } from '../html.js';
+import { esc, chip, sortableHead, rowAttrs, sevBadge, sevRank, locCellShort, claimStateBadge, whoLink, badge, scopeLabel, subHead, normSev, descCell, titledCell, colgroup, pager, pageHead, stateChip, heatTable, barList, plural, routeWithQuery, numCell, shortPath, icon } from '../html.js';
 import type { PageContext, ClaimView } from './context.js';
 import { computeControlCoverage, computeSeverityStatus, computeIntroductionHeat, computeToolSeverity, computeOwnership, computeSensitiveData, computeAssetThreatMatrix, SEV_ORDER } from '../analytics.js';
 import type { SevKey } from '../analytics.js';
@@ -72,7 +72,7 @@ function claimRow(c: ClaimView, ctx: PageContext, showState: boolean, showWho: b
       <td data-v="${esc(c.status)}"><div class="status-cell">${statusBadge(c)}${showState ? claimStateBadge(c.state ?? undefined) : ''}${c.change === 'new' ? badge('new', 'blue', 'Added since the --since ref') : ''}${ticketChip(c, ctx.model)}</div></td>
       ${numCell(sevRank(c.severity), sevBadge(c.severity))}
       <td data-v="${esc(`${c.asset} ${c.threat}`)}"><div class="claim-cell" title="${esc(`${c.asset} → ${c.threat}`)}"><code class="cc-asset">${esc(c.asset)}</code><code class="cc-threat">${esc(c.threat)}</code></div></td>
-      ${descCell(c.description)}
+      ${titledCell(c.title, c.description)}
       ${locCellShort(c.file, c.line, ctx.links)}
       ${showWho ? introducedCell(c) : ''}
     </tr>`;
@@ -232,7 +232,7 @@ export function renderExposuresPage(ctx: PageContext, matrixData: MatrixData, va
     { key: 'status', label: 'Status' },
     { key: 'severity', label: 'Severity', numeric: true },
     { key: 'claim', label: 'Asset → threat' },
-    { key: 'description', label: 'Description', plain: true },
+    { key: 'description', label: 'What could go wrong', plain: true },
     { key: 'location', label: 'Location', cls: 'loc' },
     ...(showWho ? [{ key: 'who', label: 'Introduced by' }] : []),
   ];

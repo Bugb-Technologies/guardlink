@@ -24,13 +24,13 @@ const DEFINITIONS = `/**
 export {};
 `;
 
-/** A clean file: every exposure names code, is paired, sits within its threat's band. */
+/** A clean file: every exposure has a title, names code, is paired, sits within its threat's band. */
 const GOOD = `import x from 'x';
 
 /**
- * @exposes #api to #sqli [high] cwe:CWE-89 -- "req.body.email concatenated into findUser() query at db.ts:40"
+ * @exposes #api to #sqli [high] cwe:CWE-89 -- "Signing in could let a stranger read every account. Technical: req.body.email concatenated into findUser() query at db.ts:40"
  * @mitigates #api against #sqli using #enc -- "escapeSql() wraps every literal in query()"
- * @exposes #web to #xss [medium] -- "signed-in users only: profile.bio rendered through innerHTML in render()"
+ * @exposes #web to #xss [medium] -- "A profile page could run code written by another user. Technical: signed-in users only: profile.bio rendered through innerHTML in render()"
  * @audit #web -- "bio is not encoded; needs a control or an acceptance"
  * @flows User -> #api via HTTPS -- "login"
  */

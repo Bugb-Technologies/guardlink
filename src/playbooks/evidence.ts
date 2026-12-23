@@ -31,11 +31,11 @@ export const STOP_CONDITIONS = `### When to stop
 Stop when every entry point in scope has been traced to its sinks and either annotated or recorded as reviewed with no supported exposure in a \`@comment\`. Do not pad: a file with nothing security-relevant gets nothing. Do not repeat what the model already says — extend it. End by running \`guardlink validate .\` and fixing what it reports. This completes annotation review, not behavioral testing. For developer checks next scope \`guardlink_translate\` (or \`guardlink translate --stdout "<changed paths and threats>"\`) to the change, review and validate the generated templates, then execute selected tests separately. Retain durable regression tests under the repository's configured suite (\`security_tests_dir\` in \`.guardlink/config.json\`, default \`security/\`) before review, even when a mitigation removes an exposure from future translation candidates.`;
 
 /**
- * How to word a new or renamed `@threat` (SPEC §2.13). Rendered once per
+ * How to word a new or renamed `@threat` and title an `@exposes` (SPEC §2.13). Rendered once per
  * annotate prompt and once per annotate skill, not in each playbook body,
  * because it is paid for on every run.
  *
- * @comment -- "The lint rule threat-not-plain checks the same three things: a name that says what could go wrong, no identifier shape, a plain sentence before Technical:"
+ * @comment -- "The lint rule threat-not-plain checks the same three things: a name that says what could go wrong, no identifier shape, a plain sentence before Technical:; exposes-no-title checks that an exposure has a title"
  */
 export const THREAT_WORDING = `### Wording a \`@threat\` for people
 A threat's name and the first sentence of its description are what a manager or developer outside security reads, often with nothing beside them:
@@ -45,4 +45,12 @@ A threat's name and the first sentence of its description are what a manager or 
 - A threat for a security decision record's rule opens its description \`SDR-n Rk: \`, before the plain sentence.
 - Good: \`@threat A visitor could read any customer record (#sqli) [critical] cwe:CWE-89 -- "Someone who has not signed in could read or change every customer record we keep. Technical: req.query.id is concatenated into db.query() in users.ts:40"\`
 - Bad: \`@threat SQL_Injection (#sqli) -- "Unsanitized input reaches query builder"\`, an identifier and no plain sentence.
-Keep the \`#id\`, severity and references when you reword an existing threat. Only \`@threat\` works this way; other verbs' descriptions describe the code.`;
+Keep the \`#id\`, severity and references when you reword an existing threat.
+
+### Titling each \`@exposes\`
+The threat is the class; the title is this place. Open every new \`@exposes\` description with a title, as a vulnerability report would title the finding, then \` Technical: \` and the four things the evidence bar asks for:
+- One plain sentence, about 15 words: what someone could do **here** (name the page, route or feature in everyday words) and what it leads to. Two exposures of one threat get two different titles.
+- "could", no acronyms or attack names, and no more harm than the path supports. The \`#threat\` and \`cwe:\` already name the class.
+- Good: \`@exposes #billing to #missing-auth [critical] cwe:CWE-306 -- "Opening the invoice page without signing in could expose every customer invoice. Technical: GET /invoices/:id reaches loadInvoice() in invoices.ts:22 with no session check"\`
+- Bad: \`-- "Missing authentication. Technical: …"\`, which repeats the class and names no place.
+To title an existing exposure, add the title and \` Technical: \` in front of the text and change nothing after it: the technical text is the claim's identity, so its test results stay attached. Only \`@threat\` and \`@exposes\` work this way; other verbs' descriptions describe the code.`;

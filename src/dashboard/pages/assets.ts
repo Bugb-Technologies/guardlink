@@ -36,8 +36,8 @@ export function renderAssetsPage(ctx: PageContext, g: DiagramModel): string {
     const ticks = ex.map(e => `<i class="${isOpenState(e.state) ? `tk s-${e.sev}` : e.state === 'accepted' ? 'tk acc' : 'tk res'}" data-tip="${esc(`${a.label} → ${g.threats.get(e.threat)?.label ?? e.threat}`)}" data-tip-rows="${esc(`severity\t${e.sev}\nstate\t${e.state}`)}"></i>`).join('');
     const idx = drawerIdx.get(a.key);
     const aliases = aliasesOf.get(a.key) ?? [a.label];
-    const search = [a.label, a.group, ...a.handles, ...ex.map(e => g.threats.get(e.threat)?.label ?? e.threat), a.description].join(' ').toLowerCase();
-    const detail = ex.length ? `<ul class="asset-ex">${ex.map(e => `<li class="clickable" data-claim="${e.claim}">${sevBadge(e.sev)} <code>${esc(g.threats.get(e.threat)?.label ?? e.threat)}</code> ${stateChip(e.state)} <span class="subtle">${esc(e.description)}</span></li>`).join('')}</ul>` : '<p class="subtle">No exposure declared on this asset.</p>';
+    const search = [a.label, a.group, ...a.handles, ...ex.map(e => `${g.threats.get(e.threat)?.label ?? e.threat} ${e.title ?? ''}`), a.description].join(' ').toLowerCase();
+    const detail = ex.length ? `<ul class="asset-ex">${ex.map(e => `<li class="clickable" data-claim="${e.claim}">${sevBadge(e.sev)} ${e.title ? `<b class="claim-title">${esc(e.title)}</b> ` : ''}<code>${esc(g.threats.get(e.threat)?.label ?? e.threat)}</code> ${stateChip(e.state)} <span class="subtle">${esc(e.description)}</span></li>`).join('')}</ul>` : '<p class="subtle">No exposure declared on this asset.</p>';
     return `
     <tbody class="row-group" data-ff-asset="${esc(aliases.join('|'))}">
     <tr class="clickable" data-expand data-search="${esc(search)}">

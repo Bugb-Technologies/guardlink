@@ -2160,13 +2160,18 @@ program
       // one line says how many threats it would reword, instead of a warning per threat.
       // --since lists each threat the change added or reworded, and --json lists all of them.
       const unplain = opts.since ? [] : violations.filter(v => v.rule === 'threat-not-plain');
+      const untitled = opts.since ? [] : violations.filter(v => v.rule === 'exposes-no-title');
       for (const v of violations) {
-        if (unplain.includes(v)) continue;
+        if (unplain.includes(v) || untitled.includes(v)) continue;
         console.log(`${v.file}:${v.line}  ${v.level === 'error' ? 'error' : v.level === 'warn' ? 'warn ' : 'info '}  ${v.rule}  ${v.message}`);
       }
       if (unplain.length > 0) {
         const files = [...new Set(unplain.map(v => v.file))];
         console.log(`${files.length === 1 ? files[0] : `${files.length} files`}  warn   threat-not-plain  ${unplain.length} of ${model.threats.length} ${model.threats.length === 1 ? 'threat has' : 'threats have'} no plain title or sentence (SPEC §2.13); --json lists them, --since <ref> checks only new ones`);
+      }
+      if (untitled.length > 0) {
+        const files = [...new Set(untitled.map(v => v.file))];
+        console.log(`${files.length === 1 ? files[0] : `${files.length} files`}  warn   exposes-no-title  ${untitled.length} of ${model.exposures.length} ${model.exposures.length === 1 ? 'exposure is' : 'exposures are'} untitled (SPEC §2.13.1); --json lists them, --since <ref> checks only new ones`);
       }
       if (violations.length > 0) console.log('');
       for (const change of artifactChanges) for (const line of formatArtifactChange(change)) console.log(line);
@@ -4185,7 +4190,8 @@ program
       console.log(D('    Mark an asset as exposed to a threat at this code location.'));
       console.log(D('    This is the primary annotation — every exposure creates a finding.'));
       console.log(EX('    // @exposes  api.auth  to  SQL Injection  [high]  cwe:CWE-89'));
-      console.log(EX('    // @exposes  db.users  to  Token Theft  [critical]  -- "No token rotation"'));
+      console.log(D('    Open the description with a title for this one place, then " Technical: " and the code detail.'));
+      console.log(EX('    // @exposes  db.users  to  Token Theft  [critical]  -- "A stolen sign-in could keep working for months. Technical: refresh() never rotates the token"'));
       console.log('');
 
       console.log(`  ${V('@mitigates')}  ${K('<asset>')}  ${D('against')}  ${K('<threat>')}  ${D('[using')}  ${K('<control>')}${D(']')}  ${D('[-- "description"]')}`);
