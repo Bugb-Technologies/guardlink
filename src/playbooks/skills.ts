@@ -10,6 +10,7 @@ import type { Playbook } from './types.js';
 import { ANNOTATE_PLAYBOOKS } from './annotate.js';
 import { REPORT_SHAPES } from './report.js';
 import { buildTranslateGuide } from './translate.js';
+import { THREAT_WORDING } from './evidence.js';
 
 export const SKILL_GENERATED_MARKER = '<!-- guardlink:generated -->';
 
@@ -66,6 +67,6 @@ ${pb.summary}
 ${invoke}
 
 ${pb.body.trim()}
-`;
+${pb.kind === 'annotate' ? `\n${THREAT_WORDING}\n` : ''}`;
   return { path: `.claude/skills/${name}/SKILL.md`, content };
 }

@@ -5,6 +5,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## \[Unreleased\]
 
+### Added
+
+- **Threats worded for people (SPEC §2.13, a recommended convention, not grammar).** A threat's name is the title a reader sees, about 8 plain words on what could go wrong, and its description opens with one plain sentence before ` Technical: ` and the technical text. A threat for a security decision record's rule opens `SDR-n Rk: <plain sentence> Technical: <the rule's own words>`. A threat written any other way stays valid everywhere.
+  - The annotate prompt, the annotate skills, the generated reference, definitions file, `.guardlink/README.md`, agent block, `gal` help and the TUI teach it, with a good and a bad example. Each annotate prompt grows by about 1.4 KB.
+  - `guardlink lint` warns `threat-not-plain` for a threat whose name reads as an identifier or an attack name, or whose description has no plain sentence. A whole-tree run prints one summary line; `--since` and the annotate gate list each threat added or reworded. It is a warning: no exit code of lint, validate, the gate or ci changes.
+  - The library exports `splitThreatWording(description)` (plain sentence, technical text, record opening) and `threatNameProblems(name)`. Neither changes the stored text, the model version, `annotation_hash` or any claim key. `guardlink report` and the dashboard's threat graph show the plain sentence of a threat that has one.
+
 ### Fixed
 
 - **Model locations use `/` on Windows too.** `location.file`, `origin_file` and a diagnostic's `file` came from `path.relative()`, so on Windows they read `src\api\users.ts` while git and the hypothesis ledger write `src/api/users.ts`, and a tool joining the two (a pre-PR gate asking which claims sit on changed files) found none. They are now root-relative with forward slashes on every platform; output on macOS and Linux is unchanged.

@@ -192,8 +192,9 @@ export function cmdGal(): void {
 
   console.log(`  ${V('@threat')}  ${K('<name>')}  ${D('(#id)')}  ${D('[critical|high|medium|low]')}  ${D('[ext-refs]')}  ${D('[-- "description"]')}`);
   console.log(D('    Declare a named threat. Severity in brackets: [P0]=[critical] [P1]=[high] [P2]=[medium] [P3]=[low].'));
-  console.log(EX('    // @threat  SQL Injection  (#sql-inj)  [high]  cwe:CWE-89  -- "Unsanitized input reaches DB"'));
-  console.log(EX('    // @threat  Token Theft  [P0]'));
+  console.log(D('    Name it for what could go wrong, in plain words; open the description with a plain sentence before " Technical: ".'));
+  console.log(EX('    // @threat  A visitor could read any customer record  (#sql-inj)  [high]  cwe:CWE-89  -- "Someone could read or change every customer record. Technical: unsanitized input reaches DB"'));
+  console.log(EX('    // @threat  Someone could take over a signed-in session  [P0]'));
   console.log('');
 
   console.log(`  ${V('@control')}  ${K('<name>')}  ${D('(#id)')}  ${D('[-- "description"]')}`);

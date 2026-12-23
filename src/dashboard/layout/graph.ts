@@ -16,6 +16,7 @@
  */
 import type { ThreatModel } from '../../types/index.js';
 import { canonicaliser } from '../../parser/canonical-ref.js';
+import { splitThreatWording } from '../../parser/threat-wording.js';
 import type { ClaimView } from '../pages/context.js';
 
 export type Sev = 'critical' | 'high' | 'medium' | 'low' | 'unset';
@@ -108,7 +109,10 @@ export interface GBoundary {
   line: number;
 }
 
-export interface GThreat { key: string; label: string; sev: Sev; /** The definition's name, when one is declared. */ name: string }
+export interface GThreat {
+  key: string; label: string; sev: Sev; /** The definition's name, when one is declared. */ name: string;
+  /** The plain sentence of the definition's description (SPEC §2.13), when it has one. */ plain?: string;
+}
 export interface GControl { key: string; label: string }
 
 export interface DiagramModel {
@@ -189,7 +193,10 @@ export function buildDiagramModel(model: ThreatModel, claims: ClaimView[]): Diag
   };
 
   const threats = new Map<string, GThreat>();
-  for (const t of model.threats) threats.set(threatKey(refLabel(t)), { key: threatKey(refLabel(t)), label: refLabel(t), sev: sevOf(t.severity), name: t.name });
+  for (const t of model.threats) {
+    const plain = splitThreatWording(t.description).plain;
+    threats.set(threatKey(refLabel(t)), { key: threatKey(refLabel(t)), label: refLabel(t), sev: sevOf(t.severity), name: t.name, ...(plain ? { plain } : {}) });
+  }
   const ensureThreat = (ref: string, sev: Sev): string => {
     const k = threatKey(ref);
     if (!threats.has(k)) threats.set(k, { key: k, label: ref.trim(), sev, name: '' });

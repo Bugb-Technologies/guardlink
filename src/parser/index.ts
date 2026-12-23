@@ -14,6 +14,10 @@ export { canEntitlementDemote, entitlementDemotionBlockers } from './parse-proje
 // grammar (D19).
 export { parseLine, crossRepoTag, CROSS_REPO_TAG_PATTERN } from './parse-line.js';
 export { normalizeName, resolveSeverity, unescapeDescription } from './normalize.js';
+// SPEC §2.13: the plain sentence, technical text and record opening of a @threat
+// description, split in one place so no consumer re-implements it.
+export { splitThreatWording, threatNameProblems, TECHNICAL_MARKER } from './threat-wording.js';
+export type { ThreatWording, ThreatRecordOpening } from './threat-wording.js';
 export { stripCommentPrefix, commentStyleForExt } from './comment-strip.js';
 export { findDanglingRefs, findUnmitigatedExposures, findAcceptedWithoutAudit, findAcceptedExposures, findUndeclaredActors, findAgentReachConflicts, findAgentConfigDiagnostics, findInertEntitlements, findImpreciseEntitlements, findOffConventionGalFiles, findUnresolvedBoundarySides, findTicketDiagnostics } from './validate.js';
 // What an acceptance has to be before it counts as one. One implementation,
