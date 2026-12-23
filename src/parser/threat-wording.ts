@@ -11,12 +11,14 @@
  * description with that rule, `SDR-3 R1: <plain sentence> Technical: <the
  * rule's own words>`; the opening is how tools join the threat to its rule.
  *
+ * An `@exposes` may open its description the same way, with a title for that
+ * one place (claim-title.ts, SPEC §2.13.1).
+ *
  * One reader of that split, so that the report, the lint and every consumer
  * of the library cut a description in the same place. Pure: it reads a
- * string and changes nothing, so the stored text, the model, the annotation
- * hash and the claim keys are what they were.
+ * string and changes nothing.
  *
- * @comment -- "Only @threat definitions follow this convention; every other verb's description describes the code"
+ * @comment -- "Only @threat and @exposes follow this convention; every other verb's description describes the code"
  */
 
 /** What separates the plain sentence from the technical text: a space each side. */
@@ -54,7 +56,7 @@ const RECORD_OPENING = /^\s*(SDR-(?:0|[1-9]\d{0,3}))\s+(R[1-9]\d{0,2}(?:\s*(?:[-
 
 const orNull = (s: string): string | null => (s.trim() ? s.trim() : null);
 
-/** Split a threat's description into its plain sentence, technical text and record opening. */
+/** Split a threat's or an exposure's description into its plain sentence, technical text and record opening. */
 export function splitThreatWording(description: string | null | undefined): ThreatWording {
   if (description == null || !description.trim()) return { plain: null, technical: null, record: null };
   let rest = description;

@@ -397,6 +397,8 @@ td.loc, th.loc { width: 17%; }
 .claim-cell { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .claim-cell code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; display: block; }
 .cc-threat { color: var(--fg-muted); }
+.claim-title { font-weight: 600; color: var(--fg); overflow-wrap: anywhere; }
+td > .claim-title { margin-bottom: 3px; }
 .tbl { width: 100%; }
 .tbl.compact td { padding: 6px 8px; }
 .no-match { color: var(--fg-muted); font-size: 12.5px; padding: 8px 2px; }
@@ -673,6 +675,7 @@ table.heat { width: auto; min-width: 100%; }
 .ann-owns { border-color: var(--people); color: var(--fg); }
 .ann-summary { font-family: var(--font-mono); font-size: 11.5px; overflow-wrap: anywhere; }
 .ann-desc { font-size: 12px; color: var(--fg-muted); margin: 4px 0 0 44px; }
+.ann-entry > .claim-title { margin: 4px 0 0 44px; font-size: 12.5px; }
 .code-block, .d-code-ctx { margin-top: 6px; background: var(--sunken); border: 1px solid var(--border); border-radius: 6px; padding: 6px 0; font-family: var(--font-mono); font-size: 11px; overflow-x: auto; }
 .code-block span, .d-code-ctx span { display: block; white-space: pre; padding: 0 10px; color: var(--fg-muted); }
 .code-line-ann, .d-code-ctx .hl { background: var(--accent-subtle); color: var(--fg); }

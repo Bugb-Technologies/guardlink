@@ -45,6 +45,8 @@ export interface GExposure {
   threat: string;
   sev: Sev;
   state: MarkState;
+  /** What goes wrong in this place, when the claim or its threat says. */
+  title: string | null;
   description: string;
   file: string;
   line: number;
@@ -219,7 +221,7 @@ export function buildDiagramModel(model: ThreatModel, claims: ClaimView[]): Diag
       continue;
     }
     const n = ensureAsset(c.asset);
-    const e: GExposure = { claim: c.idx, asset: n.key, threat: ensureThreat(c.threat, sevOf(c.severity)), sev: sevOf(c.severity), state: stateOf(c), description: c.description, file: c.file, line: c.line };
+    const e: GExposure = { claim: c.idx, asset: n.key, threat: ensureThreat(c.threat, sevOf(c.severity)), sev: sevOf(c.severity), state: stateOf(c), title: c.title, description: c.description, file: c.file, line: c.line };
     exposures.push(e);
     n.exposures.push(e);
   }

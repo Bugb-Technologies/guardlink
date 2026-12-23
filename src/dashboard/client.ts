@@ -377,9 +377,15 @@ function openDrawerShell() {
   var close = $('#drawer [data-action="drawer-close"]'); if (close) close.focus();
 }
 
+/* The heading a reader sees, and the pair it is about: data-pair names the threat and asset when a title stands in for them. */
+function setHeading(el, text, pair) {
+  el.textContent = text;
+  if (pair) el.setAttribute('data-pair', pair); else el.removeAttribute('data-pair');
+}
+
 function renderClaimDrawer(c) {
   var title = document.getElementById('drawer-title'), body = document.getElementById('drawer-body');
-  title.textContent = c.threat + ' · ' + c.asset;
+  setHeading(title, c.title || (c.threat + ' · ' + c.asset), c.threat + ' · ' + c.asset);
   var h = '';
   h += statusBand(c);
   h += hypothesisBand(c);
@@ -484,7 +490,7 @@ function renderAssetDrawer(idx) {
   var a = typeof assetsData !== 'undefined' ? assetsData[idx] : null;
   if (!a) return;
   var title = document.getElementById('drawer-title'), body = document.getElementById('drawer-body');
-  title.textContent = a.name;
+  setHeading(title, a.name, '');
   var q = encodeURIComponent(a.name);
   var open = a.exposures.open + a.exposures.confirmed;
   var h = '';
@@ -573,7 +579,7 @@ function openAnnotationDrawer(fileIdx, annIdx) {
   var title = document.getElementById('drawer-title'), body = document.getElementById('drawer-body');
   var c = a.claimIdx !== null && a.claimIdx !== undefined && typeof claimsData !== 'undefined' ? claimsData[a.claimIdx] : null;
   var tile = a.assetIdx !== null && a.assetIdx !== undefined && typeof assetsData !== 'undefined' ? assetsData[a.assetIdx] : null;
-  title.textContent = '@' + a.kind + ' · ' + a.summary;
+  setHeading(title, a.title || ('@' + a.kind + ' · ' + a.summary), '');
   var h = '';
   h += '<div class="d-kind"><span class="ann-badge ann-' + esc(a.kind) + '">' + esc(a.kind) + '</span><span class="d-kind-summary">' + esc(a.summary) + '</span></div>';
   if (c) h += statusBand(c);
@@ -753,7 +759,7 @@ function twinTable(idxs) {
   });
   return '<div class="table-wrap"><table class="tbl twin-table"><thead><tr><th>Severity</th><th>Asset → threat</th><th>Why</th><th>Where</th><th>State</th></tr></thead><tbody>'
     + rows.map(function (c) {
-      return '<tr class="clickable" data-claim="' + c.idx + '"><td>' + sevChip(c.severity) + '</td><td class="mono"><code>' + esc(c.asset) + '</code> → <code>' + esc(c.threat) + '</code></td><td class="desc">' + esc(c.description || '—') + '</td><td class="loc mono"><bdi>' + esc(c.file + ':' + c.line) + '</bdi></td><td>' + stateChip(c.status) + '</td></tr>';
+      return '<tr class="clickable" data-claim="' + c.idx + '"><td>' + sevChip(c.severity) + '</td><td class="mono"><code>' + esc(c.asset) + '</code> → <code>' + esc(c.threat) + '</code></td><td class="desc">' + (c.title ? '<div class="claim-title">' + esc(c.title) + '</div>' : '') + esc(c.description || '—') + '</td><td class="loc mono"><bdi>' + esc(c.file + ':' + c.line) + '</bdi></td><td>' + stateChip(c.status) + '</td></tr>';
     }).join('') + '</tbody></table></div>';
 }
 
@@ -763,7 +769,7 @@ function claimList(idxs) {
     return (STATE_RANK[a.status] - STATE_RANK[b.status]) || (SEV_RANK[normSev(a.severity)] - SEV_RANK[normSev(b.severity)]) || (a.idx - b.idx);
   });
   return '<table class="tbl d-claims"><tbody>' + rows.map(function (c) {
-    return '<tr class="clickable" data-claim="' + c.idx + '"><td>' + sevChip(c.severity) + '</td><td><div class="d-claim-h"><code>' + esc(c.asset) + '</code> → <code>' + esc(c.threat) + '</code> ' + stateChip(c.status) + '</div>'
+    return '<tr class="clickable" data-claim="' + c.idx + '"><td>' + sevChip(c.severity) + '</td><td>' + (c.title ? '<div class="claim-title">' + esc(c.title) + '</div>' : '') + '<div class="d-claim-h"><code>' + esc(c.asset) + '</code> → <code>' + esc(c.threat) + '</code> ' + stateChip(c.status) + '</div>'
       + (c.description ? '<div class="subtle small">' + esc(c.description) + '</div>' : '') + '<div class="mono small subtle"><bdi>' + esc(c.file + ':' + c.line) + '</bdi></div></td></tr>';
   }).join('') + '</tbody></table>';
 }
@@ -1035,7 +1041,7 @@ function revealNode(node) {
     return;
   }
   var title = document.getElementById('drawer-title'), body = document.getElementById('drawer-body');
-  title.textContent = name;
+  setHeading(title, name, '');
   body.innerHTML = '<div class="d-status">' + stateChip(claims.length ? 'open' : 'accepted', _plural(claims.length, 'claim')) + '</div>'
     + (claims.length ? claimList(claims) : '<p class="empty-state">Nothing declared here.</p>');
   _drawerCtx = null;
@@ -1043,7 +1049,7 @@ function revealNode(node) {
 }
 function renderEndpointDrawer(hi, rows) {
   var title = document.getElementById('drawer-title'), body = document.getElementById('drawer-body');
-  title.textContent = hoodData.nodes[hi].l;
+  setHeading(title, hoodData.nodes[hi].l, '');
   var kind = rows.split('\\n').map(function (r) { return r.split('\\t'); }).filter(function (r) { return r[0] === 'kind'; })[0];
   body.innerHTML = (kind ? '<p class="subtle">' + esc(kind[1]) + '</p>' : '') + renderNodeDetail(hoodData, hi, 'ribbons');
   _drawerCtx = null;

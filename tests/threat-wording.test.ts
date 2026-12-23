@@ -174,7 +174,9 @@ describe('guardlink lint and threat wording', () => {
     expect(lines).toEqual(['.guardlink/definitions.ts  warn   threat-not-plain  2 of 2 threats have no plain title or sentence (SPEC §2.13); --json lists them, --since <ref> checks only new ones']);
     const json = JSON.parse((await run(root, 'lint', '.', '--json')).stdout);
     expect(json.violations.filter((v: { rule: string }) => v.rule === 'threat-not-plain')).toHaveLength(2);
-    expect(json.summary).toMatchObject({ errors: 0, warnings: 2 });
+    // The other warnings are the untitled exposures (exposes-no-title, tests/claim-title.test.ts).
+    expect(json.violations.filter((v: { rule: string }) => v.rule !== 'threat-not-plain').map((v: { rule: string }) => v.rule)).toEqual(['exposes-no-title', 'exposes-no-title']);
+    expect(json.summary).toMatchObject({ errors: 0, warnings: 4 });
 
     const git = (...a: string[]) => execFileSync('git', a, { cwd: root, encoding: 'utf8', env: { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' } });
     git('init', '-q'); git('add', '-A'); git('commit', '-q', '-m', 'old model');

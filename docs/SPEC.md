@@ -417,8 +417,8 @@ before, and no reader may refuse or reinterpret it.
   The opening is how tools join the threat to its rule; a range (`R1-R3`) or a
   list (`R4, R5`) may stand in for one rule.
 
-Only `@threat` definitions follow this. `@exposes`, `@mitigates` and every
-other verb keep descriptions that name the real code (§2.7). A description
+Only `@threat` definitions and `@exposes` (§2.13.1) follow this. `@mitigates` and
+every other verb keep descriptions that name the real code (§2.7). A description
 without ` Technical: ` has no plain part: all of it is technical text.
 
 Readers split a description in one place, the first ` Technical: `, after any
@@ -428,6 +428,37 @@ opening) and the title check as `threatNameProblems(name)`. Neither changes the
 stored text, the model's version, `annotation_hash` or any claim key.
 `guardlink lint` reports a threat that does not follow the convention as the
 warning `threat-not-plain`, which never fails a run.
+
+#### 2.13.1. Exposure Titles
+
+A threat is a class of problem, and one class occurs in many places. An
+`@exposes` may carry a title for the one place it names, the way a vulnerability
+report titles a finding. It uses the same split and adds no syntax:
+
+```
+// @exposes #billing to #missing-auth [critical] cwe:CWE-306
+// -- "Opening the invoice page without signing in could expose every customer invoice. Technical: GET /invoices/:id reaches loadInvoice() in invoices.ts:22 with no session check"
+```
+
+- **The title** is the plain part: one sentence of about 15 words on what someone
+  could do in this place and what it leads to, with no acronyms or attack names.
+- **The technical text** follows ` Technical: ` and carries the evidence, as any
+  exposure's description does.
+- **The class does not move.** The threat reference, severity and external
+  references are unchanged, and a reader shows them beside the title.
+- **The title is not part of the claim's identity.** The claim key of an
+  `@exposes` digests its description without the title (§6.5), so adding or
+  rewording one keeps a recorded verification or test outcome. `annotation_hash`
+  covers the whole text and moves.
+
+When an exposure has no title of its own, a reader shows its threat's name if that
+name is itself a plain title, and otherwise the threat reference alone. A
+`@confirmed` shows the title of the exposure it proves when every titled exposure of
+that asset and threat in the file agrees on one. The reference
+implementation exports this as `claimTitles(model)`; the dashboard and the
+report show the title, and a SARIF result carries it as `properties.title`.
+`guardlink lint` reports an exposure without one as the warning
+`exposes-no-title`, which never fails a run.
 
 ---
 
@@ -1871,7 +1902,7 @@ Each result carries its identity in SARIF's own `partialFingerprints`, mirrored 
 | Key | `properties` mirror | On | Over |
 |---|---|---|---|
 | `guardlink/threatId` | `threatId` | `@exposes` and `@confirmed` | `(asset, threat, file)` |
-| `guardlink/claimKey` | `claimKey` | `@exposes` only | the claim's own words — verb, identity arguments, taxonomy refs (§2.8), description — plus the file, with an ordinal for repeats |
+| `guardlink/claimKey` | `claimKey` | `@exposes` only | the claim's own words — verb, identity arguments, taxonomy refs (§2.8), description without its title (§2.13.1) — plus the file, with an ordinal for repeats |
 
 `guardlink/threatId` is the coarse, stable identity: one threat keeps one id across its
 lifecycle, so the `@exposes` and the `@confirmed` that later proves it mint the same id, and
@@ -1880,10 +1911,10 @@ is the message.
 
 `guardlink/claimKey` is the fine identity: the same key the hypothesis ledger keys an entry on
 (`src/parser/claim-key.ts`). It names the claim across every edit that is not the claim — the
-line it sits on, the code beneath it, and its pointer references. Two exposures sharing
+line it sits on, the code beneath it, its pointer references and its title. Two exposures sharing
 `(asset, threat, file)` therefore share one `threatId` and are told apart by `claimKey`.
 
-**Only taxonomy references are in the key** (claim-key version 2). `cwe:`, `owasp:`, `attack:`
+**Only taxonomy references are in the key** (since claim-key version 2). `cwe:`, `owasp:`, `attack:`
 and `capec:` say what the claim is about, so changing one re-keys the claim. A pointer
 reference (§2.8) — a `sast:` finding id that an analyzer may reissue on the next scan, a
 `record:` or `design:` link — does not: the claim says the same thing whichever finding or
@@ -1892,19 +1923,26 @@ of the same exposure (`external refs changed`), never as one removed and one add
 `guardlink lint --since` does not treat the claim as new.
 
 What a pointer edit cannot do is change what was tested. The asset, the threat, the taxonomy
-references and the description are in the key, and the code beneath the claim is in its anchor
-hash, so rewording the claim re-keys it and changing the code expires its outcome; a pointer is
+references and the technical description are in the key, and the code beneath the claim is in its
+anchor hash, so rewording the claim re-keys it and changing the code expires its outcome; a pointer is
 weaker than the description, which already re-keys on any edit. A consumer that joins an
 outcome to a scanner finding *through* a pointer (rather than through the claim key) should
 compare the pointer it holds with the claim's current one before treating the outcome as the
 finding's.
 
-**Migration from version 1.** Until version 2, every external reference was in the digest.
+**An exposure's title is not in the key** (since claim-key version 3). The title (§2.13.1) is how
+a claim is presented; the text after ` Technical: ` is what was tested. An exposure with no title
+has the key it had under version 2, so only an exposure that already had a ` Technical: ` split
+is re-keyed by the upgrade, and a version-2 ledger is migrated the way described below. An older
+GuardLink hashes the whole description: upgrade every tool that writes the ledgers before
+adding titles to tested exposures.
+
+**Migration from an earlier version.** Until version 2, every external reference was in the digest.
 `.guardlink/verified.json` and `.guardlink/hypotheses.json` record the scheme their keys were
 minted under as `claim_key_version`; a ledger without the field is version 1. A reader re-keys
 a version-1 ledger in memory — each entry under a claim's version-1 key takes the claim's
 current key — so a verification or an outcome follows its claim across the upgrade, and the next
-write saves the ledger re-keyed at version 2 with history intact. The version-1 key is computed
+write saves the ledger re-keyed at the current version with history intact. The version-1 key is computed
 over the whole file, not claim by claim: dropping a pointer can merge two claims into one digest
 group and move the ordinal of a claim that carries no pointer, and that claim is re-keyed too.
 A scan report exported before the upgrade carries version-1 stamps; `--from-scan` resolves one

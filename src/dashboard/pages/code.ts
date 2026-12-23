@@ -40,7 +40,7 @@ export function renderCodePage(ctx: PageContext): string {
   ${fileAnnotations.length > 0 ? fileAnnotations.map((f, fi) => {
     const kinds = new Map<string, number>();
     for (const a of f.annotations) kinds.set(a.kind, (kinds.get(a.kind) ?? 0) + 1);
-    const search = [f.file, ...kinds.keys(), ...f.annotations.map(a => `${a.summary} ${a.description}`)].join(' ');
+    const search = [f.file, ...kinds.keys(), ...f.annotations.map(a => `${a.summary} ${a.title ?? ''} ${a.description}`)].join(' ');
     return `
   <div class="file-card" data-ff="${esc(f.file)}" data-search="${esc(search.toLowerCase())}">
     <div class="file-card-header" data-toggle-file role="button" tabindex="0" aria-expanded="false">
@@ -61,6 +61,7 @@ export function renderCodePage(ctx: PageContext): string {
           <span class="ann-badge ann-${esc(ann.kind)}">${esc(ann.kind)}</span>
           <span class="ann-summary">${esc(ann.summary)}</span>
         </div>
+        ${ann.title ? `<div class="claim-title">${esc(ann.title)}</div>` : ''}
         ${ann.description ? `<div class="ann-desc">${esc(ann.description)}</div>` : ''}
         ${ann.codeContext.length > 0 ? `<div class="code-block">${ann.codeContext.map((cl, ci) =>
           `<span class="${ci === ann.annLineIdx ? 'code-line-ann' : 'code-line-code'}">${esc(cl)}</span>`,

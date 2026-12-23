@@ -454,12 +454,13 @@ export function importScan(root: string, model: ThreatModel, scanPath: string, i
   const result: ImportResult = { scanId, confirmed: [], boundaries: [], ambiguous: [], stale: [], malformed: [], unmatched: [] };
   const ledger = loadForWrite(root, model);
   const byKey = new Map(records.map(r => [r.key, r]));
-  // A report exported before claim-key version 2 carries the claim's old key.
+  // A report exported under an earlier claim-key version carries the claim's old key.
   // It resolves only where no current key already answers, so a current stamp
   // always wins; the old key names the same claim, so the join is as strong.
   for (const src of relationRecords(model)) {
-    const current = src.legacy_key ? byKey.get(src.key) : undefined;
-    if (current && !byKey.has(src.legacy_key!)) byKey.set(src.legacy_key!, current);
+    const current = byKey.get(src.key);
+    if (!current) continue;
+    for (const old of [src.v2_key, src.legacy_key]) if (old && !byKey.has(old)) byKey.set(old, current);
   }
   const boundaryByKey = new Map(classifyBoundaryClaims(model, { status: 'absent', ledger: null }).records.map(r => [r.key, r]));
   const recordBoundary = (f: ScanFinding, record: BoundaryClaimRecord) => {

@@ -18,6 +18,7 @@ import type { MeasuredRouteRow } from '../../codegraph/reach-check.js';
 import type { ExposureHypothesis, ThreatModel } from '../../types/index.js';
 import type { ClaimState, VerificationReport } from '../../parser/verification.js';
 import { buildCoverageIndex } from '../../parser/coverage.js';
+import { claimTitles } from '../../parser/claim-title.js';
 import type { CommitRef, IntroducedBy } from '../../blame/types.js';
 import type { ThreatReportWithContent } from '../../analyze/index.js';
 import { linksFromRemote, type RepoLinks } from '../links.js';
@@ -59,6 +60,9 @@ export interface ClaimView {
   asset: string;
   threat: string;
   severity: string;
+  /** What goes wrong in this place, in plain words; null when neither the claim nor its threat says. */
+  title: string | null;
+  /** The description without the claim's own title. */
   description: string;
   control: string | null;
   refs: string[];
@@ -149,6 +153,7 @@ export function buildClaims(model: ThreatModel, links: RepoLinks | null, ledger:
   const change = (verb: string, file: string, line: number): 'new' | null => (opts.newKeys?.has(`${verb}@${file}:${line}`) ? 'new' : null);
   const coverage = buildCoverageIndex(model);
   const claims: ClaimView[] = [];
+  const titles = claimTitles(model);
   const state = (loc: object): ClaimState | null => ledger?.byLocation.get(loc) ?? null;
   const entry = (loc: object): { verifiedBy: string | null; verifiedAt: string | null } => {
     const e = ledger?.entryByLocation.get(loc);
@@ -162,7 +167,7 @@ export function buildClaims(model: ThreatModel, links: RepoLinks | null, ledger:
     return member?.repositoryUri ? linksFromRemote(member.repositoryUri) : null;
   };
   const push = (c: Omit<ClaimView, 'idx' | 'search'>): void => {
-    const search = [c.verb, c.status, c.hypothesis?.state ?? '', c.asset, c.threat, c.severity, c.description, c.control ?? '', c.file, c.state ?? '', c.change ?? '', ...c.owners, ...c.handles, ...c.who, ...c.refs].join(' ').toLowerCase();
+    const search = [c.verb, c.status, c.hypothesis?.state ?? '', c.asset, c.threat, c.severity, c.title ?? '', c.description, c.control ?? '', c.file, c.state ?? '', c.change ?? '', ...c.owners, ...c.handles, ...c.who, ...c.refs].join(' ').toLowerCase();
     const occurrence = model.application?.occurrences.find(o => o.location.file === c.file && o.line === c.line && o.verb === c.verb);
     claims.push({ ...c, ...(occurrence ? { memberId: occurrence.memberId, nativeClaimKey: occurrence.claimKey } : {}), idx: claims.length, search });
   };
@@ -176,6 +181,7 @@ export function buildClaims(model: ThreatModel, links: RepoLinks | null, ledger:
     const status: ClaimStatus = gate === 'confirmed' ? 'confirmed' : gate === 'retest' ? 'open'
       : coverage.isMitigated(e) ? 'mitigated' : coverage.isAccepted(e) ? 'accepted' : e.hypothesis?.state === 'refuted' ? 'refuted' : 'open';
     const b = e.blame;
+    const t = titles(e);
     push({
       verb: 'exposes', status,
       // Both non-open, non-mitigated states name the register they were read
@@ -192,7 +198,7 @@ export function buildClaims(model: ThreatModel, links: RepoLinks | null, ledger:
         : status === 'refuted' ? 'Refuted — tested, not exploitable (evidence in the hypothesis ledger)'
         : 'Accepted (@accepts in code)',
       hypothesis: e.hypothesis ?? null,
-      asset: e.asset, threat: e.threat, severity: e.severity || 'unset', description: e.description || '', control: null,
+      asset: e.asset, threat: e.threat, severity: e.severity || 'unset', title: t.title, description: t.text, control: null,
       refs: e.external_refs || [], file: e.location.file, line: e.location.line, url: url(e.location.file, e.location.line),
       state: state(e.location), ...entry(e.location), owners: ix.ownersOf(e.asset), handles: ix.handlesOf(e.asset), change: change('exposes', e.location.file, e.location.line),
       who: b ? whoTokens([b.introduced_by, b.found_by, b.fixed_by]) : [],
@@ -201,9 +207,10 @@ export function buildClaims(model: ThreatModel, links: RepoLinks | null, ledger:
   }
   for (const c of model.confirmed || []) {
     const b = c.blame;
+    const t = titles(c, 'confirmed');
     push({
       verb: 'confirmed', status: 'confirmed', statusLabel: 'Confirmed exploitable', hypothesis: null,
-      asset: c.asset, threat: c.threat, severity: c.severity || 'unset', description: c.description || '', control: null,
+      asset: c.asset, threat: c.threat, severity: c.severity || 'unset', title: t.title, description: t.text, control: null,
       refs: c.external_refs || [], file: c.location.file, line: c.location.line, url: url(c.location.file, c.location.line),
       state: state(c.location), ...entry(c.location), owners: ix.ownersOf(c.asset), handles: ix.handlesOf(c.asset), change: change('confirmed', c.location.file, c.location.line),
       who: b ? whoTokens([b.introduced_by, b.found_by, b.fixed_by]) : [],
@@ -214,7 +221,7 @@ export function buildClaims(model: ThreatModel, links: RepoLinks | null, ledger:
     const b = m.blame;
     push({
       verb: 'mitigates', status: 'control', statusLabel: 'Control declared', hypothesis: null,
-      asset: m.asset, threat: m.threat, severity: 'unset', description: m.description || '', control: m.control ?? null,
+      asset: m.asset, threat: m.threat, severity: 'unset', title: null, description: m.description || '', control: m.control ?? null,
       refs: [], file: m.location.file, line: m.location.line, url: url(m.location.file, m.location.line),
       state: state(m.location), ...entry(m.location), owners: ix.ownersOf(m.asset), handles: ix.handlesOf(m.asset), change: null,
       who: b ? whoTokens([b.declared_by]) : [],

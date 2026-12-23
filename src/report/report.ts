@@ -22,6 +22,7 @@ import { findUnmitigatedExposures, normalizeRef, ticketStatusResolver } from '..
 import { ACCEPTANCE_REGISTER_SHORT, ACCEPTANCE_REGISTER_NOTE } from '../parser/acceptance.js';
 import { normalizeName } from '../parser/normalize.js';
 import { splitThreatWording } from '../parser/threat-wording.js';
+import { claimTitles, type ClaimTitle } from '../parser/claim-title.js';
 import { entitlementDemotionBlockers } from '../parser/parse-project.js';
 import { hasReach, summarizeReach } from '../reach/index.js';
 import { emitAgentReach } from './agent-reach.js';
@@ -317,6 +318,13 @@ export function generateReport(rawModel: ThreatModel, measured?: ReachCheck | nu
   lines.push('```');
   lines.push('');
 
+  const titles = claimTitles(model);
+  // The title in full, since it is the part a reader outside security needs, then a cut of the technical text.
+  const titled = (t: ClaimTitle): string => {
+    const text = t.text ? truncate(t.text, 60) : '';
+    return t.title ? `**${t.title}**${text ? `<br>${text}` : ''}` : text || '—';
+  };
+
   // ── Unmitigated Exposures ──
   if (unmitigated.length > 0) {
     lines.push(h2('Unmitigated Exposures', slice));
@@ -331,7 +339,7 @@ export function generateReport(rawModel: ThreatModel, measured?: ReachCheck | nu
     lines.push('|----------|-------|--------|-------------|----------|');
     for (const e of sortBySeverity(unmitigated)) {
       const sev = severityBadge(e.severity);
-      const desc = e.description ? truncate(e.description, 60) : '—';
+      const desc = titled(titles(e));
       const loc = `${e.location.file}:${e.location.line}`;
       lines.push(`| ${sev} | ${e.asset} | ${e.threat} | ${desc} | ${loc} |`);
     }
@@ -348,7 +356,7 @@ export function generateReport(rawModel: ThreatModel, measured?: ReachCheck | nu
     lines.push('|----------|-------|--------|----------|----------|');
     for (const c of model.confirmed) {
       const sev = severityBadge(c.severity);
-      const desc = c.description ? truncate(c.description, 60) : '—';
+      const desc = titled(titles(c, 'confirmed'));
       lines.push(`| ${sev} | ${c.asset} | ${c.threat} | ${desc} | ${c.location.file}:${c.location.line} |`);
     }
     lines.push('');

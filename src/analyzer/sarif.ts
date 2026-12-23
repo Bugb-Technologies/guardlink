@@ -64,9 +64,10 @@
 import { createHash } from 'node:crypto';
 import { linksFromRemote } from '../dashboard/links.js';
 
-import type { ThreatModel, ThreatModelExposure, ParseDiagnostic, Severity, SourceLocation } from '../types/index.js';
+import type { ThreatModel, ThreatModelExposure, ThreatModelConfirmed, ParseDiagnostic, Severity, SourceLocation } from '../types/index.js';
 import { buildCoverageIndex, ticketsForResolver } from '../parser/coverage.js';
 import { canonicaliser } from '../parser/canonical-ref.js';
+import { claimTitles } from '../parser/claim-title.js';
 import { buildRouteIndex } from '../parser/route.js';
 import { ACCEPTANCE_REGISTER_ID } from '../parser/acceptance.js';
 import { computeAnnotationHash, ANNOTATION_HASH_VERSION } from '../parser/annotation-hash.js';
@@ -438,6 +439,11 @@ export function generateSarif(
 
   // One builder for every exposure result, so a covered exposure in the
   // pentest profile says exactly what it would say uncovered, under its own rule.
+  const titles = claimTitles(model);
+  const titleOf = (c: ThreatModelExposure | ThreatModelConfirmed, verb: 'exposes' | 'confirmed'): { title?: string } => {
+    const { title } = titles(c, verb);
+    return title ? { title } : {};
+  };
   const exposureResult = (e: ThreatModelExposure, rule?: { ruleId: string; level: SarifResult['level'] }): SarifResult | null => {
     // Severity filter
     if (options.minSeverity && !meetsMinSeverity(e.severity, options.minSeverity)) return null;
@@ -462,6 +468,7 @@ export function generateSarif(
       properties: {
         threatId: id,
         ...(claimKey ? { [CLAIM_KEY_PROPERTY]: claimKey } : {}),
+        ...titleOf(e, 'exposes'),
         severity: e.severity || 'unset',
         asset: e.asset,
         threat: e.threat,
@@ -501,6 +508,7 @@ export function generateSarif(
       partialFingerprints: { 'guardlink/threatId': id },
       properties: {
         threatId: id,
+        ...titleOf(c, 'confirmed'),
         severity: c.severity || 'unset',
         asset: c.asset,
         threat: c.threat,

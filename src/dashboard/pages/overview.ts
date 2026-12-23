@@ -181,10 +181,12 @@ ${changes ? sinceStrip(changes) : ''}
       <div class="table-wrap"><table class="tbl compact"><thead><tr><th>Severity</th><th>Asset → threat</th><th>State</th></tr></thead><tbody>
       ${worst.map(e => {
         const idx = claimIdx.get(`${e.file}:${e.line}:${e.asset}:${e.threat}`);
+        const claim = idx !== undefined ? ctx.claims[idx] : undefined;
+        const text = claim?.description ?? e.description;
         return `
         <tr class="clickable" data-ff="${esc(e.file)}"${idx !== undefined ? ` data-claim="${idx}"` : ''}>
           <td>${sevBadge(e.severity)}</td>
-          <td><div class="mono"><code>${esc(e.asset)}</code> → <code>${esc(e.threat)}</code></div>${e.description ? `<div class="desc">${esc(e.description)}</div>` : ''}<div class="loc-line">${locInline(e.file, e.line, links)}</div></td>
+          <td>${claim?.title ? `<div class="claim-title">${esc(claim.title)}</div>` : ''}<div class="mono"><code>${esc(e.asset)}</code> → <code>${esc(e.threat)}</code></div>${text ? `<div class="desc">${esc(text)}</div>` : ''}<div class="loc-line">${locInline(e.file, e.line, links)}</div></td>
           <td>${stateChip('open')}</td>
         </tr>`;
       }).join('')}

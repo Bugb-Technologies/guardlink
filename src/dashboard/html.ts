@@ -307,6 +307,12 @@ export function descCell(text: string | undefined | null, fallback = '—'): str
     : `<td>${esc(t)}</td>`;
 }
 
+/** A claim's title over its technical text: the plain words first, the code detail under them. */
+export function titledCell(title: string | null, text: string): string {
+  if (!title) return descCell(text);
+  return `<td data-v="${esc(title.toLowerCase())}"><div class="claim-title">${esc(title)}</div>${text ? `<div class="desc desc-clamp" title="${esc(text)}">${esc(text)}</div>` : ''}</td>`;
+}
+
 /** `"Dashboard", "Login"` — quoted so an odd name is visible. Caller escapes. */
 export function scopeLabel(scope: string[]): string {
   return scope.map(f => `"${f}"`).join(', ');

@@ -14,6 +14,7 @@
 import type { ThreatModel, ThreatModelExposure, ThreatModelConfirmed, ThreatModelEntitlement, ThreatModelThreat } from '../types/index.js';
 import { relationRecords } from '../parser/claim-key.js';
 import { splitThreatWording, threatNameProblems } from '../parser/threat-wording.js';
+import { ownTitle } from '../parser/claim-title.js';
 import { buildCoverageIndex, ticketStatusResolver } from '../parser/coverage.js';
 
 /** `info` never fails anything: it is a question for the developer, not a defect. */
@@ -30,7 +31,8 @@ export type LintRule =
   | 'description-vague'
   | 'ticket-on-mitigated'
   | 'exposes-severity-unexplained'
-  | 'threat-not-plain';
+  | 'threat-not-plain'
+  | 'exposes-no-title';
 
 export interface Violation {
   rule: LintRule;
@@ -81,6 +83,7 @@ export const RULE_FIX: Record<LintRule, string> = {
   'description-vague': 'Say what the code does, by name: which function, which field, which library, which check.',
   'exposes-severity-unexplained': 'Say in the description why this instance sits below its threat\'s band: who can reach it (admin-only, internal, signed-in), what it touches, or what must already hold. A reader should see the rating was a judgment, not an omission.',
   'threat-not-plain': 'Rename the threat for what could go wrong, in about 8 plain words (`A visitor could read any customer record`, not `SQL_Injection`), and start its description with one plain sentence of 25 words or fewer saying what harm could come to whom, then ` Technical: ` and the existing text. No acronyms or attack names in the plain part. Keep the #id, severity and references.',
+  'exposes-no-title': 'Open the description with a title for this one place, as a vulnerability report would title it: one plain sentence of about 15 words saying what someone could do here and what it leads to (`Opening the invoice page without signing in could expose every customer invoice`), then ` Technical: ` and the existing text unchanged. No acronyms or attack names in the title; the threat reference already names the class.',
   'ticket-on-mitigated': 'Nothing is required. If the ticket is closed in the tracker, remove the @ticket line; to keep it as the record of the work, leave it — this stays an info note.',
 };
 
@@ -175,13 +178,15 @@ export function lintAnnotations(model: ThreatModel, opts: LintOptions = {}): Vio
 
   for (const e of model.exposures) {
     if (!under(e.location)) continue;
-    const d = e.description ?? '';
+    // The evidence bar is on the technical text: a title is for readers and names no code.
+    const { title, text: d } = ownTitle(e.description);
+    if (!title) push('exposes-no-title', 'warn', 'exposes', e, `${e.asset} → ${e.threat} has no title for this place before " Technical: "`);
     if (isVague(d) || !hasCodeReference(d)) push('exposes-no-code-reference', 'error', 'exposes', e, `"${d || '(no description)'}" names no entry point, input, sink or absent control from the code`);
     // A refuted hypothesis (tested, not exploitable, evidence in the ledger) pairs the exposure without covering it.
     const paired = coverage.isCovered(e) || transferred.has(`${canon(e.asset)}::${bare(e.threat)}`) || audited.has(canon(e.asset)) || e.hypothesis?.state === 'refuted';
     if (!paired) push('exposes-unpaired', 'error', 'exposes', e, `${e.asset} → ${e.threat} has no @mitigates, @audit, @accepts or @transfers beside it`);
     const er = sevRank(e.severity), tr = threatSev(e.threat);
-    if (er !== null && tr !== null && er < tr && !SEVERITY_REASON.test(d)) push('exposes-severity-unexplained', 'info', 'exposes', e, `severity ${e.severity} is below ${e.threat}'s band with no reason in the description`);
+    if (er !== null && tr !== null && er < tr && !SEVERITY_REASON.test(d) && !SEVERITY_REASON.test(title ?? '')) push('exposes-severity-unexplained', 'info', 'exposes', e, `severity ${e.severity} is below ${e.threat}'s band with no reason in the description`);
     if (er !== null && tr !== null && er > tr) push('exposes-severity-above-threat', 'error', 'exposes', e, `severity ${e.severity} outranks ${e.threat}'s declared severity (${model.threats.find(t => bare(t.id ?? '') === bare(e.threat) || t.name.toLowerCase() === bare(e.threat))?.severity ?? 'unset'})`);
   }
   for (const c of model.confirmed || []) {

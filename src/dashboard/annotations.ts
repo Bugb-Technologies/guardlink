@@ -18,6 +18,8 @@ export interface FileAnnotation {
   kind: string;
   line: number;
   summary: string;
+  /** What goes wrong here, when this is an exposure or confirmed finding that has a title. */
+  title: string | null;
   description: string;
   raw: string;
   /** Surrounding source lines with line numbers. */
@@ -38,7 +40,7 @@ export interface FileAnnotation {
 
 /** What `buildFileAnnotations` joins each annotation to; every part is optional. */
 export interface AnnotationJoin {
-  claims?: { idx: number; verb: string; file: string; line: number; asset: string; threat: string }[];
+  claims?: { idx: number; verb: string; file: string; line: number; asset: string; threat: string; title?: string | null; description?: string }[];
   assets?: Pick<AssetHeatmapEntry, 'name' | 'aliases'>[];
   links?: RepoLinks | null;
 }
@@ -72,7 +74,7 @@ export function buildFileAnnotations(model: ThreatModel, root?: string, join: An
   const byFile = new Map<string, FileAnnotation[]>();
   const tileOf = new Map<string, number>();
   (join.assets ?? []).forEach((a, i) => { for (const alias of [a.name, ...a.aliases]) tileOf.set(alias.trim().toLowerCase(), i); });
-  const claimsAt = new Map<string, { idx: number; asset: string; threat: string }[]>();
+  const claimsAt = new Map<string, NonNullable<AnnotationJoin['claims']>>();
   for (const c of join.claims ?? []) {
     const k = `${c.file}:${c.line}:${c.verb}`;
     const list = claimsAt.get(k) ?? [];
@@ -97,7 +99,8 @@ export function buildFileAnnotations(model: ThreatModel, root?: string, join: An
       kind,
       line: item.location.line,
       summary,
-      description: item.description || '',
+      title: claim?.title ?? null,
+      description: (claim?.title ? claim.description : item.description) || '',
       raw: item.location.raw_text || '',
       codeContext,
       annLineIdx: annIdx,
