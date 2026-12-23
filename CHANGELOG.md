@@ -5,6 +5,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## \[Unreleased\]
 
+## \[2.9.0\] - 2026-12-23
+
+### Upgrading
+
+- **Regenerate committed artifacts after upgrading** with `guardlink artifacts .` so their generator stamps match 2.9.0, and run `guardlink sync` for the new agent instructions.
+- **Claim keys move to version 3, and ledgers follow on their own.** `.guardlink/hypotheses.json` and `verified.json` are re-keyed when read and saved re-keyed on the next write; `guardlink rekey` rewrites them now. Only an exposure whose description already had ` Technical: ` gets a new key.
+- **Upgrade every tool that writes those ledgers before adding titles to tested exposures**, Bravos and CI included. GuardLink 2.8.0 and earlier hash the title too, so they read a titled exposure's recorded result as an orphan.
+- **Two new `guardlink lint` warnings**, `threat-not-plain` and `exposes-no-title`. Neither changes an exit code. The model version (`1.2.0`) is unchanged.
+
 ### Added
 
 - **Threats worded for people (SPEC §2.13, a recommended convention, not grammar).** A threat's name is the title a reader sees, about 8 plain words on what could go wrong, and its description opens with one plain sentence before ` Technical: ` and the technical text. A threat for a security decision record's rule opens `SDR-n Rk: <plain sentence> Technical: <the rule's own words>`. A threat written any other way stays valid everywhere.
@@ -14,7 +23,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - **Each exposure can carry its own title (SPEC §2.13.1).** A threat is a class; an `@exposes` description may now open with a title for that one place, as a vulnerability report would title it, before ` Technical: `: `-- "Opening the invoice page without signing in could expose every customer invoice. Technical: GET /invoices/:id reaches loadInvoice() with no session check"`. No new syntax, and the threat reference, severity and `cwe:` still name the class.
   - The dashboard shows the title with the class beside it: the Exposures, Overview, Assets, Code and Attribution pages, the drawer, and search. `guardlink report` shows it in the open and confirmed tables, and a SARIF result carries `properties.title`. An exposure without one falls back to its threat's plain name, then to the reference as before.
-  - **Titling a tested exposure keeps its test result.** Claim-key version 3 leaves an exposure's title out of the key. An exposure without a title keeps the key it had. Ledgers written under versions 1 and 2 are re-keyed on read, and `guardlink rekey` rewrites them. Upgrade every tool that writes `.guardlink/hypotheses.json` or `verified.json` before titling tested exposures: an older GuardLink hashes the title too and reads those outcomes as orphans.
+  - **Titling a tested exposure keeps its test result.** Claim-key version 3 leaves an exposure's title out of the key. An exposure without a title keeps the key it had. Ledgers written under versions 1 and 2 are re-keyed on read, and `guardlink rekey` rewrites them.
   - `guardlink lint` warns `exposes-no-title`: one summary line for a whole tree, one line per claim under `--since`. No exit code changes. The evidence bar (`exposes-no-code-reference`) now reads the technical text only, so a title never satisfies it.
   - The annotate prompt and skills, the reference, the agent block and `gal` help teach it. The library exports `claimTitles(model)` and `ownTitle(description)`.
 
