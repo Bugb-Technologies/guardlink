@@ -20,7 +20,7 @@ export interface AgentChoice {
 
 export const AGENT_CHOICES: AgentChoice[] = [
   { id: 'claude',    label: 'Claude Code',    file: 'CLAUDE.md',                         platform: 'claude' },
-  { id: 'cursor',    label: 'Cursor',         file: '.cursor/rules/guardlink.mdc',       platform: 'cursor' },
+  { id: 'cursor',    label: 'Grok Build (formerly Cursor)', file: '.cursor/rules/guardlink.mdc',       platform: 'cursor' },
   { id: 'codex',     label: 'Codex',          file: 'AGENTS.md',                          platform: 'codex' },
   { id: 'copilot',   label: 'GitHub Copilot', file: '.github/copilot-instructions.md',    platform: 'copilot' },
   { id: 'windsurf',  label: 'Windsurf',       file: '.windsurfrules',                     platform: 'windsurf' },
@@ -85,7 +85,7 @@ export async function promptAgentSelection(agentFiles: AgentFile[]): Promise<str
     console.error(`\n  Also add instructions for? (comma-separated numbers, Enter to skip)\n`);
     for (let i = 0; i < optionalChoices.length; i++) {
       const c = optionalChoices[i];
-      console.error(`    ${i + 1}. ${c.label.padEnd(18)} → ${c.file}`);
+      console.error(`    ${i + 1}. ${c.label.padEnd(28)} → ${c.file}`);
     }
     console.error(`    ${optionalChoices.length + 1}. ${'All of the above'.padEnd(18)}`);
     console.error('');

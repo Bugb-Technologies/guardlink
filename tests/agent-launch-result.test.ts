@@ -89,9 +89,33 @@ describe('launch results', () => {
   });
 
   it('reports only start semantics for an IDE agent', () => {
+    const windsurf = AGENTS.find(agent => agent.id === 'windsurf')!;
+    const result = launchAgent(windsurf, 'Annotate auth', cwd);
+    expect(spawnMock).toHaveBeenLastCalledWith('open', ['-a', 'Windsurf', cwd], expect.any(Object));
+    expect(result).toEqual({ launched: true, clipboardCopied: true, error: undefined });
+  });
+
+  it('opens Cursor under its new name, Grok Build', () => {
     const cursor = AGENTS.find(agent => agent.id === 'cursor')!;
+    expect(cursor.flag).toBe('--cursor');
+    const result = launchAgent(cursor, 'Annotate auth', cwd);
+    expect(spawnMock.mock.calls.filter(c => c[0] === 'open').map(c => c[1])).toEqual([['-a', 'Grok Build', cwd]]);
+    expect(result).toEqual({ launched: true, clipboardCopied: true, error: undefined });
+  });
+
+  it('falls back to Cursor.app, which an install from before the rename keeps', () => {
+    const cursor = AGENTS.find(agent => agent.id === 'cursor')!;
+    spawnMock.mockReturnValueOnce(success).mockReturnValueOnce({ ...success, status: 1 });
     const result = launchAgent(cursor, 'Annotate auth', cwd);
     expect(spawnMock).toHaveBeenLastCalledWith('open', ['-a', 'Cursor', cwd], expect.any(Object));
     expect(result).toEqual({ launched: true, clipboardCopied: true, error: undefined });
+  });
+
+  it('says so when neither name opens', () => {
+    const cursor = AGENTS.find(agent => agent.id === 'cursor')!;
+    spawnMock.mockReturnValueOnce(success).mockReturnValue({ ...success, status: 1 });
+    const result = launchAgent(cursor, 'Annotate auth', cwd);
+    expect(result.launched).toBe(false);
+    expect(result.error).toContain('Could not open Grok Build (formerly Cursor) automatically');
   });
 });

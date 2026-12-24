@@ -110,12 +110,18 @@ export function launchAgentIDE(agent: AgentEntry, cwd: string): {
     let result;
 
     if (os === 'darwin') {
-      result = spawnSync('open', ['-a', agent.app, cwd], {
-        stdio: ['pipe', 'pipe', 'pipe'],
-        timeout: 10000,
-      });
+      // A renamed app is installed under its new name, and an older install keeps the old one.
+      for (const app of [agent.app, agent.formerApp]) {
+        if (!app) continue;
+        result = spawnSync('open', ['-a', app, cwd], {
+          stdio: ['pipe', 'pipe', 'pipe'],
+          timeout: 10000,
+        });
+        if (!result.error && result.status === 0) break;
+      }
     } else if (os === 'win32') {
-      result = spawnSync('start', ['', agent.app], {
+      // `start` finds the app by the command it installs, which a rename keeps (`cursor`).
+      result = spawnSync('start', ['', agent.formerApp ?? agent.app], {
         cwd,
         shell: true,
         stdio: ['pipe', 'pipe', 'pipe'],
@@ -129,7 +135,7 @@ export function launchAgentIDE(agent: AgentEntry, cwd: string): {
       });
     }
 
-    if (result.error || (result.status !== null && result.status !== 0)) {
+    if (!result || result.error || (result.status !== null && result.status !== 0)) {
       return {
         success: false,
         error: `Could not open ${agent.name} automatically. Open it manually and navigate to: ${cwd}`,

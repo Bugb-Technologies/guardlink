@@ -266,7 +266,7 @@ guardlink dashboard . --since v1.2.0    # adds a "what changed since <ref>" stri
 
 # Interactive
 guardlink tui [dir]                     # Interactive TUI: slash commands + AI chat
-guardlink mcp                           # Start MCP server (stdio) for Claude Code, Cursor, etc.
+guardlink mcp                           # Start MCP server (stdio) for Claude Code, Grok Build, etc.
 guardlink gal                           # Display GAL annotation language quick reference
 
 # Feature filtering (--feature flag on report, dashboard, status, translate)
@@ -577,7 +577,7 @@ All AI commands (`threat-report`, `annotate`) support:
 --claude-code     # Run via Claude Code CLI (inline)
 --codex           # Run via Codex CLI (inline)
 --gemini          # Run via Gemini CLI (inline)
---cursor          # Open Cursor IDE with prompt on clipboard
+--cursor          # Open Grok Build (formerly Cursor) with prompt on clipboard
 --windsurf        # Open Windsurf IDE with prompt on clipboard
 --clipboard       # Copy prompt to clipboard only
 --stdout          # Print prompt to stdout — useful for piping into other tools or CI
@@ -686,7 +686,7 @@ bumps it, an added one does not. A merged estate report does not carry it.
 ## Coding-agent configuration
 
 GuardLink reads the repository's coding-agent configuration into the model (SPEC §5.6): what Claude Code,
-Cursor, Copilot and VS Code, Codex and Gemini CLI may run, read, write or call without asking, each row
+Grok Build (formerly Cursor), Copilot and VS Code, Codex and Gemini CLI may run, read, write or call without asking, each row
 generated from the line that grants it. Do not write `@agents` or `@reaches` for those agents — `validate`
 reports a hand-written one — and never write the `@entitles` that approves one: propose it.
 
@@ -805,7 +805,7 @@ every line. The shipped rules:
 | Claude Code | `Co-Authored-By: Claude … <noreply@anthropic.com>` | the name, e.g. `Claude Opus 5 (1M context)` |
 | GitHub Copilot coding agent | bot **author** `Copilot <…+Copilot@users.noreply.github.com>`; the human co-author becomes the author | — |
 | Codex CLI | `Co-authored-by: Codex <noreply@openai.com>` | — |
-| Cursor | `Co-authored-by: Cursor <cursoragent@cursor.com>` | — |
+| Grok Build (formerly Cursor) | `Co-authored-by: Cursor <cursoragent@cursor.com>` | — |
 | Gemini CLI | `Co-authored-by: gemini-cli <model> <…gemini-cli@users.noreply.github.com>` | what follows the tool token |
 | aider | author name suffix ` (aider)`, or a co-author trailer naming aider | text in parentheses |
 | Warp | `Co-Authored-By: Warp <agent@warp.dev>` | — |

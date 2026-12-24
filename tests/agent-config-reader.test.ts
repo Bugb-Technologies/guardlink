@@ -16,7 +16,7 @@ import { discover, classifyScope } from '../src/agentconfig/discover.js';
 import { parseJsonc } from '../src/agentconfig/jsonc.js';
 import { parseToml } from '../src/agentconfig/toml.js';
 import { classifyShell } from '../src/agentconfig/semantics.js';
-import { packageOf, parseStamp } from '../src/agentconfig/read.js';
+import { packageOf, parseStamp, terminalAllowSpec, wildcardMatch } from '../src/agentconfig/read.js';
 
 const roots: string[] = [];
 afterEach(() => { for (const r of roots.splice(0)) rmSync(r, { recursive: true, force: true }); });
@@ -412,6 +412,108 @@ describe('reading the other harnesses', () => {
     ]);
     expect(r.block.hooks.map(h => `${h.harness} ${h.event}`)).toEqual(['cursor background-agent install', 'cursor beforeShellExecution']);
     expect(r.block.denies.map(d => d.raw)).toEqual(['Shell(rm)']);
+  });
+});
+
+describe('.cursor/permissions.json (Grok Build, formerly Cursor)', () => {
+  const servers = JSON.stringify({ mcpServers: {
+    tickets: { command: 'node', args: ['tickets.js'] },
+    docs: { url: 'https://docs.example.test/mcp' },
+    billing: { command: 'node', args: ['billing.js'] },
+  } });
+  const permissions = (o: unknown) => JSON.stringify(o, null, 1);
+  const rows = (r: ReturnType<typeof read>, kind: string) => r.reaches
+    .filter(x => x.source!.file_kind === kind)
+    .map(x => `${x.capability} ${x.asset} ${x.source!.gated ? 'asks' : 'runs'} ${x.source!.semantics.rule}`);
+
+  it('lists each allowed command, with what it hands out, at its line', () => {
+    const root = repo({ '.cursor/permissions.json': `{
+  // the team's list
+  "terminalAllowlist": [
+    "git",
+    "curl",
+    "npm:install*",
+  ]
+}` });
+    const r = read(root);
+    expect(r.block.files).toMatchObject([{ path: '.cursor/permissions.json', kind: 'cursor-permissions', harnesses: ['cursor'], scope: 'root' }]);
+    expect(rows(r, 'cursor-permissions')).toEqual([
+      'bash.git #dev-workstation runs terminal-auto-approve',
+      'bash.curl #dev-workstation runs terminal-auto-approve',
+      'bash.npm-install #dev-workstation runs terminal-auto-approve',
+    ]);
+    expect(r.reaches.map(x => x.location.line)).toEqual([4, 5, 6]);
+    expect(r.reaches[1].description).toBe('terminalAllowlist curl: any HTTP request: egress, and file writes with -o, without asking when Run Mode is on');
+    expect(r.effects.map(e => `${e.effect} ${e.source!.raw}`)).toEqual(['execute git', 'notify curl']);
+  });
+
+  it('lists allowed MCP tools and stops saying each tool call asks', () => {
+    const root = repo({
+      '.cursor/mcp.json': servers,
+      '.cursor/permissions.json': permissions({ mcpAllowlist: ['Tickets:*', 'docs:search_*', 'docs:read', 'no-colon', ':x', 'x:'] }),
+    });
+    const r = read(root);
+    expect(rows(r, 'cursor-permissions')).toEqual([
+      'mcp.tickets.all-tools #mcp-tickets runs mcp-tool-auto',
+      'mcp.docs.search_ #mcp-docs runs mcp-tool-auto',
+      'mcp.docs.read #mcp-docs runs mcp-tool-auto',
+    ]);
+    const server = (name: string) => r.reaches.find(x => x.source!.file_kind === 'mcp' && x.source!.raw === name)!;
+    expect(server('tickets').source!.gated).toBe(false);
+    expect(server('tickets').description).toBe("MCP server 'tickets' (stdio: node tickets.js); every tool runs without asking when Run Mode is on (mcpAllowlist, .cursor/permissions.json:3)");
+    expect(server('docs').source!.gated).toBe(true);
+    expect(server('docs').description).toMatch(/; search_\*, read run without asking when Run Mode is on \(mcpAllowlist, .*:4\); other tool calls ask$/);
+    expect(server('billing').source!.gated).toBe(true);
+    expect(server('billing').description).toMatch(/; each tool call asks$/);
+  });
+
+  it('reads a wildcard server as every configured one and any the developer adds', () => {
+    const root = repo({ '.cursor/mcp.json': servers, '.cursor/permissions.json': permissions({ mcpAllowlist: ['*:*'] }) });
+    const r = read(root);
+    expect(rows(r, 'cursor-permissions')).toEqual([
+      'mcp.tickets.all-tools #mcp-tickets runs mcp-tool-auto',
+      'mcp.docs.all-tools #mcp-docs runs mcp-tool-auto',
+      'mcp.billing.all-tools #mcp-billing runs mcp-tool-auto',
+      'mcp.any.all-tools #dev-workstation runs mcp-tool-auto',
+    ]);
+    expect(r.reaches.filter(x => x.source!.gated)).toEqual([]);
+  });
+
+  it('keeps an allowed server this repository does not configure', () => {
+    const r = read(repo({ '.cursor/permissions.json': permissions({ mcpAllowlist: ['linear:create_issue'] }) }));
+    expect(rows(r, 'cursor-permissions')).toEqual(['mcp.linear.create_issue #mcp-linear runs mcp-tool-auto']);
+    expect(r.block.assets.find(a => a.id === '#mcp-linear')!.description).toContain('configured outside this repository');
+  });
+
+  it('changes only the servers in the same folder, and grants nothing from a fixture or an empty list', () => {
+    const r = read(repo({
+      '.cursor/mcp.json': servers,
+      'packages/web/.cursor/permissions.json': permissions({ mcpAllowlist: ['tickets:*'], terminalAllowlist: [] }),
+      'tests/fixtures/app/.cursor/permissions.json': permissions({ terminalAllowlist: ['bash'] }),
+    }));
+    expect(r.reaches.find(x => x.source!.raw === 'tickets')!.source!.gated).toBe(true);
+    expect(rows(r, 'cursor-permissions')).toEqual(['mcp.tickets.all-tools #mcp-tickets runs mcp-tool-auto']);
+  });
+
+  it('reports a file it cannot parse, and reads past values of the wrong type', () => {
+    expect(read(repo({ '.cursor/permissions.json': '{ "terminalAllowlist": [' })).block.unreadable).toMatchObject([{ file: '.cursor/permissions.json' }]);
+    expect(read(repo({ '.cursor/permissions.json': '{"terminalAllowlist":"git","mcpAllowlist":[1,null]}' })).reaches).toEqual([]);
+  });
+
+  it('reads the terminal entry forms', () => {
+    expect(['git', 'cargo build', 'npm:install*', 'npm:run *:dev', 'git:*', 'npm:test', '*'].map(terminalAllowSpec))
+      .toEqual(['git:*', 'cargo build:*', 'npm install:*', 'npm run:*', 'git:*', 'npm test', null]);
+  });
+
+  it('matches a wildcard without backtracking', () => {
+    expect(wildcardMatch('My-*', 'my-server')).toBe(true);
+    expect(wildcardMatch('*a*b', 'xaxb')).toBe(true);
+    expect(wildcardMatch('ab*ba', 'aba')).toBe(false);
+    expect(wildcardMatch('*x*', 'abc')).toBe(false);
+    expect(wildcardMatch('tickets', 'tickets2')).toBe(false);
+    const start = Date.now();
+    expect(wildcardMatch(`${'*a'.repeat(400)}*b`, 'a'.repeat(5000))).toBe(false);
+    expect(Date.now() - start).toBeLessThan(1000);
   });
 });
 

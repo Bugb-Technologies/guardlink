@@ -5,6 +5,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## \[Unreleased\]
 
+### Upgrading
+
+- **`agent_config_hash` moves in a repository with `.cursor/` configuration**, because the `cursor` table is now `2026-12` and reads one more file. Run `guardlink sync` and `guardlink artifacts .` after upgrading. A repository with `.cursor/permissions.json` will list new unentitled reaches.
+
+### Added
+
+- **`.cursor/permissions.json` is read.** Its `terminalAllowlist` and `mcpAllowlist` let an agent run commands and MCP tools without asking, and GuardLink listed none of them. Each entry is now an ungated reach at its own line, and an MCP server whose tools are allowed no longer says "each tool call asks". See SPEC §5.6.
+
+### Changed
+
+- **Cursor is shown as "Grok Build (formerly Cursor)"**, after its rename on 30 November 2026. The harness id `cursor`, the `--cursor` flag, `.cursor/` paths and `#cursor` in a model are unchanged.
+
+### Fixed
+
+- **`--cursor` opens the renamed app on macOS.** New installs are `Grok Build.app`, so `open -a Cursor` found nothing. GuardLink tries the new name first and then `Cursor`.
+
 ## \[2.9.0\] - 2026-12-23
 
 ### Upgrading
