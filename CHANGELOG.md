@@ -5,6 +5,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## \[Unreleased\]
 
+### Added
+
+- **GuardLink can be listed in the MCP Registry.** `server.json` describes `guardlink mcp`, `package.json` carries the matching `mcpName`, and a new workflow publishes the entry after each npm release. Nothing about running the server changes.
+
+### Changed
+
+- The npm description and keywords say what GuardLink is for in plain words.
+
 ## \[2.9.0\] - 2026-12-23
 
 ### Upgrading
