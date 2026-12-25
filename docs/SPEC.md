@@ -1425,7 +1425,7 @@ A dashboard, an IDE plugin or a canvas that draws an agent's reach reads `reache
 
 ### 5.6. Agent Configuration (generated)
 
-A repository's coding-agent configuration decides what an agent working in it may run, read, write or call without asking: Claude Code's `.claude/settings.json` and `.mcp.json`, Cursor's `.cursor/{mcp,cli,hooks,environment}.json`, VS Code's `.vscode/{mcp,settings,tasks}.json`, Codex's `.codex/config.toml`, Gemini CLI's `.gemini/settings.json`, and the instruction files, rules, skills, commands and subagents they load. A conforming exporter MAY read it into the model; GuardLink does by default. Reading it is offline and deterministic: it never starts an MCP server, runs a hook or helper, fetches a package, calls a model or contacts the network. It is switched off by `"agent_config": {"enabled": false}` in `.guardlink/config.json` or by `--no-agent-config` on any command.
+A repository's coding-agent configuration decides what an agent working in it may run, read, write or call without asking: Claude Code's `.claude/settings.json` and `.mcp.json`, Grok Build's (formerly Cursor) `.cursor/{mcp,permissions,cli,hooks,environment}.json`, VS Code's `.vscode/{mcp,settings,tasks}.json`, Codex's `.codex/config.toml`, Gemini CLI's `.gemini/settings.json`, and the instruction files, rules, skills, commands and subagents they load. A conforming exporter MAY read it into the model; GuardLink does by default. Reading it is offline and deterministic: it never starts an MCP server, runs a hook or helper, fetches a package, calls a model or contacts the network. It is switched off by `"agent_config": {"enabled": false}` in `.guardlink/config.json` or by `--no-agent-config` on any command.
 
 **What it produces.**
 
@@ -1505,6 +1505,7 @@ A repository's coding-agent configuration decides what an agent working in it ma
   - **Boundaries.** The walk stays inside the skill's real directory. A symbolic link there, to a file or a directory, inside the repository or out, is not followed and not listed: it is reported in `unreadable` (`agent-config-unreadable`). A subdirectory with its own `SKILL.md` belongs to that skill, dependency and build directories are skipped, files git does not carry are left out, and at most 500 files are listed per skill (the rest are reported in `unreadable`).
   - Bundled files enter `agent_config_hash` (path, kind, length and digest). A skill with no bundled files adds nothing to it, so the hash of a repository without any is what it was before bundles were read.
 - **MCP servers** record what starts (never env values), whether it is this repository's own code (a bin of its `package.json`, reported against its source, or a source file), whether a package launch is pinned, and the *names* of credential-like env vars and headers. `returns_third_party_content` marks a server whose name, host or launch names a service an outsider can write to (an issue tracker, a browser, a search engine).
+- **`.cursor/permissions.json`** (Grok Build, formerly Cursor; harness id `cursor`) creates one ungated reach for each `terminalAllowlist` entry (rule `terminal-auto-approve`) and each `mcpAllowlist` entry (rule `mcp-tool-auto`, capability `mcp.<server>.<tool>`, `all-tools` for `*`). An entry naming a server in the `mcp.json` beside it also changes that server's own row: ungated when every tool is allowed, and naming the allowed tools otherwise. Both lists apply while the developer's Run Mode is on, which each description says. `autoRun` instructions guide a classifier and name no capability, so they create no row.
 - **`untrusted_sources`** are the places text enters an agent's context: each instruction file, rule, skill, command or subagent a coding agent loads, and each third-party-content MCP server, with the agents it reaches.
 - **Assets** the generated rows name are declared here, not as `@asset`, so they do not enter the asset inventory; an `@entitles` may name them.
 
@@ -2292,7 +2293,7 @@ Projects can include instruction files that teach coding agents to write GuardLi
 | Claude Code | `CLAUDE.md` |
 | Gemini CLI | `GEMINI.md` |
 | OpenAI Codex | `AGENTS.md` |
-| Cursor | `.cursorrules` |
+| Grok Build (formerly Cursor) | `.cursorrules` |
 | Windsurf | `.windsurfrules` |
 
 A conforming instruction file should contain:

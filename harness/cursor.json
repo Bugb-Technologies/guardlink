@@ -1,14 +1,14 @@
 {
   "table": "cursor",
-  "version": "2026-10",
+  "version": "2026-12",
   "harness": "cursor",
-  "name": "Cursor",
+  "name": "Grok Build (formerly Cursor)",
   "actor": {
     "id": "cursor",
-    "name": "Cursor",
-    "description": "Cursor agent: loads .cursor/{mcp.json,rules,hooks.json,cli.json}, .cursorrules and AGENTS.md"
+    "name": "Grok Build (formerly Cursor)",
+    "description": "Grok Build agent (Cursor until 30 November 2026): loads .cursor/{mcp.json,rules,hooks.json,permissions.json,cli.json}, .cursorrules and AGENTS.md"
   },
-  "about": "Read from the Cursor documentation as of the version above. Cursor's CLI agent has shipped versions that started project MCP servers with no prompt at all (GHSA-24mc-g4xr-4395 and others), so project MCP servers are read as starting without approval unless the configuration says otherwise.",
+  "about": "Read from the Grok Build documentation as of the version above. Cursor was renamed Grok Build on 30 November 2026; the desktop app keeps the .cursor/ folder, and this table keeps the id cursor so existing models, entitlements and queries still match. Its CLI agent has shipped versions that started project MCP servers with no prompt at all (GHSA-24mc-g4xr-4395 and others), so project MCP servers are read as starting without approval unless the configuration says otherwise.",
   "files": [
     {
       "kind": "mcp",
@@ -17,7 +17,7 @@
         "after-trust",
         "headless"
       ],
-      "doc": "https://cursor.com/docs/context/mcp"
+      "doc": "https://docs.grok.com/build/agents-window/mcp"
     },
     {
       "kind": "instructions",
@@ -25,7 +25,7 @@
       "loaded_when": [
         "always"
       ],
-      "doc": "https://cursor.com/docs/context/rules"
+      "doc": "https://docs.grok.com/build/agents-window/rules"
     },
     {
       "kind": "instructions",
@@ -33,7 +33,7 @@
       "loaded_when": [
         "always"
       ],
-      "doc": "https://cursor.com/docs/context/rules"
+      "doc": "https://docs.grok.com/build/agents-window/rules"
     },
     {
       "kind": "instructions",
@@ -41,7 +41,7 @@
       "loaded_when": [
         "always"
       ],
-      "doc": "https://cursor.com/docs/context/rules"
+      "doc": "https://docs.grok.com/build/agents-window/rules"
     },
     {
       "kind": "cursor-hooks",
@@ -50,7 +50,7 @@
         "after-trust",
         "headless"
       ],
-      "doc": "https://cursor.com/docs/hooks"
+      "doc": "https://docs.grok.com/build/agents-window/hooks"
     },
     {
       "kind": "cursor-env",
@@ -59,7 +59,7 @@
       "loaded_when": [
         "headless"
       ],
-      "doc": "https://cursor.com/docs/background-agent"
+      "doc": "https://docs.grok.com/build/agents-window/cloud-agent"
     },
     {
       "kind": "cursor-cli",
@@ -68,6 +68,14 @@
         "headless"
       ],
       "doc": "https://cursor.com/docs/cli/reference/permissions"
+    },
+    {
+      "kind": "cursor-permissions",
+      "pattern": "(^|/)\\.cursor/permissions\\.json$",
+      "loaded_when": [
+        "always"
+      ],
+      "doc": "https://docs.grok.com/build/agents-window/reference/permissions"
     },
     {
       "kind": "command",
@@ -83,7 +91,7 @@
       "loaded_when": [
         "always"
       ],
-      "doc": "https://cursor.com/docs/context/skills"
+      "doc": "https://docs.grok.com/build/agents-window/skills"
     }
   ],
   "shell": {
@@ -93,7 +101,7 @@
   },
   "rules": {
     "mcp-server": {
-      "doc": "https://cursor.com/docs/context/mcp",
+      "doc": "https://docs.grok.com/build/agents-window/mcp",
       "gated": true,
       "loaded_when": [
         "after-trust",
@@ -102,19 +110,19 @@
       "admits": [
         "arbitrary-execution"
       ],
-      "note": "A stdio server's command runs with the developer's privileges when the server starts; each tool call asks unless auto-run is on."
+      "note": "A stdio server's command runs with the developer's privileges when the server starts; each tool call asks unless .cursor/permissions.json allows it (mcpAllowlist) or the developer's Run Mode does."
     },
     "mcp-tool-auto": {
-      "doc": "https://cursor.com/docs/context/mcp",
+      "doc": "https://docs.grok.com/build/agents-window/mcp",
       "gated": false,
       "loaded_when": [
         "after-trust",
         "headless"
       ],
-      "note": "The listed tools run without asking."
+      "note": "The listed tools run without asking. From .cursor/permissions.json (mcpAllowlist, server:tool with * as a wildcard) this holds while Run Mode is on."
     },
     "hook": {
-      "doc": "https://cursor.com/docs/hooks",
+      "doc": "https://docs.grok.com/build/agents-window/hooks",
       "loaded_when": [
         "after-trust",
         "headless"
@@ -125,7 +133,7 @@
       "note": "Runs automatically on the event with the developer's privileges."
     },
     "background-command": {
-      "doc": "https://cursor.com/docs/background-agent",
+      "doc": "https://docs.grok.com/build/agents-window/cloud-agent",
       "loaded_when": [
         "headless"
       ],
@@ -141,6 +149,14 @@
         "headless"
       ],
       "note": "The CLI agent runs matching commands without asking."
+    },
+    "terminal-auto-approve": {
+      "doc": "https://docs.grok.com/build/agents-window/reference/permissions",
+      "gated": false,
+      "loaded_when": [
+        "always"
+      ],
+      "note": "The desktop app runs commands starting with a terminalAllowlist entry of .cursor/permissions.json without asking while Run Mode is on. The project's list is added to the developer's own, and a team administrator's settings override both. The autoRun instructions in the same file guide a classifier and grant nothing by name, so they are not read."
     },
     "file-allow": {
       "doc": "https://cursor.com/docs/cli/reference/permissions",
@@ -158,14 +174,14 @@
       "note": "Never runs; narrows reach."
     },
     "instructions": {
-      "doc": "https://cursor.com/docs/context/rules",
+      "doc": "https://docs.grok.com/build/agents-window/rules",
       "loaded_when": [
         "always"
       ],
       "note": "Loaded into the agent's context as rules."
     },
     "env-endpoint": {
-      "doc": "https://cursor.com/docs/context/mcp",
+      "doc": "https://docs.grok.com/build/agents-window/mcp",
       "gated": false,
       "loaded_when": [
         "after-trust"
@@ -176,7 +192,7 @@
       "note": "Sets a named model endpoint variable; only the name is exported, never the endpoint value."
     },
     "env-credential": {
-      "doc": "https://cursor.com/docs/context/mcp",
+      "doc": "https://docs.grok.com/build/agents-window/mcp",
       "gated": false,
       "loaded_when": [
         "after-trust"

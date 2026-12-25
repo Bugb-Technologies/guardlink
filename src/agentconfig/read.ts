@@ -32,7 +32,7 @@
 import { configSurfaces } from './surfaces.js';
 
 import { readFileSync, realpathSync, statSync, existsSync } from 'node:fs';
-import { join, resolve, sep } from 'node:path';
+import { join, posix, resolve, sep } from 'node:path';
 import type {
   ThreatModelReach, ThreatModelEffect, ThreatModelGate, ThreatModelActor, EffectClass,
   AgentConfigSource, AgentConfigLoadedWhen, AgentConfigMcpServer, AgentConfigHook,
@@ -291,13 +291,17 @@ function dangerEffect(sem: Semantics, d: DangerClass | null): EffectClass | null
   return d ? sem.shell.classes[d].effect : null;
 }
 
-// ─── Shell rules (Claude Code, Cursor CLI, VS Code terminal, Gemini) ─────
+// ─── Shell rules (Claude Code, Grok Build, VS Code terminal, Gemini) ─────
 
-function shellRule(b: Builder, ctx: Ctx, harness: string, spec: string | null, o: Omit<RowOpts, 'rule' | 'harness' | 'description'> & { key: string }) {
+function shellRule(
+  b: Builder, ctx: Ctx, harness: string, spec: string | null,
+  /** `rule` names the table rule when a harness has more than one shell allowlist; `when` is the condition the approval depends on. */
+  o: Omit<RowOpts, 'rule' | 'harness' | 'description'> & { key: string; rule?: string; when?: string },
+) {
   const v = classifyShell(spec, harness, b.sem);
   const admits = v.danger ? b.sem.shell.classes[v.danger].admits : undefined;
-  const ruleId = harness === 'claude-code' ? v.rule : rulesFor(b, harness, 'shell');
-  const description = `${o.key} ${o.raw}: ${v.why}, without asking`;
+  const ruleId = o.rule ?? (harness === 'claude-code' ? v.rule : rulesFor(b, harness, 'shell'));
+  const description = `${o.key} ${o.raw}: ${v.why}, without asking${o.when ? ` ${o.when}` : ''}`;
   b.reach(ctx, v.capability, b.asset(WORKSTATION, workstationDesc()), { ...o, harness, rule: ruleId, gated: false, admits, description });
   const eff = dangerEffect(b.sem, v.danger);
   if (eff) b.effect(ctx, eff, WORKSTATION, { ...o, harness, rule: ruleId, admits, description });
@@ -758,6 +762,114 @@ function cursorCli(b: Builder, ctx: Ctx) {
   });
 }
 
+// ─── .cursor/permissions.json (Grok Build, formerly Cursor) ──────────
+
+/** Both allowlists apply only while the app's Run Mode is on, which is the developer's own setting. */
+const RUN_MODE = 'when Run Mode is on';
+
+/**
+ * A `terminalAllowlist` entry as a shell rule: `git` is a command prefix, and
+ * in `npm:install*` the colon separates the base command from a glob over its
+ * arguments. A glob is judged by the text before its first `*`, which is all
+ * it pins down.
+ */
+export function terminalAllowSpec(entry: string): string | null {
+  const e = entry.trim();
+  if (/^\*+$/.test(e)) return null;
+  const colon = e.indexOf(':');
+  if (colon <= 0) return `${e}:*`;
+  const base = e.slice(0, colon).trim();
+  const args = e.slice(colon + 1).trim();
+  const star = args.indexOf('*');
+  return star < 0 && args ? `${base} ${args}` : `${`${base} ${args.slice(0, Math.max(star, 0))}`.trim()}:*`;
+}
+
+/**
+ * Whether `text` matches a `*` glob, ignoring case.
+ *
+ * @comment -- "The pattern comes from the scanned repository, so it is matched by searching for its literal parts in order rather than compiled to a regular expression, which a pattern with many stars could make backtrack for minutes"
+ */
+export function wildcardMatch(pattern: string, text: string): boolean {
+  const parts = pattern.toLowerCase().split('*');
+  const t = text.toLowerCase();
+  const first = parts[0];
+  const last = parts[parts.length - 1];
+  if (parts.length === 1) return t === first;
+  if (t.length < first.length + last.length || !t.startsWith(first) || !t.endsWith(last)) return false;
+  let at = first.length;
+  const end = t.length - last.length;
+  for (const part of parts.slice(1, -1)) {
+    const i = t.indexOf(part, at);
+    if (i < 0 || i + part.length > end) return false;
+    at = i + part.length;
+  }
+  return true;
+}
+
+function cursorTerminalAllowlist(b: Builder, ctx: Ctx) {
+  if (!producesRows(ctx)) return;
+  asArray(asObject(ctx.doc!.value)?.terminalAllowlist).forEach((e, i) => {
+    if (typeof e !== 'string' || !e.trim()) return;
+    shellRule(b, ctx, 'cursor', terminalAllowSpec(e), {
+      pointer: ptr('terminalAllowlist', i), raw: e, key: 'terminalAllowlist', rule: 'terminal-auto-approve', when: RUN_MODE,
+    });
+  });
+}
+
+/**
+ * `mcpAllowlist`: `server:tool` entries, `*` a wildcard in either part, an entry
+ * without a colon ignored as the app ignores it. Runs once every file is read,
+ * because an entry also changes what is true of the server's own row in the
+ * `mcp.json` beside it: "each tool call asks" no longer holds.
+ */
+function cursorMcpAllowlist(b: Builder, ctx: Ctx) {
+  if (!producesRows(ctx)) return;
+  const H = 'cursor';
+  const dir = posix.dirname(ctx.file.path);
+  const servers = b.mcp.filter(s => s.harness === H && !s.disabled && posix.dirname(s.file) === dir);
+  const allowed = new Map<string, { tools: string[]; all: boolean; line: number }>();
+  asArray(asObject(ctx.doc!.value)?.mcpAllowlist).forEach((e, i) => {
+    if (typeof e !== 'string') return;
+    const colon = e.indexOf(':');
+    const server = e.slice(0, Math.max(colon, 0)).trim();
+    const tool = e.slice(colon + 1).trim();
+    if (!server || !tool) return;
+    const anyServer = /^\*+$/.test(server);
+    const all = /^\*+$/.test(tool);
+    const pointer = ptr('mcpAllowlist', i);
+    const what = all ? 'every tool' : tool.includes('*') ? `tools matching ${tool}` : `tool ${tool}`;
+    const row = (capability: string, asset: string, of: string) => b.reach(ctx, `${capability}.${all ? 'all-tools' : capToken(tool)}`, asset, {
+      harness: H, pointer, raw: e, rule: 'mcp-tool-auto', description: `mcpAllowlist ${e}: ${what} of ${of}, without asking ${RUN_MODE}`,
+    });
+    const matched = servers.filter(s => wildcardMatch(server, s.name)).map(s => s.name);
+    for (const name of matched) {
+      row(`mcp.${capToken(slug(name))}`, b.asset(`#mcp-${slug(name)}`, `MCP server '${name}'`), `MCP server '${name}'`);
+      const a = allowed.get(name) ?? { tools: [], all: false, line: lineOf(ctx, pointer) };
+      if (all && !a.all) { a.all = true; a.line = lineOf(ctx, pointer); }
+      a.tools.push(tool);
+      allowed.set(name, a);
+    }
+    // A wildcard also covers servers the developer configured for themselves, and a name may be one of those.
+    if (anyServer) row('mcp.any', b.asset(WORKSTATION, workstationDesc()), 'any MCP server');
+    else if (matched.length === 0) {
+      const named = !server.includes('*');
+      const asset = named
+        ? b.asset(`#mcp-${slug(server)}`, `MCP server '${server}' (allowed in ${ctx.file.path}, configured outside this repository)`)
+        : b.asset(WORKSTATION, workstationDesc());
+      row(`mcp.${capToken(slug(server))}`, asset, `${named ? 'MCP server' : 'MCP servers matching'} '${server}'`);
+    }
+  });
+  for (const r of b.reaches) {
+    const src = r.source;
+    if (src?.harness !== H || src.file_kind !== 'mcp' || src.semantics.rule !== 'mcp-server' || posix.dirname(r.location.file) !== dir) continue;
+    const a = allowed.get(src.raw);
+    if (!a) continue;
+    if (a.all) src.gated = false;
+    r.description = `${r.description?.replace(/; each tool call asks$/, '')}; ${a.all ? 'every tool runs' : `${a.tools.slice(0, 8).join(', ')} run`} without asking ${RUN_MODE}`
+      + ` (mcpAllowlist, ${ctx.file.path}:${a.line})${a.all ? '' : '; other tool calls ask'}`;
+  }
+}
+
 function cursorEnv(b: Builder, ctx: Ctx) {
   const d = asObject(ctx.doc!.value) ?? {};
   for (const k of ['install', 'start']) {
@@ -893,7 +1005,7 @@ function jsonHooksFile(b: Builder, ctx: Ctx, harness: string, base = '') {
 
 // ─── Entry point ────────────────────────────────────────────────────
 
-const JSON_KINDS = new Set(['claude-settings', 'mcp', 'vscode-settings', 'vscode-tasks', 'gemini-settings', 'codex-hooks', 'cursor-hooks', 'cursor-env', 'cursor-cli', 'copilot-hooks', 'plugin-hooks', 'plugin-manifest', 'opencode-config', 'kiro-agent', 'q-agent', 'zed-settings']);
+const JSON_KINDS = new Set(['claude-settings', 'mcp', 'vscode-settings', 'vscode-tasks', 'gemini-settings', 'codex-hooks', 'cursor-hooks', 'cursor-env', 'cursor-cli', 'cursor-permissions', 'copilot-hooks', 'plugin-hooks', 'plugin-manifest', 'opencode-config', 'kiro-agent', 'q-agent', 'zed-settings']);
 
 /** Read every discovered file into rows and inventory. */
 export function readFiles(
@@ -901,6 +1013,7 @@ export function readFiles(
 ): ReadResult {
   const b = new Builder(sem);
   const realRoot = realpathSync(root);
+  const mcpAllowlists: Ctx[] = [];
   for (const file of files) {
     let text: string;
     try {
@@ -955,6 +1068,7 @@ export function readFiles(
         case 'plugin-hooks': jsonHooksFile(b, ctx, 'claude-code', file.path.split('/').slice(0, -2).join('/')); break;
         case 'cursor-env': cursorEnv(b, ctx); break;
         case 'cursor-cli': cursorCli(b, ctx); break;
+        case 'cursor-permissions': cursorTerminalAllowlist(b, ctx); mcpAllowlists.push(ctx); break;
         default: break;
       }
     } catch (err) {
@@ -962,6 +1076,8 @@ export function readFiles(
       b.unreadable.push({ file: file.path, line: e.line ?? 1, message: e.message });
     }
   }
+
+  for (const ctx of mcpAllowlists) cursorMcpAllowlist(b, ctx);
 
   // enableAllProjectMcpServers / enabledMcpjsonServers start .mcp.json servers without the per-server approval.
   const autoAll = b.reaches.filter(r => r.source?.semantics.rule === 'mcp-server-auto' && r.source.harness === 'claude-code');

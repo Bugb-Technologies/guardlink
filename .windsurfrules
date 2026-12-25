@@ -1,5 +1,5 @@
 <!-- guardlink:begin -->
-<!-- guardlink:stamp annotation_hash=sha256-v3:b5b6a037bcee65dc09f107a954d75f87fd4beb9253b8165408d3fca697cc74f1 agent_config_hash=sha256-v1:4a5e4d8ef92358917fdf8e27b21cbad7dad49eb67c07fd70222ddf093112cc3b -->
+<!-- guardlink:stamp annotation_hash=sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef agent_config_hash=sha256-v1:f5ac628ae4821f4b2e9c3298241585500fdd48cbfa0cdb3b5c0521a4cb289181 -->
 # GuardLink Security Annotations
 
 This project carries a [GuardLink](https://guardlink.bugb.io) threat model: security facts recorded

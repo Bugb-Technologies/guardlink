@@ -35,7 +35,7 @@ directories; a missing suite is valid but has no tests. Details: [Agent instruct
 | Agent | Instruction file |
 |-------|------------------|
 | Claude Code | `CLAUDE.md` |
-| Cursor | `.cursor/rules/guardlink.mdc` |
+| Grok Build (formerly Cursor) | `.cursor/rules/guardlink.mdc` |
 | Windsurf | `.windsurfrules` |
 | Cline | `.clinerules` |
 | Codex | `AGENTS.md` |

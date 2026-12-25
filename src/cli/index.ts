@@ -24,7 +24,7 @@
  *   guardlink entitle [dir]           Accept/reject/defer proposed @entitles claims
  *   guardlink config <action>         Manage LLM provider configuration
  *   guardlink dashboard [dir]         Generate interactive HTML dashboard
- *   guardlink mcp                     Start MCP server (stdio) for Claude Code, Cursor, etc.
+ *   guardlink mcp                     Start MCP server (stdio) for Claude Code, Grok Build, etc.
  *   guardlink tui [dir]               Interactive TUI with slash commands + AI chat
  *   guardlink gal                     Display GAL annotation language quick reference
  *   guardlink link-project <repos...>  Link repos into a shared workspace
@@ -1707,7 +1707,7 @@ program
   .option('--claude-code', 'Run via Claude Code (inline)')
   .option('--codex', 'Run via Codex CLI (inline)')
   .option('--gemini', 'Run via Gemini CLI (inline)')
-  .option('--cursor', 'Open Cursor IDE with prompt on clipboard')
+  .option('--cursor', 'Open Grok Build (formerly Cursor) with prompt on clipboard')
   .option('--windsurf', 'Open Windsurf IDE with prompt on clipboard')
   .option('--clipboard', 'Copy threat report prompt to clipboard only')
   .option('--shape <shape>', `Who the report is for: ${REPORT_SHAPES.map(s => s.id).join(', ')} (default full — the framework's own structure)`)
@@ -1940,7 +1940,7 @@ program
   .option('--claude-code', 'Launch Claude Code in foreground')
   .option('--codex', 'Launch Codex CLI in foreground')
   .option('--gemini', 'Launch Gemini CLI in foreground')
-  .option('--cursor', 'Open Cursor IDE with prompt on clipboard')
+  .option('--cursor', 'Open Grok Build (formerly Cursor) with prompt on clipboard')
   .option('--windsurf', 'Open Windsurf IDE with prompt on clipboard')
   .option('--clipboard', 'Copy annotation prompt to clipboard only')
   .option('--stdout', 'Print annotation prompt to stdout and exit (for piping)')
@@ -2435,7 +2435,7 @@ program
   .option('--claude-code', 'Launch Claude Code in foreground')
   .option('--codex', 'Launch Codex CLI in foreground')
   .option('--gemini', 'Launch Gemini CLI in foreground')
-  .option('--cursor', 'Open Cursor IDE with prompt on clipboard')
+  .option('--cursor', 'Open Grok Build (formerly Cursor) with prompt on clipboard')
   .option('--windsurf', 'Open Windsurf IDE with prompt on clipboard')
   .option('--clipboard', 'Copy translation prompt to clipboard only')
   .option('--stdout', 'Print the translation prompt to stdout and exit, launching nothing (for an agent already in session)')
@@ -2617,7 +2617,7 @@ program
   .option('--claude-code', 'Launch Claude Code in foreground')
   .option('--codex', 'Launch Codex CLI in foreground')
   .option('--gemini', 'Launch Gemini CLI in foreground')
-  .option('--cursor', 'Open Cursor IDE with prompt on clipboard')
+  .option('--cursor', 'Open Grok Build (formerly Cursor) with prompt on clipboard')
   .option('--windsurf', 'Open Windsurf IDE with prompt on clipboard')
   .option('--clipboard', 'Copy ask prompt to clipboard only')
   .action(async (queryParts: string[], opts: {
@@ -4100,7 +4100,7 @@ featureCmd
 
 program
   .command('mcp')
-  .description('Start GuardLink MCP server (stdio transport) — for Claude Code, Cursor, etc.')
+  .description('Start GuardLink MCP server (stdio transport) — for Claude Code, Grok Build, etc.')
   .action(async () => {
     await startStdioServer();
   });

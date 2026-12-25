@@ -15,6 +15,7 @@ export interface AgentEntry {
   name: string;
   cmd: string | null;     // CLI binary (runs in terminal)
   app: string | null;     // GUI app name (opens with `open -a`)
+  formerApp?: string;     // The GUI app's name before a rename; an install that was updated keeps it
   flag: string;           // CLI flag (--claude-code, --cursor, etc.)
 }
 
@@ -22,7 +23,7 @@ export type AnnotationMode = 'inline' | 'external';
 
 export const AGENTS: readonly AgentEntry[] = [
   { id: 'claude-code', name: 'Claude Code', cmd: 'claude',  app: null,       flag: '--claude-code' },
-  { id: 'cursor',      name: 'Cursor',      cmd: null,      app: 'Cursor',   flag: '--cursor' },
+  { id: 'cursor',      name: 'Grok Build (formerly Cursor)', cmd: null, app: 'Grok Build', formerApp: 'Cursor', flag: '--cursor' },
   { id: 'windsurf',    name: 'Windsurf',    cmd: null,      app: 'Windsurf', flag: '--windsurf' },
   { id: 'codex',       name: 'Codex CLI',   cmd: 'codex',   app: null,       flag: '--codex' },
   { id: 'gemini',      name: 'Gemini CLI',  cmd: 'gemini',  app: null,       flag: '--gemini' },
