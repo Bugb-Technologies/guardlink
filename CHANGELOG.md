@@ -12,10 +12,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - **`.cursor/permissions.json` is read.** Its `terminalAllowlist` and `mcpAllowlist` let an agent run commands and MCP tools without asking, and GuardLink listed none of them. Each entry is now an ungated reach at its own line, and an MCP server whose tools are allowed no longer says "each tool call asks". See SPEC §5.6.
+- **GuardLink can be listed in the MCP Registry.** `server.json` describes `guardlink mcp`, `package.json` carries the matching `mcpName`, and a new workflow publishes the entry after each npm release. Nothing about running the server changes.
 
 ### Changed
 
 - **Cursor is shown as "Grok Build (formerly Cursor)"**, after its rename on 30 November 2026. The harness id `cursor`, the `--cursor` flag, `.cursor/` paths and `#cursor` in a model are unchanged.
+- The npm description and keywords say what GuardLink is for in plain words.
 
 ### Fixed
 

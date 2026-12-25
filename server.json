@@ -1,0 +1,28 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.Bugb-Technologies/guardlink",
+  "title": "GuardLink",
+  "description": "Lets your coding agent read your app's threat model and check whether a change adds risk.",
+  "websiteUrl": "https://guardlink.bugb.io",
+  "repository": {
+    "url": "https://github.com/Bugb-Technologies/guardlink",
+    "source": "github"
+  },
+  "version": "2.9.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "guardlink",
+      "version": "2.9.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        }
+      ]
+    }
+  ]
+}

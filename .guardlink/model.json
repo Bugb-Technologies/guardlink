@@ -12313,6 +12313,11 @@
         "detail": "matches no .guardlink/config.json include pattern"
       },
       {
+        "file": ".github/workflows/mcp-registry.yml",
+        "reason": "outside-config-include",
+        "detail": "matches no .guardlink/config.json include pattern"
+      },
+      {
         "file": ".github/workflows/release.yml",
         "reason": "outside-config-include",
         "detail": "matches no .guardlink/config.json include pattern"
@@ -12352,7 +12357,7 @@
   "external_refs": [],
   "agent_config": {
     "version": 1,
-    "agent_config_hash": "sha256-v1:d5775eee0c27af1a06cc108eb01b230bd05129b882d4fd89009a83b47b170959",
+    "agent_config_hash": "sha256-v1:f5ac628ae4821f4b2e9c3298241585500fdd48cbfa0cdb3b5c0521a4cb289181",
     "semantics": {
       "claude-code": "2026-10",
       "cursor": "2026-12",
@@ -12400,6 +12405,14 @@
       },
       {
         "path": ".github/workflows/ci.yml",
+        "kind": "ci-workflow",
+        "harnesses": [
+          "github-actions"
+        ],
+        "scope": "root"
+      },
+      {
+        "path": ".github/workflows/mcp-registry.yml",
         "kind": "ci-workflow",
         "harnesses": [
           "github-actions"
@@ -12610,7 +12623,7 @@
         "guardlink_block": {
           "line": 1,
           "stamp": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
-          "agent_config_stamp": "sha256-v1:d5775eee0c27af1a06cc108eb01b230bd05129b882d4fd89009a83b47b170959",
+          "agent_config_stamp": "sha256-v1:f5ac628ae4821f4b2e9c3298241585500fdd48cbfa0cdb3b5c0521a4cb289181",
           "current": true
         },
         "hidden_unicode": []
@@ -12626,7 +12639,7 @@
         "guardlink_block": {
           "line": 7,
           "stamp": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
-          "agent_config_stamp": "sha256-v1:d5775eee0c27af1a06cc108eb01b230bd05129b882d4fd89009a83b47b170959",
+          "agent_config_stamp": "sha256-v1:f5ac628ae4821f4b2e9c3298241585500fdd48cbfa0cdb3b5c0521a4cb289181",
           "current": true
         },
         "hidden_unicode": []
@@ -12643,7 +12656,7 @@
         "guardlink_block": {
           "line": 3,
           "stamp": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
-          "agent_config_stamp": "sha256-v1:d5775eee0c27af1a06cc108eb01b230bd05129b882d4fd89009a83b47b170959",
+          "agent_config_stamp": "sha256-v1:f5ac628ae4821f4b2e9c3298241585500fdd48cbfa0cdb3b5c0521a4cb289181",
           "current": true
         },
         "hidden_unicode": []
@@ -12660,7 +12673,7 @@
         "guardlink_block": {
           "line": 3,
           "stamp": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
-          "agent_config_stamp": "sha256-v1:d5775eee0c27af1a06cc108eb01b230bd05129b882d4fd89009a83b47b170959",
+          "agent_config_stamp": "sha256-v1:f5ac628ae4821f4b2e9c3298241585500fdd48cbfa0cdb3b5c0521a4cb289181",
           "current": true
         },
         "hidden_unicode": []
@@ -12676,7 +12689,7 @@
         "guardlink_block": {
           "line": 1,
           "stamp": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
-          "agent_config_stamp": "sha256-v1:d5775eee0c27af1a06cc108eb01b230bd05129b882d4fd89009a83b47b170959",
+          "agent_config_stamp": "sha256-v1:f5ac628ae4821f4b2e9c3298241585500fdd48cbfa0cdb3b5c0521a4cb289181",
           "current": true
         },
         "hidden_unicode": []
@@ -12695,7 +12708,7 @@
         "guardlink_block": {
           "line": 3,
           "stamp": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
-          "agent_config_stamp": "sha256-v1:d5775eee0c27af1a06cc108eb01b230bd05129b882d4fd89009a83b47b170959",
+          "agent_config_stamp": "sha256-v1:f5ac628ae4821f4b2e9c3298241585500fdd48cbfa0cdb3b5c0521a4cb289181",
           "current": true
         },
         "hidden_unicode": []
@@ -12712,7 +12725,7 @@
         "guardlink_block": {
           "line": 3,
           "stamp": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
-          "agent_config_stamp": "sha256-v1:d5775eee0c27af1a06cc108eb01b230bd05129b882d4fd89009a83b47b170959",
+          "agent_config_stamp": "sha256-v1:f5ac628ae4821f4b2e9c3298241585500fdd48cbfa0cdb3b5c0521a4cb289181",
           "current": true
         },
         "hidden_unicode": []
