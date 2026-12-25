@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Upgrading
 
+- **`validate`, `ci` and `diff` can list exposures they used to call covered**, in repositories that keep annotations in `.gal` sidecars (see Fixed). Each one is a route or method whose only control sits on a different route or method. Annotate the real control on it, or fix it.
 - **`agent_config_hash` moves in a repository with `.cursor/` configuration**, because the `cursor` table is now `2026-12` and reads one more file. Run `guardlink sync` and `guardlink artifacts .` after upgrading. A repository with `.cursor/permissions.json` will list new unentitled reaches.
 
 ### Added
@@ -21,6 +22,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **A control on one route no longer covers the route beside it.** In sidecars, `symbol:router.get` is the same name for every Express route in a file and names no declaration, so all of them were read as one place. A new route with a high exposure was reported as "no unmitigated exposures" because two older routes had a control for the same threat. Each claim is now placed at the route its `line:` is on. The same goes for a method name that two classes in one file share. Anchors, hashes and claim keys do not change. See SPEC §3.6.1.
 - **`--cursor` opens the renamed app on macOS.** New installs are `Grok Build.app`, so `open -a Cursor` found nothing. GuardLink tries the new name first and then `Cursor`.
 
 ## \[2.9.0\] - 2026-12-23
