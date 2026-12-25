@@ -1073,7 +1073,14 @@ A `@mitigates` covers an `@exposes` when both name the same asset and the same t
 - both carry a sidecar `symbol:` (`parent_symbol`) and the two names differ, or
 - both have a coverage site and the mitigation's site does not enclose the exposure's.
 
-A claim's **coverage site** is its handler scope, with one narrowing for sidecars. An inline comment inside a handler is anchored to the statement beneath it, so its handler scope already is that statement. A sidecar `@source … line:N symbol:S` is anchored to the whole of `S`, which would put every claim in `S` at one site; when `N` lies inside `S`'s body rather than on its first line, the claim's coverage site is the **statement** on line `N` (`location.statement`, §5.2) — the outermost syntax node that starts on that line within a statement list of `S`. A `line:` on `S`'s first line, on a blank or comment-only line, or outside `S` leaves the site on `S`. The anchor itself, its hash and route attribution (§3.6.2) stay on `S`.
+A claim's **coverage site** is its handler scope, with one narrowing for sidecars. An inline comment inside a handler is anchored to the statement beneath it, so its handler scope already is that statement. A sidecar `@source … line:N symbol:S` is anchored to the whole of `S`, which would put every claim in `S` at one site; when `N` lies inside `S`'s body rather than on its first line, the claim's coverage site is the **statement** on line `N` (`location.statement`, §5.2) — the outermost syntax node that starts on that line within a statement list of `S`. A `line:` on `S`'s first line, on a blank or comment-only line, or outside `S` leaves the site on `S`.
+
+A `symbol:` can also name no single place, and then `line:` decides:
+
+- **It names no declaration.** `symbol:router.get` is how authors write an Express route, and it is the same name for every route in the file. The site is the whole statement line `N` sits in, so a line on a route's middleware argument is the whole registration.
+- **It names several declarations,** such as a `get` method on two classes, and `N` lies in one that is not the first. The site is that declaration, or the statement on line `N` inside it.
+
+When line `N` is blank, a comment or in none of them, the claim stays where its anchor is. A sidecar with no `symbol:` is never sited by its line: it is file-level, which is how an author says a control covers the whole file. The anchor itself, its hash and route attribution (§3.6.2) stay on `S`.
 
 So the two branches of one handler are two sites in both modes:
 
@@ -1108,6 +1115,7 @@ Both exposures stay open: the mitigation is attached to `update_order`, which en
 | the same handler | — | yes |
 | a class | a method of that class | yes |
 | one handler | a sibling handler in the same file | **no** |
+| one route (`symbol:router.get`, on its line) | another route in the same file with the same `symbol:` | **no** |
 | one statement of a handler (inline, or a sidecar `line:` inside its `symbol:`) | another statement of that handler it does not enclose | **no** |
 | a statement of a handler | a statement inside it (an `if` and its branches) | yes |
 | the handler (inline above the declaration, or a sidecar `line:` on it) | a statement inside it | yes |
@@ -1339,7 +1347,7 @@ Every annotation carries a source location:
 - `line`: 1-indexed line number of the annotation comment
 - `end_line`: For block annotations (`@shield:begin/end`), the closing line
 - `parent_symbol`: The `symbol:` named by a sidecar's `@source` block; `null` for inline annotations and for a `@source` without one. Handler scope (§3.6) reads it.
-- `statement`: Sidecar claims only: `{ "start_line", "end_line" }` of the statement the `@source` block's `line` names inside its `symbol:` (§3.6.1). Absent when the line is the symbol's first line, blank, a comment, or outside the symbol, and for inline claims, whose anchor is already the statement. Coverage reads it; nothing hashes it.
+- `statement`: Sidecar claims only: `{ "start_line", "end_line" }` of the statement the `@source` block's `line` names inside its `symbol:`, or of the place the line names when `symbol:` is not one declaration (§3.6.1). Absent when the line is the symbol's first line, blank, a comment, or outside every declaration of the symbol, and for inline claims, whose anchor is already the statement. Coverage reads it; nothing hashes it.
 - `anchor`: The code beneath the annotation, as the reference parser's structure layer resolved it — `{ "scope": "symbol" | "block" | "file", "symbol", "start_line", "end_line", "hash", "reason"? }`. A comment binds to the next declaration or statement below it; the first comment in a file, a comment directly above imports, and any annotation in a language with no grammar bind to the whole file (scope `file`). A sidecar annotation binds to the `@source` block's `symbol:` when it names one, and otherwise to its `line` read the same way. `null` when the file could not be read; absent when anchors were not resolved. Excluded from the annotation hash. Handler scope (§3.6) is defined over it.
 - `origin_file`: For externalized `.gal` annotations, the physical annotation file where the GAL line lives
 - `origin_line`: For externalized `.gal` annotations, the 1-indexed line in the `.gal` file where the annotation was declared

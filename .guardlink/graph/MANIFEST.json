@@ -1,12 +1,12 @@
 {
   "schema_version": 2,
-  "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
-  "generator": "guardlink@2.9.0",
+  "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
+  "generator": "guardlink@2.10.0",
   "artifacts": [
     {
       "path": ".guardlink/graph/threat-graph.mmd",
-      "bytes": 14591,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
+      "bytes": 14592,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
       "renderable": true,
       "render": {
         "text_size": 12958,
@@ -15,8 +15,8 @@
     },
     {
       "path": ".guardlink/graph/dataflow.mmd",
-      "bytes": 19126,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
+      "bytes": 19127,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
       "renderable": true,
       "render": {
         "text_size": 16897,
@@ -25,8 +25,8 @@
     },
     {
       "path": ".guardlink/graph/attack-surface.mmd",
-      "bytes": 7393,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
+      "bytes": 7394,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
       "renderable": true,
       "render": {
         "text_size": 5677,
@@ -35,8 +35,8 @@
     },
     {
       "path": ".guardlink/graph/by-feature/dashboard.mmd",
-      "bytes": 2301,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
+      "bytes": 2302,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
       "renderable": true,
       "render": {
         "text_size": 813,
@@ -45,8 +45,8 @@
     },
     {
       "path": ".guardlink/graph/by-feature/mcp-integration.mmd",
-      "bytes": 2749,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
+      "bytes": 2750,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
       "renderable": true,
       "render": {
         "text_size": 1235,
@@ -55,8 +55,8 @@
     },
     {
       "path": ".guardlink/graph/by-asset/agent-config.threats.mmd",
-      "bytes": 1787,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
+      "bytes": 1788,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
       "renderable": true,
       "render": {
         "text_size": 963,
@@ -65,8 +65,8 @@
     },
     {
       "path": ".guardlink/graph/by-asset/agent-config.flows.mmd",
-      "bytes": 2385,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
+      "bytes": 2386,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
       "renderable": true,
       "render": {
         "text_size": 1529,
@@ -75,8 +75,8 @@
     },
     {
       "path": ".guardlink/graph/by-asset/agent-launcher.flows.mmd",
-      "bytes": 1575,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
+      "bytes": 1576,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
       "renderable": true,
       "render": {
         "text_size": 753,
@@ -85,8 +85,8 @@
     },
     {
       "path": ".guardlink/graph/by-asset/blame.threats.mmd",
-      "bytes": 2211,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
+      "bytes": 2212,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
       "renderable": true,
       "render": {
         "text_size": 1477,
@@ -95,8 +95,8 @@
     },
     {
       "path": ".guardlink/graph/by-asset/blame.flows.mmd",
-      "bytes": 1621,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
+      "bytes": 1622,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
       "renderable": true,
       "render": {
         "text_size": 803,
@@ -105,8 +105,8 @@
     },
     {
       "path": ".guardlink/graph/by-asset/cli.threats.mmd",
-      "bytes": 2369,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
+      "bytes": 2370,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
       "renderable": true,
       "render": {
         "text_size": 1551,
@@ -115,8 +115,8 @@
     },
     {
       "path": ".guardlink/graph/by-asset/cli.flows.mmd",
-      "bytes": 1863,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
+      "bytes": 1864,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
       "renderable": true,
       "render": {
         "text_size": 1037,
@@ -125,8 +125,8 @@
     },
     {
       "path": ".guardlink/graph/by-asset/codegraph.threats.mmd",
-      "bytes": 2004,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
+      "bytes": 2005,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
       "renderable": true,
       "render": {
         "text_size": 1272,
@@ -135,8 +135,8 @@
     },
     {
       "path": ".guardlink/graph/by-asset/codegraph.flows.mmd",
-      "bytes": 2300,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
+      "bytes": 2301,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
       "renderable": true,
       "render": {
         "text_size": 1464,
@@ -145,8 +145,8 @@
     },
     {
       "path": ".guardlink/graph/by-asset/dashboard.threats.mmd",
-      "bytes": 2326,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
+      "bytes": 2327,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
       "renderable": true,
       "render": {
         "text_size": 1586,
@@ -155,8 +155,8 @@
     },
     {
       "path": ".guardlink/graph/by-asset/dashboard.flows.mmd",
-      "bytes": 2010,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
+      "bytes": 2011,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
       "renderable": true,
       "render": {
         "text_size": 1168,
@@ -165,8 +165,8 @@
     },
     {
       "path": ".guardlink/graph/by-asset/diff.threats.mmd",
-      "bytes": 2163,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
+      "bytes": 2164,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
       "renderable": true,
       "render": {
         "text_size": 1433,
@@ -175,8 +175,8 @@
     },
     {
       "path": ".guardlink/graph/by-asset/diff.flows.mmd",
-      "bytes": 1676,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
+      "bytes": 1677,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
       "renderable": true,
       "render": {
         "text_size": 862,
@@ -185,8 +185,8 @@
     },
     {
       "path": ".guardlink/graph/by-asset/estate-view.threats.mmd",
-      "bytes": 1555,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
+      "bytes": 1556,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
       "renderable": true,
       "render": {
         "text_size": 827,
@@ -195,8 +195,8 @@
     },
     {
       "path": ".guardlink/graph/by-asset/estate-view.flows.mmd",
-      "bytes": 2081,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
+      "bytes": 2082,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
       "renderable": true,
       "render": {
         "text_size": 1231,
@@ -205,8 +205,8 @@
     },
     {
       "path": ".guardlink/graph/by-asset/gate.threats.mmd",
-      "bytes": 1488,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
+      "bytes": 1489,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
       "renderable": true,
       "render": {
         "text_size": 774,
@@ -215,8 +215,8 @@
     },
     {
       "path": ".guardlink/graph/by-asset/gate.flows.mmd",
-      "bytes": 1586,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
+      "bytes": 1587,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
       "renderable": true,
       "render": {
         "text_size": 776,
@@ -225,8 +225,8 @@
     },
     {
       "path": ".guardlink/graph/by-asset/init.threats.mmd",
-      "bytes": 1858,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
+      "bytes": 1859,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
       "renderable": true,
       "render": {
         "text_size": 1050,
@@ -235,8 +235,8 @@
     },
     {
       "path": ".guardlink/graph/by-asset/init.flows.mmd",
-      "bytes": 1613,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
+      "bytes": 1614,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
       "renderable": true,
       "render": {
         "text_size": 804,
@@ -245,8 +245,8 @@
     },
     {
       "path": ".guardlink/graph/by-asset/llm-client.threats.mmd",
-      "bytes": 1876,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
+      "bytes": 1877,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
       "renderable": true,
       "render": {
         "text_size": 1056,
@@ -255,8 +255,8 @@
     },
     {
       "path": ".guardlink/graph/by-asset/llm-client.flows.mmd",
-      "bytes": 2191,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
+      "bytes": 2192,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
       "renderable": true,
       "render": {
         "text_size": 1342,
@@ -265,8 +265,8 @@
     },
     {
       "path": ".guardlink/graph/by-asset/mcp.threats.mmd",
-      "bytes": 1807,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
+      "bytes": 1808,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
       "renderable": true,
       "render": {
         "text_size": 1003,
@@ -275,8 +275,8 @@
     },
     {
       "path": ".guardlink/graph/by-asset/mcp.flows.mmd",
-      "bytes": 1913,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
+      "bytes": 1914,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
       "renderable": true,
       "render": {
         "text_size": 1087,
@@ -285,8 +285,8 @@
     },
     {
       "path": ".guardlink/graph/by-asset/merge-engine.threats.mmd",
-      "bytes": 1485,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
+      "bytes": 1486,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
       "renderable": true,
       "render": {
         "text_size": 755,
@@ -295,8 +295,8 @@
     },
     {
       "path": ".guardlink/graph/by-asset/merge-engine.flows.mmd",
-      "bytes": 2157,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
+      "bytes": 2158,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
       "renderable": true,
       "render": {
         "text_size": 1299,
@@ -305,8 +305,8 @@
     },
     {
       "path": ".guardlink/graph/by-asset/parser.threats.mmd",
-      "bytes": 2136,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
+      "bytes": 2137,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
       "renderable": true,
       "render": {
         "text_size": 1318,
@@ -315,8 +315,8 @@
     },
     {
       "path": ".guardlink/graph/by-asset/parser.flows.mmd",
-      "bytes": 2345,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
+      "bytes": 2346,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
       "renderable": true,
       "render": {
         "text_size": 1495,
@@ -325,8 +325,8 @@
     },
     {
       "path": ".guardlink/graph/by-asset/report.threats.mmd",
-      "bytes": 1429,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
+      "bytes": 1430,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
       "renderable": true,
       "render": {
         "text_size": 711,
@@ -335,8 +335,8 @@
     },
     {
       "path": ".guardlink/graph/by-asset/report.flows.mmd",
-      "bytes": 1516,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
+      "bytes": 1517,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
       "renderable": true,
       "render": {
         "text_size": 710,
@@ -345,8 +345,8 @@
     },
     {
       "path": ".guardlink/graph/by-asset/report-metadata.threats.mmd",
-      "bytes": 1323,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
+      "bytes": 1324,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
       "renderable": true,
       "render": {
         "text_size": 593,
@@ -355,8 +355,8 @@
     },
     {
       "path": ".guardlink/graph/by-asset/report-metadata.flows.mmd",
-      "bytes": 1950,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
+      "bytes": 1951,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
       "renderable": true,
       "render": {
         "text_size": 1110,
@@ -365,8 +365,8 @@
     },
     {
       "path": ".guardlink/graph/by-asset/sarif.threats.mmd",
-      "bytes": 1350,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
+      "bytes": 1351,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
       "renderable": true,
       "render": {
         "text_size": 638,
@@ -375,8 +375,8 @@
     },
     {
       "path": ".guardlink/graph/by-asset/sarif.flows.mmd",
-      "bytes": 1396,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
+      "bytes": 1397,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
       "renderable": true,
       "render": {
         "text_size": 596,
@@ -385,8 +385,8 @@
     },
     {
       "path": ".guardlink/graph/by-asset/suggest.threats.mmd",
-      "bytes": 1582,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
+      "bytes": 1583,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
       "renderable": true,
       "render": {
         "text_size": 860,
@@ -395,8 +395,8 @@
     },
     {
       "path": ".guardlink/graph/by-asset/suggest.flows.mmd",
-      "bytes": 2315,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
+      "bytes": 2316,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
       "renderable": true,
       "render": {
         "text_size": 1463,
@@ -405,8 +405,8 @@
     },
     {
       "path": ".guardlink/graph/by-asset/tui.threats.mmd",
-      "bytes": 2073,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
+      "bytes": 2074,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
       "renderable": true,
       "render": {
         "text_size": 1349,
@@ -415,8 +415,8 @@
     },
     {
       "path": ".guardlink/graph/by-asset/tui.flows.mmd",
-      "bytes": 2052,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
+      "bytes": 2053,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
       "renderable": true,
       "render": {
         "text_size": 1218,
@@ -425,8 +425,8 @@
     },
     {
       "path": ".guardlink/graph/by-asset/workspace-config.threats.mmd",
-      "bytes": 1441,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
+      "bytes": 1442,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
       "renderable": true,
       "render": {
         "text_size": 705,
@@ -435,8 +435,8 @@
     },
     {
       "path": ".guardlink/graph/by-asset/workspace-config.flows.mmd",
-      "bytes": 2004,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
+      "bytes": 2005,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
       "renderable": true,
       "render": {
         "text_size": 1160,
@@ -445,8 +445,8 @@
     },
     {
       "path": ".guardlink/graph/by-asset/workspace-link.flows.mmd",
-      "bytes": 1743,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
+      "bytes": 1744,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
       "renderable": true,
       "render": {
         "text_size": 905,
@@ -455,8 +455,8 @@
     },
     {
       "path": ".guardlink/graph/by-boundary/agent-config-boundary.mmd",
-      "bytes": 2305,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
+      "bytes": 2306,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
       "renderable": true,
       "render": {
         "text_size": 1452,
@@ -465,8 +465,8 @@
     },
     {
       "path": ".guardlink/graph/by-boundary/agent-boundary.mmd",
-      "bytes": 1996,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
+      "bytes": 1997,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
       "renderable": true,
       "render": {
         "text_size": 1191,
@@ -475,8 +475,8 @@
     },
     {
       "path": ".guardlink/graph/by-boundary/llm-api-boundary.mmd",
-      "bytes": 2169,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
+      "bytes": 2170,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
       "renderable": true,
       "render": {
         "text_size": 1342,
@@ -485,8 +485,8 @@
     },
     {
       "path": ".guardlink/graph/by-boundary/nvd-api-boundary.mmd",
-      "bytes": 2156,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
+      "bytes": 2157,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
       "renderable": true,
       "render": {
         "text_size": 1342,
@@ -495,8 +495,8 @@
     },
     {
       "path": ".guardlink/graph/by-boundary/cli-input-boundary.mmd",
-      "bytes": 2152,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
+      "bytes": 2153,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
       "renderable": true,
       "render": {
         "text_size": 1331,
@@ -505,8 +505,8 @@
     },
     {
       "path": ".guardlink/graph/by-boundary/codegraph-boundary.mmd",
-      "bytes": 2334,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
+      "bytes": 2335,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
       "renderable": true,
       "render": {
         "text_size": 1464,
@@ -515,8 +515,8 @@
     },
     {
       "path": ".guardlink/graph/by-boundary/git-boundary.mmd",
-      "bytes": 2077,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
+      "bytes": 2078,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
       "renderable": true,
       "render": {
         "text_size": 1259,
@@ -525,8 +525,8 @@
     },
     {
       "path": ".guardlink/graph/by-boundary/mcp-boundary.mmd",
-      "bytes": 1998,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
+      "bytes": 1999,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
       "renderable": true,
       "render": {
         "text_size": 1204,
@@ -535,8 +535,8 @@
     },
     {
       "path": ".guardlink/graph/by-boundary/mcp-tool-boundary.mmd",
-      "bytes": 2012,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
+      "bytes": 2013,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
       "renderable": true,
       "render": {
         "text_size": 1204,
@@ -545,8 +545,8 @@
     },
     {
       "path": ".guardlink/graph/by-boundary/fs-boundary.mmd",
-      "bytes": 2182,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
+      "bytes": 2183,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
       "renderable": true,
       "render": {
         "text_size": 1355,
@@ -555,8 +555,8 @@
     },
     {
       "path": ".guardlink/graph/by-boundary/tui-input-boundary.mmd",
-      "bytes": 2028,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef",
+      "bytes": 2029,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
       "renderable": true,
       "render": {
         "text_size": 1212,
@@ -565,8 +565,8 @@
     },
     {
       "path": ".guardlink/model.json",
-      "bytes": 466543,
-      "annotation_hash": "sha256-v3:9f81e96dd4535adfe051cc00fc855bedec0bc2a9658c194e67c8f5f8376933ef"
+      "bytes": 466867,
+      "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6"
     }
   ]
 }
