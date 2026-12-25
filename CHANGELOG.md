@@ -5,8 +5,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## \[Unreleased\]
 
+## \[2.10.0\] - 2026-12-25
+
 ### Upgrading
 
+- **Regenerate committed artifacts after upgrading** with `guardlink artifacts .` so their generator stamps match 2.10.0.
 - **`validate`, `ci` and `diff` can list exposures they used to call covered**, in repositories that keep annotations in `.gal` sidecars (see Fixed). Each one is a route or method whose only control sits on a different route or method. Annotate the real control on it, or fix it.
 - **`agent_config_hash` moves in a repository with `.cursor/` configuration**, because the `cursor` table is now `2026-12` and reads one more file. Run `guardlink sync` and `guardlink artifacts .` after upgrading. A repository with `.cursor/permissions.json` will list new unentitled reaches.
 

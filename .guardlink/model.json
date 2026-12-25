@@ -1,7 +1,7 @@
 {
   "provenance": {
     "annotation_hash": "sha256-v3:678db63fecf07bc009436c5b22d382108d504e5a944a1e46466aa7b49d5e45e6",
-    "generator": "guardlink@2.9.0"
+    "generator": "guardlink@2.10.0"
   },
   "version": "1.2.0",
   "project": "guardlink",
