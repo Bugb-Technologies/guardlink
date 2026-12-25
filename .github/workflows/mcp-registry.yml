@@ -1,0 +1,54 @@
+name: MCP Registry
+
+# Lists the released version in the MCP Registry, after npm has it: the registry
+# reads `mcpName` from the published npm package and refuses a mismatch.
+#
+# A separate workflow on purpose. npm's trusted publisher is tied to release.yml,
+# so the publisher tool that runs here can never obtain a token to publish to npm.
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to list, for example v2.10.0
+        required: true
+
+jobs:
+  publish:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # signs in to the registry as this GitHub organisation
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/tags/{0}', inputs.tag) || github.event.workflow_run.head_sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+
+      # Built from a pinned version through the Go module proxy, whose checksum
+      # database verifies the source, instead of downloading a release binary.
+      - name: Install the registry publisher
+        run: go install github.com/modelcontextprotocol/registry/cmd/publisher@v1.8.40
+
+      # The release version lives in package.json; server.json follows it here.
+      - name: Set the version
+        run: |
+          version=$(jq -r .version package.json)
+          jq --arg v "$version" '.version = $v | .packages[].version = $v' server.json > server.tmp
+          mv server.tmp server.json
+
+      - name: Publish to the MCP Registry
+        run: |
+          publisher="$(go env GOPATH)/bin/publisher"
+          "$publisher" validate
+          "$publisher" wait-for-npm --timeout 10m
+          "$publisher" login github-oidc
+          "$publisher" publish
