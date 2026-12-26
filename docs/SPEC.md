@@ -1114,9 +1114,26 @@ Both exposures stay open: the mitigation is attached to `update_order`, which en
 | a method | its class | **no** |
 | the file (a module header) | anything in that file | yes |
 | one handler | the file (a module header) | yes |
-| any code in another file | anything | yes |
+| any code in another file | anything | yes, unless the exposure's file shows the pair applied handler by handler (below) |
 
 The last row is deliberate. A real control commonly runs at a trust boundary in one file and defends code downstream of it in another, and GuardLink has no call graph from which to say that it does not. Narrowing applies only where the model itself shows the author distinguishing two sites in one file. To state that a control covers a whole file, write the `@mitigates` in the file's module header.
+
+**Per-handler evidence.** When the exposure's file holds `@mitigates` for the same pair, and every one of them is at a sibling of the exposure — its site is contradicted as above, and it is not inside the exposure's own handler — no `@mitigates` in another file covers the exposure either. The author has placed the pair handler by handler in that file, and not at this handler:
+
+```gal
+@source file:app/routers/classes.py line:41 symbol:create_class
+@mitigates #classes against #role using #staff-only -- "Depends(require_staff)"
+@source file:app/routers/classes.py line:61 symbol:delete_class
+@exposes #classes to #role [high] -- "depends on current_member, not require_staff"
+@source file:app/auth.py line:41 symbol:require_staff
+@mitigates #classes against #role using #staff-only -- "403 unless staff"
+```
+
+`delete_class` stays open: the claim on `require_staff` would cover it from `auth.py`, but `classes.py` shows the control applied per handler and not at `delete_class`. A same-pair `@mitigates` inside the exposure's own handler, or in its file's module header, is no such evidence, so the claim from another file still covers.
+
+**One site.** An `@exposes` and a `@mitigates` for one pair at one coverage site — one doc block, one `@source` block — is the way to say "exposed here, and defended here", and the mitigation covers. When the mitigation's own description says it covers only part of the exposure ("Partial: …", "covers X only, not Y", "does not cover …"), the model contradicts itself; `guardlink validate` warns (`partial-mitigation`) at the mitigation, and coverage is unchanged, because no description opens or closes a finding. Until the control covers all of it, write an `@audit` that names what it leaves open instead of the `@mitigates`.
+
+**Confirmations.** A `@confirmed` reaches the `@exposes` it is sited beside: the same pair, the same file, and sites that do not contradict, as above. It does not reach an exposure of the same pair in a sibling handler or in another file, so a reproduction of one flaw never shows another, untested one as confirmed (`guardlink hypothesis list`, the SARIF `guardlink/hypothesis` state, the MCP site lookup, the dashboard). A confirmation is not coverage: a confirmed exposure is open until a control covers it.
 
 #### 3.6.2. Which route reaches a claim
 
@@ -2216,7 +2233,7 @@ The list is complete on purpose. Nothing in either profile may be derived from `
 
 Actors, assets and identities are as written in the annotation: no `@actor` is resolved to build a result. `identity`, `asset` and `capability` are `null` when the annotation leaves them out. Agent-reach results carry no hypothesis state in this version.
 
-**`properties["guardlink/hypothesis"]`** — on every `@exposes` result (uncovered or covered), every `@confirmed` result and every boundary claim, the claim's state in the hypothesis ledger (`.guardlink/hypotheses.json`): `{ state, evidence, by, at, expired, previous_outcome }`. `state` is `untested`, `confirmed`, `refuted` or `retest` for an exposure (a source `@confirmed` is always `confirmed`), and `unverified`, `supported`, `contradicted` or `retest` for a boundary. A ledger outcome holds while the code beneath the claim is unchanged; `expired: true` with `previous_outcome` says it lapsed. With no ledger every claim is `untested` or `unverified`. A corrupt ledger stamps nothing. `run.properties.hypothesis_ledger` is `present`, `absent` or `corrupt`. Parse-error and dangling-ref results carry none.
+**`properties["guardlink/hypothesis"]`** — on every `@exposes` result (uncovered or covered), every `@confirmed` result and every boundary claim, the claim's state in the hypothesis ledger (`.guardlink/hypotheses.json`): `{ state, evidence, by, at, expired, previous_outcome }`. `state` is `untested`, `confirmed`, `refuted` or `retest` for an exposure (a source `@confirmed` is always `confirmed`, and makes `confirmed` the exposure it is sited beside, §3.6.1), and `unverified`, `supported`, `contradicted` or `retest` for a boundary. A ledger outcome holds while the code beneath the claim is unchanged; `expired: true` with `previous_outcome` says it lapsed. With no ledger every claim is `untested` or `unverified`. A corrupt ledger stamps nothing. `run.properties.hypothesis_ledger` is `present`, `absent` or `corrupt`. Parse-error and dangling-ref results carry none.
 
 **`baselineState`** — `--baseline <file>`, an earlier SARIF export, sets `baselineState` on every result. Each result is matched to at most one result of the baseline's first run: by claim key first, then by threat id (or rule id), `message.text` and file — never by line, so a moved annotation is the same result. A matched result is `unchanged` when its rule, level, kind, message, severity and hypothesis state agree (the state only when both sides carry one), and `updated` otherwise; an unmatched one is `new`. A baseline result that matches nothing would be `absent` in SARIF's terms, but every reader of this export treats a result as something to test, so it is counted in `run.properties.baseline: { compared, absent }` instead of being exported. `--baseline` is refused without `--profile pentest`.
 

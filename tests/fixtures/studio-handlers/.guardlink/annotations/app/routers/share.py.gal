@@ -1,0 +1,7 @@
+@source file:app/routers/share.py line:11 symbol:share_room
+@exposes #share to #xss [high] cwe:CWE-79 -- "A crafted share link could run script in a visitor's browser. Technical: share_room puts the ref query parameter into the footer without html.escape"
+@mitigates #share against #xss using #escape -- "Covers title and when only, not ref"
+@audit #share -- "Escape ref as share_host does"
+
+@source file:app/routers/share.py line:19 symbol:share_host
+@mitigates #share against #xss using #escape -- "name and ref are escaped"

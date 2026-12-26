@@ -25,7 +25,7 @@ import { linksFromRemote, type RepoLinks } from '../links.js';
 import { buildAssetIndex } from '../analytics.js';
 import type { ChangeSummary, FileRisk } from '../analytics.js';
 import type { DashboardStats, SeverityBreakdown, ExposureRow, ConfirmedRow, AssetHeatmapEntry, AttributionData, DashboardAction, TicketRow } from '../data.js';
-import { gateState, sourceConfirmedPairs } from '../data.js';
+import { gateState } from '../data.js';
 import type { FileAnnotationGroup } from '../annotations.js';
 
 export type ClaimStatus = 'open' | 'mitigated' | 'accepted' | 'confirmed' | 'control' | 'refuted';
@@ -172,12 +172,11 @@ export function buildClaims(model: ThreatModel, links: RepoLinks | null, ledger:
     claims.push({ ...c, ...(occurrence ? { memberId: occurrence.memberId, nativeClaimKey: occurrence.claimKey } : {}), idx: claims.length, search });
   };
 
-  const confirmedPairs = sourceConfirmedPairs(model);
   for (const e of model.exposures) {
     // A claim the ledger holds confirmed, or due a retest, is open work whatever control or acceptance is declared
     // beside it: a pre-PR gate reading the ledger blocks on it. Otherwise tested and not exploitable outranks
     // 'open': the ledger holds the evidence. It never outranks a control or an acceptance.
-    const gate = gateState(e.hypothesis, confirmedPairs.has(`${e.asset}\u0000${e.threat}`));
+    const gate = gateState(e.hypothesis, coverage.isConfirmed(e));
     const status: ClaimStatus = gate === 'confirmed' ? 'confirmed' : gate === 'retest' ? 'open'
       : coverage.isMitigated(e) ? 'mitigated' : coverage.isAccepted(e) ? 'accepted' : e.hypothesis?.state === 'refuted' ? 'refuted' : 'open';
     const b = e.blame;

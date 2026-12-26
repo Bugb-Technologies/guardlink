@@ -1231,6 +1231,11 @@ export type DiagnosticCode =
   /** `@accepts` with no paired `@audit` — acceptance without a traceable review. */
   | 'accepted-without-audit'
   /**
+   * A `@mitigates` at the same site as the `@exposes` it covers, whose own text
+   * says it covers only part of it, so the exposure reads as mitigated.
+   */
+  | 'partial-mitigation'
+  /**
    * `@accepts` that does not meet the project's acceptance policy: no `by`, no
    * `until`, a justification too short to be a reason, or a horizon that has
    * passed. A warning here and an exit code in `guardlink ci --strict` — an

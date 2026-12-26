@@ -13,6 +13,7 @@
  */
 import type { ThreatModel, ThreatModelExposure, ExposureHypothesis, SourceLocation, ParseDiagnostic } from '../types/index.js';
 import { relationRecords, withCurrentClaimKeys } from '../parser/claim-key.js';
+import { buildCoverageIndex } from '../parser/coverage.js';
 import { isExposureEntry, type HypothesesRead, type HypothesisEntry, type HypothesisOutcomeRecord } from './ledger.js';
 
 export type HypothesisState = 'untested' | 'confirmed' | 'refuted' | 'retest';
@@ -53,12 +54,11 @@ export function classifyHypotheses(model: ThreatModel, read: HypothesesRead): Hy
   const records: HypothesisRecord[] = [];
   const summary: HypothesisSummary = { untested: 0, confirmed: 0, refuted: 0, retest: 0 };
 
-  // @comment -- "One claim can carry both an @exposes (the hypothesis) and an @confirmed (the verification) on the SAME (asset, threat) pair. The two get DIFFERENT claim keys — the key digest is per-verb (claim-key.ts identity()), so a source @confirmed can never join an @exposes by key, and the hypothesis ledger is written against the @exposes key. The @exposes is the primary carrier of a claim's tested state, so a source @confirmed on that pair must take its @exposes out of 'untested' and off the next-queue (GAP-GL-CONFIRMED-NOT-TESTED). Joined on the (asset, threat) pair — @confirmed escalates its pair wherever it appears — not provenance-gated, so a @confirmed that predates the ledger reconciles exactly like one written through hypothesis confirm. A holding ledger outcome still wins over a source @confirmed: it is an evidence-and-anchor-bearing record, so staleness/retest keeps working. The @confirmed record itself is ALWAYS emitted and counted (pass 2) and is never merged away — sarif-pentest.ts stamps the confirmed-exploitable result by that record's own location, so dropping it would strip the stamp"
-  const pairId = (asset: string, threat: string): string => `${asset}\u0000${threat}`;
-  const confirmedPairs = new Set((model.confirmed ?? []).map(r => pairId(r.asset, r.threat)));
+  // @comment -- "One claim can carry both an @exposes (the hypothesis) and an @confirmed (the verification) on the SAME (asset, threat) pair. The two get DIFFERENT claim keys — the key digest is per-verb (claim-key.ts identity()), so a source @confirmed can never join an @exposes by key, and the hypothesis ledger is written against the @exposes key. The @exposes is the primary carrier of a claim's tested state, so a source @confirmed beside it must take it out of 'untested' and off the next-queue (GAP-GL-CONFIRMED-NOT-TESTED). Joined by place, through the coverage index's confirmationsFor (same pair, same file, anchors that agree), not by pair alone: a reproduction of one handler said nothing about another handler or another file with the same threat, and the pair join showed those untested claims as confirmed. Not provenance-gated, so a @confirmed that predates the ledger reconciles exactly like one written through hypothesis confirm. A holding ledger outcome still wins over a source @confirmed: it is an evidence-and-anchor-bearing record, so staleness/retest keeps working. The @confirmed record itself is ALWAYS emitted and counted (pass 2) and is never merged away — sarif-pentest.ts stamps the confirmed-exploitable result by that record's own location, so dropping it would strip the stamp"
+  const coverage = buildCoverageIndex(model);
 
-  // Pass 1 — @exposes: a holding ledger outcome wins; else a source @confirmed on
-  // the same pair confirms it; else untested.
+  // Pass 1 — @exposes: a holding ledger outcome wins; else a source @confirmed at
+  // its place confirms it; else untested.
   for (const src of relationRecords(model)) {
     if (src.verb !== 'exposes') continue;
     const rec = model.exposures.find(r => r.location === src.location);
@@ -69,7 +69,7 @@ export function classifyHypotheses(model: ThreatModel, read: HypothesesRead): Hy
     };
     const entry = entries.get(src.key) ?? null;
     if (!entry) {
-      if (confirmedPairs.has(pairId(rec.asset, rec.threat))) {
+      if (coverage.isConfirmed(rec)) {
         records.push({ ...base, state: 'confirmed', entry: null, expired: false, previous: null });
         summary.confirmed++;
       } else {

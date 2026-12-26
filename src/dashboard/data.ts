@@ -78,8 +78,9 @@ export interface ExposureRow {
  * confirmation that still holds. Neither is closed by a `@mitigates` or an
  * `@accepts` written beside it: a declared control is not evidence that a
  * confirmed exploit is gone, and a gate reading the ledger stays blocked until a
- * retest refutes it. A ledger confirmation on a pair that also carries a source
- * `@confirmed` is left to that `@confirmed`, which is counted on its own.
+ * retest refutes it. A ledger confirmation on an exposure that a source
+ * `@confirmed` also reaches (coverage.ts `isConfirmed`: its place, not its pair)
+ * is left to that `@confirmed`, which is counted on its own.
  */
 export type GateState = 'retest' | 'confirmed' | null;
 
@@ -88,11 +89,6 @@ export function gateState(hypothesis: ExposureHypothesis | null | undefined, sou
   // A source @confirmed alone also stamps 'confirmed' onto its @exposes, with no ledger entry behind it.
   if (hypothesis?.state === 'confirmed' && hypothesis.at !== null && !sourceConfirmed) return 'confirmed';
   return null;
-}
-
-/** The (asset, threat) pairs a source `@confirmed` names, as the hypothesis classifier joins them. */
-export function sourceConfirmedPairs(model: ThreatModel): Set<string> {
-  return new Set((model.confirmed ?? []).map(r => `${r.asset}\u0000${r.threat}`));
 }
 
 export interface ConfirmedRow {
@@ -190,13 +186,12 @@ export function computeExposures(model: ThreatModel): ExposureRow[] {
   // D57: this normalised `#` but still keyed on the pair alone, so the dashboard
   // exposure table showed a same-file-different-symbol exposure as mitigated.
   const coverage = buildCoverageIndex(model);
-  const confirmedPairs = sourceConfirmedPairs(model);
 
   return model.exposures.map(e => {
     const mitigated = coverage.isMitigated(e);
     const accepted = coverage.isAccepted(e);
     const refuted = e.hypothesis?.state === 'refuted';
-    const gate = gateState(e.hypothesis, confirmedPairs.has(`${e.asset}\u0000${e.threat}`));
+    const gate = gateState(e.hypothesis, coverage.isConfirmed(e));
     return {
       asset: e.asset,
       threat: e.threat,
