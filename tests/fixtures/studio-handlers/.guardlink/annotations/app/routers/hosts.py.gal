@@ -1,0 +1,5 @@
+@source file:app/routers/hosts.py line:10 symbol:remove_host
+@exposes #rooms to #role [medium] cwe:CWE-862 -- "A member could remove a host if the inline check were wrong. Technical: remove_host checks the role inline instead of depending on require_staff"
+
+@source file:app/routers/hosts.py line:11 symbol:remove_host
+@mitigates #rooms against #role using #staff-only -- "The inline role check refuses members with 403"

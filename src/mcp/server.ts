@@ -69,7 +69,7 @@ import { z } from 'zod';
 // MERGE: union of the two parser surfaces. Ours added `findTicketDiagnostics`
 // (the @ticket verb); main added `buildAnnotationWorklist` (the annotation
 // worklist, PR #83). Keep both — the rest of the list is shared.
-import { parseProject, findDanglingRefs, findUnmitigatedExposures, findUndeclaredActors, findAgentReachConflicts, findTicketDiagnostics, findAgentConfigDiagnostics, findInertEntitlements, findImpreciseEntitlements, findUnresolvedBoundarySides, clearAnnotations, applyAnnotations, findAnchorDrift, applyReanchor, withReachAnalysis, buildAnnotationWorklist } from '../parser/index.js';
+import { parseProject, findDanglingRefs, findUnmitigatedExposures, findPartialMitigations, findUndeclaredActors, findAgentReachConflicts, findTicketDiagnostics, findAgentConfigDiagnostics, findInertEntitlements, findImpreciseEntitlements, findUnresolvedBoundarySides, clearAnnotations, applyAnnotations, findAnchorDrift, applyReanchor, withReachAnalysis, buildAnnotationWorklist } from '../parser/index.js';
 import { fingerprintProject } from '../parser/fingerprint.js';
 import { readAcceptancePolicy, acceptanceBlastRadius, formatBlastRadius, ACCEPTANCE_REGISTER_ID, ACCEPTANCE_REGISTER_NOTE } from '../parser/acceptance.js';
 import { buildEnvelope, degradedEnvelope, envelopeBlock } from './freshness.js';
@@ -438,6 +438,8 @@ export function createServer(): McpServer {
       const ticketDiags = findTicketDiagnostics(model);
       const inertDiags = findInertEntitlements(model);
       const impreciseDiags = findImpreciseEntitlements(model);
+      // A same-site @mitigates whose own text says it is partial: a warning, coverage unchanged.
+      const partialDiags = findPartialMitigations(model);
       // §3.6: an @entitles no human accepted. Only checked where the project has
       // a proposal ledger, so it never fires on a repo not using the flow.
       const provenanceDiags = await checkEntitlementProvenance(root, model);
@@ -467,7 +469,7 @@ export function createServer(): McpServer {
       }
       // Agent configuration (SPEC §5.6): hidden Unicode, block stamps, unreadable files, hand-written coding-agent reach.
       const agentConfigDiags = findAgentConfigDiagnostics(model);
-      const allDiags = [...diagnostics, ...danglingDiags, ...boundarySideDiags, ...actorDiags, ...agentReachDiags, ...ticketDiags, ...inertDiags, ...impreciseDiags, ...provenanceDiags, ...boundaryDiags, ...reachDiags, ...agentConfigDiags, ...findPrePrDrift(root)];
+      const allDiags = [...diagnostics, ...danglingDiags, ...boundarySideDiags, ...actorDiags, ...agentReachDiags, ...ticketDiags, ...inertDiags, ...impreciseDiags, ...partialDiags, ...provenanceDiags, ...boundaryDiags, ...reachDiags, ...agentConfigDiags, ...findPrePrDrift(root)];
 
       const errors = allDiags.filter(d => d.level === 'error');
       const warnings = allDiags.filter(d => d.level === 'warning');

@@ -1,0 +1,2 @@
+@source file:app/routers/notes.py line:10 symbol:update_note
+@exposes #bookings to #idor [high] cwe:CWE-639 -- "Any member could overwrite another member's booking note. Technical: PUT /api/notes/{note_id} updates by id only"

@@ -1,0 +1,2 @@
+@source file:app/auth.py line:11 symbol:require_staff
+@mitigates #rooms against #role using #staff-only -- "403 unless the role is admin or host"
