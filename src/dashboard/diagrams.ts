@@ -651,8 +651,10 @@ export function generateAttackSurface(model: ThreatModel, opts: DiagramOptions =
   // now ONE known limit in ONE predicate, instead of this diagram quietly
   // disagreeing with every other surface about the same model.
   //
-  // `confirmed` stays pair-keyed. It is an escalation, not a coverage decision:
-  // a verified exploit on (asset, threat) escalates that pair wherever it appears.
+  // `confirmed` stays pair-keyed here because each row IS the pair: a row any
+  // @confirmed names is shown confirmed, as the confirmed-only loop below does
+  // anyway. Which exposure a @confirmed reaches is `confirmationsFor`, and the
+  // per-exposure surfaces (hypothesis, lookup, the exposures page) ask it.
   const coverage = buildCoverageIndex(model);
   const confirmedPairs = new Set<string>();
   for (const c of model.confirmed || []) confirmedPairs.add(`${resolveAsset(c.asset).key}::${resolveThreat(c.threat).key}`);

@@ -15,6 +15,7 @@ import type { ThreatModelDiff } from '../diff/engine.js';
 import type { AssetHeatmapEntry } from './data.js';
 import type { ReachSummary } from '../reach/index.js';
 import { canonicaliser } from '../parser/canonical-ref.js';
+import { confirmsExposure } from '../parser/coverage.js';
 
 export type SevKey = 'critical' | 'high' | 'medium' | 'low' | 'unset';
 export const SEV_ORDER: SevKey[] = ['critical', 'high', 'medium', 'low', 'unset'];
@@ -284,12 +285,12 @@ export function computeChanges(since: SinceInput, claims: ClaimLike[]): ChangeSu
   // confirmed and not yet re-tested.
   const resolved = since.diff.resolvedExposures.map(e => toChanged(e, 'exposes')).filter(e => !e.open).map(e => ({ ...e, open: false }));
   const addedConfirmed = since.diff.confirmed.filter(c => c.kind === 'added');
-  const confirmedPair = new Set(addedConfirmed.map(c => `${c.item.asset}\u0000${c.item.threat}`));
   // A new exposure the ledger holds confirmed, or confirmed and now due a retest, was proven exploitable since the
-  // ref too, though no @confirmed line was written; one whose pair gained a @confirmed is counted by that line.
+  // ref too, though no @confirmed line was written; one that a new @confirmed reaches (its place, not its pair:
+  // coverage.ts confirmsExposure) is counted by that line.
   const ledgerConfirmed = since.diff.exposures.filter(c => c.kind === 'added').filter(c => {
     const cur = now.get(claimKey('exposes', c.item.location.file, c.item.location.line));
-    return cur && !confirmedPair.has(`${c.item.asset}\u0000${c.item.threat}`) && (cur.status === 'confirmed' || cur.hypothesis?.state === 'retest');
+    return cur && !addedConfirmed.some(k => confirmsExposure(k.item, c.item)) && (cur.status === 'confirmed' || cur.hypothesis?.state === 'retest');
   }).length;
   const changed = new Set(since.changedFiles);
   const wentStale = claims.filter(c => c.state === 'stale' && changed.has(c.file))

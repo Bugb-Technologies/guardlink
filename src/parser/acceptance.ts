@@ -518,7 +518,16 @@ export function acceptanceCovers(
   now: Date = new Date(),
 ): boolean {
   if (isExpired(acceptance, now)) return false;
-  return normalizeFile(acceptance.location.file) === normalizeFile(exposureLocation.file);
+  return sameFile(acceptance.location, exposureLocation);
+}
+
+/**
+ * The file rule an acceptance answers to, for the other statement that is a
+ * record of one place rather than code that runs: a `@confirmed` (coverage.ts
+ * `confirmationsFor`). A reproduction was run against the code it sits beside.
+ */
+export function sameFile(a: Pick<SourceLocation, 'file'>, b: Pick<SourceLocation, 'file'>): boolean {
+  return normalizeFile(a.file) === normalizeFile(b.file);
 }
 
 function normalizeFile(file: string): string {

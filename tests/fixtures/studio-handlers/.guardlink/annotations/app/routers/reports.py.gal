@@ -1,0 +1,2 @@
+@source file:app/routers/reports.py line:9 symbol:room_report
+@exposes #rooms to #role [medium] cwe:CWE-862 -- "The room report lists every room. Technical: GET /api/reports/rooms is meant for staff only"

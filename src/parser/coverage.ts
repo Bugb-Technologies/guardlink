@@ -18,9 +18,11 @@
  * answer for the same pair on `get_order` and `delete_order` beside it, and
  * the safe branch of a handler does not answer for its vulnerable branch.
  *
- * Everything else stays covered. In particular a mitigation in a DIFFERENT FILE
- * always covers, because that is the shape a real control has: the filter lives
- * at the trust boundary and the exposure lives downstream of it.
+ * A mitigation in a DIFFERENT FILE covers, because that is the shape a real
+ * control has: the filter lives at the trust boundary and the exposure lives
+ * downstream of it — with one exception, where the exposure's own file shows
+ * otherwise: every same-pair `@mitigates` in that file sits at a sibling
+ * handler, none at this one (see "Per-handler evidence" below).
  *
  * ── The one asymmetry: an acceptance is not a mitigation ────────────
  *
@@ -68,13 +70,70 @@
  *
  * ── What this does NOT fix ──────────────────────────────────────────
  *
- * A cross-file mitigation still blanket-covers every exposure on its asset and
- * threat. If expense-api's bound INSERT lived in `queries.py` rather than beside
- * the injectable SELECT, `find_expenses` would still read as mitigated. Closing
- * that needs to know whether a control actually reaches a site, which is a call
- * graph, which is a different and much larger design. This rule fixes the class
- * where the model already contains the evidence, and no more. Said plainly here
- * so nobody reads D36 as fully closed.
+ * A cross-file mitigation still covers every exposure on its asset and threat in
+ * a file that claims the pair nowhere else. If expense-api's bound INSERT lived
+ * in `queries.py` rather than beside the injectable SELECT, `find_expenses`
+ * would still read as mitigated. Closing that needs to know whether a control
+ * actually reaches a site, which is a call graph, which is a different and much
+ * larger design. This rule fixes the class where the model already contains the
+ * evidence, and no more. Said plainly here so nobody reads D36 as fully closed.
+ *
+ * ── Per-handler evidence in the exposure's own file ─────────────────
+ *
+ * The one place a cross-file claim yields. A class-booking API carried
+ * `@mitigates #classes against #role using #staff-only` on `create_class`,
+ * `update_class` and `roster`, each of which depends on `require_staff`, and
+ * `@exposes` on `delete_class`, which does not; `require_staff` itself in
+ * `auth.py` carried a `@mitigates` for the same pair. That last claim covered
+ * `delete_class` from another file, and a planted missing role check left the
+ * open list. The author had already shown, in `classes.py`, that the control is
+ * applied handler by handler there — and not at `delete_class`.
+ *
+ * So: when every same-pair `@mitigates` in the exposure's file sits at a
+ * SIBLING — its anchor contradicts the exposure's, and it is not inside the
+ * exposure's own handler — no claim from another file covers the exposure
+ * either. Any control counts as that evidence, not only the cross-file one's:
+ * the author has placed the pair handler by handler in this file. A mitigation
+ * inside the exposure's own handler does not count: it is part of that handler,
+ * not a sign that the control lives elsewhere.
+ *
+ * Chosen by measurement, open exposures on 32 local corpora (inline and
+ * external, 27 with exposures), before → after, every newly open one read:
+ *
+ *   the rule as first stated (any same-file claim elsewhere)   +34, 2 wrong
+ *   this rule (siblings only, nested excluded)                 +33, 0 wrong
+ *   same control only                                          +10, and 22 of
+ *                                                              the right ones
+ *                                                              stay hidden
+ *
+ * The two the first statement got wrong carried the same control's `@mitigates`
+ * on a statement inside the exposed handler; both are mitigated. The 33 this
+ * rule opens include controls their own authors call absent or off by default,
+ * present defects that only an unrelated control in another crate covered, a
+ * read-any-report BOLA covered by another view file's owner check, and the
+ * planted role check above. This repository: 21 → 21.
+ *
+ * ── Exposed and mitigated at one site ───────────────────────────────
+ *
+ * An `@exposes` and a `@mitigates` for one pair at one site — one doc block,
+ * one `@source` block — stays covered. It is the documented way to say "exposed
+ * here, and defended here": 641 such pairs on the same corpora, 163 of the 178
+ * exposures in this repository. Re-opening them would be 641 false alarms; a
+ * warning on each, 641 warnings. What makes one of them a contradiction is only
+ * the mitigation's own words ("Covers title and starts_at only, not ref"), and
+ * coverage never reads prose, so `validate` warns instead
+ * (`findPartialMitigations`, `partial-mitigation`): 10 hits on those corpora,
+ * each a mitigation its author called partial.
+ *
+ * ── Confirmations follow the place ──────────────────────────────────
+ *
+ * A `@confirmed` reaches the exposure it sits beside: same pair, same file and
+ * anchors that agree (`confirmationsFor`) — the acceptance's place rule, since a
+ * reproduction, like a signature, is a record of the code it was run against.
+ * It used to reach every exposure of its pair, so one reproduced IDOR showed an
+ * untested IDOR in another handler, or another file, as confirmed, and one
+ * `@confirmed` in a large model marked 36 others confirmed. It is not coverage:
+ * a confirmed exposure stays open until a control covers it.
  *
  * ── How an author says "this covers the whole asset" ────────────────
  *
@@ -148,14 +207,16 @@
  * @comment -- "ticketStatusResolver joins a @ticket to its pair's sites here, beside the coverage predicate, so the ticket state every surface shows comes from the one coverage answer"
  * @comment -- "Sidecar claims are sited at location.statement when their line: points inside their symbol:, so two branches of one handler are two sites in external mode as they already were inline; measured 0 state changes on 16 real corpora before landing"
  * @comment -- "Narrowing is one-directional by construction: coversExposure starts from the (asset, threat) match the old key computed and only ever subtracts. A refactor that made it additive would be a silent-wrong-answer path in the opposite direction"
+ * @comment -- "Per-handler evidence also only subtracts: mitigationsFor drops cross-file claims when every same-pair claim in the exposure's file sits at a sibling handler; it never adds one. Measured +33 open on 32 corpora, every one read and right"
+ * @comment -- "confirmationsFor joins a @confirmed to the exposures it sits beside (same pair, same file, agreeing anchors), so hypothesis, MCP lookup and the dashboard stop showing an untested exposure as confirmed because its pair was reproduced elsewhere"
  */
 
 import type {
   ThreatModel, ThreatModelExposure, ThreatModelMitigation, ThreatModelAcceptance,
-  ThreatModelTicket, SourceLocation, CoverageStats,
+  ThreatModelConfirmed, ThreatModelTicket, SourceLocation, CoverageStats,
 } from '../types/index.js';
 import { canonicaliser } from './canonical-ref.js';
-import { acceptanceCovers, isQualified, type AcceptancePolicy } from './acceptance.js';
+import { acceptanceCovers, isQualified, sameFile, type AcceptancePolicy } from './acceptance.js';
 import { countAnnotations } from './feature-filter.js';
 import { coverageSite, scopeEncloses } from './handler-scope.js';
 
@@ -203,12 +264,31 @@ function anchorsContradict(cover: SitedRelation, exposure: SitedRelation): boole
 }
 
 /**
+ * True when `m`, a same-pair claim in the exposure's own file, sits at a SIBLING
+ * of the exposure: the author placed it at another handler (its anchor
+ * contradicts the exposure's) and not inside the exposure's own handler. A
+ * mitigation on a statement inside the exposure's handler is part of that
+ * handler — it narrows nothing about where a control lives — so it is no
+ * evidence that the author applied the control handler by handler.
+ */
+function atSibling(m: SitedRelation, exposure: SitedRelation): boolean {
+  if (!anchorsContradict(m, exposure)) return false;
+  const inner = coverageSite(m.location);
+  const outer = coverageSite(exposure.location);
+  return !(inner && outer && scopeEncloses(outer, inner));
+}
+
+/**
  * Does this mitigation or acceptance cover this exposure?
  *
  * `assetKey` canonicalises the asset dimension (D47). Pass the model's
  * canonicaliser to resolve a dotted path to its `#id`; omit it and asset refs
  * compare on `normalizeRef` alone, which is the pre-D47 behaviour and is what
  * a caller holding two relations but no model gets.
+ *
+ * Pairwise only: the per-handler evidence rule needs every claim in the
+ * exposure's file, so a caller holding a model asks `buildCoverageIndex`, which
+ * is the answer every surface reports.
  */
 export function coversExposure(
   cover: SitedRelation,
@@ -218,6 +298,19 @@ export function coversExposure(
   return assetKey(cover.asset) === assetKey(exposure.asset)
     && normalizeRef(cover.threat) === normalizeRef(exposure.threat)
     && !anchorsContradict(cover, exposure);
+}
+
+/**
+ * Does this `@confirmed` reach this exposure? The pairwise form of the index's
+ * `confirmationsFor`, for a caller holding two records and no model: the same
+ * pair, anchors that agree, and the same file.
+ */
+export function confirmsExposure(
+  confirmed: SitedRelation,
+  exposure: SitedRelation,
+  assetKey: (ref: string) => string = normalizeRef,
+): boolean {
+  return coversExposure(confirmed, exposure, assetKey) && sameFile(confirmed.location, exposure.location);
 }
 
 /**
@@ -237,6 +330,29 @@ export interface CoverageIndex {
   mitigationsFor(exposure: SitedRelation): ThreatModelMitigation[];
   /** The acceptances that actually cover this exposure: same file, not expired. */
   acceptancesFor(exposure: SitedRelation): ThreatModelAcceptance[];
+  /**
+   * The `@confirmed` records that reach this exposure: same pair, same file,
+   * and anchors that do not contradict — the acceptance's place rule, because a
+   * reproduction, like a signature, is a record of the code it sits beside.
+   * Not coverage: a confirmed exposure is still open until a control covers it.
+   */
+  confirmationsFor(exposure: SitedRelation): ThreatModelConfirmed[];
+  isConfirmed(exposure: SitedRelation): boolean;
+}
+
+/**
+ * True when two claims are sited at one and the same place: the same file and
+ * the same coverage site (SPEC §3.6.1), or both file-level in that file. The
+ * `@exposes` + `@mitigates` written together in one doc block or one `@source`
+ * block is this shape — the documented way to say "exposed here, and defended
+ * here" — so it is a reading aid for diagnostics, never a coverage rule.
+ */
+export function sameSite(a: SitedRelation, b: SitedRelation): boolean {
+  if (!sameFile(a.location, b.location)) return false;
+  const sa = coverageSite(a.location);
+  const sb = coverageSite(b.location);
+  if (!sa || !sb) return !sa && !sb;
+  return sa.start_line === sb.start_line && sa.end_line === sb.end_line;
 }
 
 /** No namespace — the single-repo answer, and the default everywhere but merge. */
@@ -323,6 +439,7 @@ export function buildCoverageIndex(model: ThreatModel, opts: CoverageOptions = {
     ? model.acceptances.filter(a => isQualified(a, opts.policy, now))
     : model.acceptances;
   const acceptances = indexByPair(eligible as unknown as SitedRelation[] as ThreatModelAcceptance[], assetKey, scope);
+  const confirmations = indexByPair((model.confirmed ?? []) as unknown as SitedRelation[] as ThreatModelConfirmed[], assetKey, scope);
 
   const matching = <T extends SitedRelation>(index: Map<string, T[]>, e: SitedRelation): T[] => {
     const bucket = index.get(pairKey(e, assetKey, scope));
@@ -332,20 +449,34 @@ export function buildCoverageIndex(model: ThreatModel, opts: CoverageOptions = {
     return bucket.filter(c => !anchorsContradict(c, e) && !('control' in c && typeof c.control === 'string' && ambiguous.has(normalizeRef(c.control))));
   };
 
-  const isMitigated = (e: SitedRelation) => matching(mitigations, e).length > 0;
+  // A control the author applied handler by handler in this exposure's own
+  // file, at sibling sites only, does not reach it from another file either:
+  // see "Per-handler evidence in the exposure's own file" above.
+  const mitigationsFor = (e: SitedRelation): ThreatModelMitigation[] => {
+    const found = matching(mitigations, e);
+    if (found.length === 0 || found.some(m => sameFile(m.location, e.location))) return found;
+    const local = (mitigations.get(pairKey(e, assetKey, scope)) ?? []).filter(m => sameFile(m.location, e.location));
+    return local.length > 0 && local.every(m => atSibling(m, e)) ? [] : found;
+  };
+
+  const isMitigated = (e: SitedRelation) => mitigationsFor(e).length > 0;
   // Same (asset, threat) match as a mitigation, then the two rules that are only
   // an acceptance's: it must be sited in this exposure's file, and it must not
   // have lapsed. See `acceptance.ts` for why the file and not the pair.
   const acceptancesFor = (e: SitedRelation) => matching(acceptances, e)
     .filter(a => acceptanceCovers(a, e.location, now));
   const isAccepted = (e: SitedRelation) => acceptancesFor(e).length > 0;
+  const confirmationsFor = (e: SitedRelation) => matching(confirmations, e)
+    .filter(c => sameFile(c.location, e.location));
 
   return {
     isMitigated,
     isAccepted,
     isCovered: e => isMitigated(e) || isAccepted(e),
-    mitigationsFor: e => matching(mitigations, e),
+    mitigationsFor,
     acceptancesFor,
+    confirmationsFor,
+    isConfirmed: e => confirmationsFor(e).length > 0,
   };
 }
 

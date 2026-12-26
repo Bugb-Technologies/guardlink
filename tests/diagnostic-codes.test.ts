@@ -18,6 +18,7 @@ import { parseProject } from '../src/parser/parse-project.js';
 import {
   findDanglingRefs, findUndeclaredActors, findAgentReachConflicts, findInertEntitlements,
   findImpreciseEntitlements, findAcceptedWithoutAudit, findOffConventionGalFiles,
+  findPartialMitigations,
 } from '../src/parser/validate.js';
 import { checkEntitlementProvenance } from '../src/review/entitlements.js';
 import type { ThreatModel, ParseDiagnostic } from '../src/types/index.js';
@@ -42,6 +43,7 @@ beforeAll(async () => {
     '/**\n'
     + ' * @flow #api -> #api\n'
     + ' * @exposes #api to #nosuchthreat [high] -- "dangling"\n'
+    + ' * @mitigates #api against #nosuchthreat -- "Partial: covers the read path only"\n'
     + ' * @accepts #sqli on #api -- "accepted with no audit"\n'
     + ' * @entitles #ghost to doathing -- "no citation, no asset, no threat"\n'
     + ' * @entitles #admin to configure-thing on #api against #sqli -- "By design. Authz: app/a.ts:2"\n'
@@ -76,6 +78,7 @@ describe('every diagnostic kind is machine-classifiable', () => {
     ['imprecise-entitlement', 'validate', () => findImpreciseEntitlements(model)],
     ['accepted-without-audit', 'validate', () => findAcceptedWithoutAudit(model)],
     ['off-convention-gal', 'validate', () => findOffConventionGalFiles(model)],
+    ['partial-mitigation', 'validate', () => findPartialMitigations(model)],
     ['entitlement-provenance', 'governance', () => checkEntitlementProvenance(root, model)],
   ];
 
@@ -96,6 +99,7 @@ describe('every diagnostic kind is machine-classifiable', () => {
       ...findImpreciseEntitlements(model),
       ...findAcceptedWithoutAudit(model),
       ...findOffConventionGalFiles(model),
+      ...findPartialMitigations(model),
       ...await checkEntitlementProvenance(root, model),
     ];
     expect(all.length).toBeGreaterThan(0);

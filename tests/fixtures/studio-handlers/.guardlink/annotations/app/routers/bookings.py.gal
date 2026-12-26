@@ -1,0 +1,6 @@
+@source file:app/routers/bookings.py line:10 symbol:get_booking
+@exposes #bookings to #idor [high] cwe:CWE-639 -- "Any member could read another member's booking. Technical: GET /api/bookings/{booking_id} has no member_id check"
+@confirmed #idor on #bookings [high] cwe:CWE-639 -- "Reproduced: GET /api/bookings/2 as member 1 returned member 2's booking; request and 200 response recorded"
+
+@source file:app/routers/bookings.py line:15 symbol:create_booking
+@exposes #bookings to #idor [high] cwe:CWE-639 -- "A member could book on another member's account. Technical: POST /api/bookings takes member_id from the body"

@@ -1,0 +1,5 @@
+@source file:app/routers/schedule.py line:10 symbol:publish_schedule
+@exposes #rooms to #role [high] cwe:CWE-862 -- "Any member could publish the room schedule. Technical: POST /api/schedule/publish depends on current_member only"
+
+@source file:app/routers/schedule.py line:16 symbol:my_schedule
+@mitigates #rooms against #role using #owner-scope -- "Returns only the caller's own entries"

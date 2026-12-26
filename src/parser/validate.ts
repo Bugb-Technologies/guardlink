@@ -10,6 +10,7 @@
  * @comment -- "findUndeclaredActors / findInertEntitlements implement the two mechanical @entitles checks from docs/prd/actor-entitlement-design.md §3.7 — both typo-class; entitlement intent is not machine-checkable"
  * @comment -- "findTicketDiagnostics errors on a @ticket due date that is no calendar day and warns on a ticket whose pair the model never declares exposed — a typo in the threat or asset would otherwise track nothing"
  * @comment -- "findUndeclaredActors also covers the actor on @agents/@reaches and the approver on @gates; findAgentReachConflicts errors when one actor is written under both @agents and @reaches, because which verb names an actor is what says whether it is an agent"
+ * @comment -- "findPartialMitigations reads a description, as lint's evidence check does, and only to warn: coverage never reads prose, so no wording can open or close a finding in ci, SARIF or the gate"
  */
 
 import {
@@ -26,7 +27,7 @@ import { canonicaliser } from './canonical-ref.js';
 import { entitlementDemotionBlockers } from './parse-project.js';
 import { actorResolver } from './reach.js';
 import { parseExpiry } from './acceptance.js';
-import { ticketStatusResolver } from './coverage.js';
+import { ticketStatusResolver, buildCoverageIndex, sameSite } from './coverage.js';
 
 /**
  * Find all dangling #id references in the threat model.
@@ -365,6 +366,52 @@ export function findImpreciseEntitlements(model: ThreatModel): ParseDiagnostic[]
     });
   }
 
+  return diagnostics;
+}
+
+/**
+ * The words with which a mitigation says it covers only part of what it sits
+ * beside: "Partial: …", "partial control", "partially mitigates", "covers X
+ * only, not Y", "does not cover". Deliberately narrow — "not only", "only
+ * partly read" and a description that merely mentions incomplete DATA are not
+ * a mitigation describing itself. Measured on 32 local corpora, 641 same-site
+ * exposed-and-mitigated pairs: 10 hits, each a mitigation its author called
+ * partial, and none in this repository. A looser word list ("only", "partly",
+ * "not covered") read 255 and 14, with three of the 14 not self-descriptions.
+ */
+const PARTIAL_MITIGATION = /^\W*partial(?:ly)?\b|\bpartial (?:control|fix|mitigation|coverage|defen[cs]e)\b|\bpartially (?:mitigat|cover|address|fix)|\bonly,? not\b|\bdoes(?: not|n['’]t) cover\b/i;
+
+/**
+ * A `@mitigates` that sits at the same site as an `@exposes` it covers, and
+ * whose own text says it covers only part of it (SPEC §3.6.1).
+ *
+ * An `@exposes` and a `@mitigates` for one pair written together — one doc
+ * block, one `@source` block — is the documented way to say "exposed here, and
+ * defended here", and it is how almost every such pair in real models reads, so
+ * the site alone proves nothing and coverage keeps it covered. When the
+ * mitigation's own words say it is partial, the model contradicts itself and the
+ * exposure reads as mitigated while its author says it is not. That is said
+ * here, at the mitigation, rather than decided in coverage, because coverage
+ * never reads prose: a description cannot open or close a finding in `ci`.
+ */
+export function findPartialMitigations(model: ThreatModel): ParseDiagnostic[] {
+  const coverage = buildCoverageIndex(model);
+  const seen = new Set<object>();
+  const diagnostics: ParseDiagnostic[] = [];
+  for (const e of model.exposures) {
+    for (const m of coverage.mitigationsFor(e)) {
+      if (seen.has(m) || !sameSite(m, e) || !PARTIAL_MITIGATION.test(m.description ?? '')) continue;
+      seen.add(m);
+      diagnostics.push({
+        level: 'warning',
+        code: 'partial-mitigation',
+        message: `@mitigates ${m.asset} against ${m.threat} says it covers only part of the @exposes beside it, yet it makes that exposure read as mitigated. `
+          + 'Until the control covers all of it, replace this @mitigates with an @audit that names what it leaves open',
+        file: m.location.file,
+        line: m.location.line,
+      });
+    }
+  }
   return diagnostics;
 }
 

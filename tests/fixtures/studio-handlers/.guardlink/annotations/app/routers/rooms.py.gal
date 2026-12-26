@@ -1,0 +1,9 @@
+@source file:app/routers/rooms.py line:10 symbol:create_room
+@mitigates #rooms against #role using #staff-only -- "Depends(require_staff)"
+
+@source file:app/routers/rooms.py line:16 symbol:update_room
+@mitigates #rooms against #role using #staff-only -- "Depends(require_staff)"
+
+@source file:app/routers/rooms.py line:22 symbol:delete_room
+@exposes #rooms to #role [high] cwe:CWE-862 -- "Any member could delete a room. Technical: DELETE /api/rooms/{room_id} depends on current_member, not require_staff"
+@audit #rooms -- "Use require_staff as create_room and update_room do"

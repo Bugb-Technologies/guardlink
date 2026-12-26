@@ -1085,9 +1085,9 @@ function lookupExternalId(model: ThreatModel, query: string, want: ParsedExterna
   // told `mitigated` because a DIFFERENT function on the same asset was bound
   // correctly. Coverage is now decided per site, from the same predicate
   // `validate` and `diff` use.
+  // A @confirmed reaches the exposure it sits beside, by the same index:
+  // a reproduction of one handler is not one of its sibling or of another file.
   const coverage = buildCoverageIndex(model);
-  const confirmedPairs = new Set<string>();
-  for (const c of model.confirmed || []) confirmedPairs.add(`${bareRef(c.asset)}::${bareRef(c.threat)}`);
 
   const seen = new Set<string>();
   const results: any[] = [];
@@ -1099,9 +1099,8 @@ function lookupExternalId(model: ThreatModel, query: string, want: ParsedExterna
     if (seen.has(dedupe)) return;
     seen.add(dedupe);
 
-    const pair = `${bareRef(asset)}::${bareRef(threat)}`;
     const site = { asset, threat, location };
-    const isConfirmed = origin === 'confirmed' || confirmedPairs.has(pair);
+    const isConfirmed = origin === 'confirmed' || coverage.isConfirmed(site);
     const isAccepted = coverage.isAccepted(site);
     const isMitigated = coverage.isMitigated(site);
     const status = isConfirmed ? 'confirmed' : isAccepted ? 'accepted' : isMitigated ? 'mitigated' : 'open';

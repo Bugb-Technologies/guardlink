@@ -8,11 +8,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Upgrading
 
 - **`agent_config_hash` moves in a repository with `.cursor/` configuration**, because the `cursor` table is now `2026-12` and reads one more file. Run `guardlink sync` and `guardlink artifacts .` after upgrading. A repository with `.cursor/permissions.json` will list new unentitled reaches.
+- **`validate`, `ci`, `diff`, SARIF, MCP and the dashboard can list exposures they used to call covered** (see Fixed). Each one is on a handler whose file applies the same asset and threat's control to other handlers but not to it, while a `@mitigates` for the pair sits in another file. Annotate the real control on it, or fix it.
+- **Fewer exposures read as confirmed** in `guardlink hypothesis list`, SARIF's `guardlink/hypothesis`, the MCP lookup and the dashboard: a `@confirmed` now confirms only the exposure it is sited beside. The others read untested until they are tested. Every `@confirmed` is still reported, and still fails `ci`.
 
 ### Added
 
 - **`.cursor/permissions.json` is read.** Its `terminalAllowlist` and `mcpAllowlist` let an agent run commands and MCP tools without asking, and GuardLink listed none of them. Each entry is now an ungated reach at its own line, and an MCP server whose tools are allowed no longer says "each tool call asks". See SPEC §5.6.
 - **GuardLink can be listed in the MCP Registry.** `server.json` describes `guardlink mcp`, `package.json` carries the matching `mcpName`, and a new workflow publishes the entry after each npm release. Nothing about running the server changes.
+- **`guardlink validate` warns `partial-mitigation`** when a `@mitigates` sits at the same place as the `@exposes` it covers and its own text says it covers only part of it ("Partial: …", "covers X only, not Y"). The exposure still reads as mitigated, because no description opens or closes a finding; the warning asks for an `@audit` naming what is left open instead. No exit code changes. See SPEC §3.6.1.
 
 ### Changed
 
@@ -22,6 +25,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - **`--cursor` opens the renamed app on macOS.** New installs are `Grok Build.app`, so `open -a Cursor` found nothing. GuardLink tries the new name first and then `Cursor`.
+- **A control applied per handler no longer covers, from another file, the handler that skips it.** A file with `@mitigates` for a pair on `create_class` and `update_class` and an `@exposes` on `delete_class` had the exposure covered by the same control's `@mitigates` in `auth.py`, so a missing role check left the open list. When every same-pair `@mitigates` in the exposure's file sits at another handler, a claim from another file no longer covers it. A `@mitigates` inside the exposure's own handler, or in the file's module header, keeps the old reading. Measured on 32 corpora: 33 exposures re-open, each one read and right; this repository is unchanged. See SPEC §3.6.1.
+- **A reproduced flaw no longer marks every exposure of its threat confirmed.** `guardlink hypothesis list` showed an untested IDOR as confirmed because an IDOR on the same asset was reproduced in another handler or another file. A `@confirmed` now reaches an exposure by the coverage rule's place test plus the acceptance's same-file rule, in the hypothesis states, the MCP lookup and the dashboard alike. See SPEC §3.6.1.
 
 ## \[2.9.0\] - 2026-12-23
 

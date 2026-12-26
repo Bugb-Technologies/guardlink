@@ -104,23 +104,13 @@ const ALLOWED: { file: string; snippet: string; why: string }[] = [
   },
   {
     file: 'src/mcp/lookup.ts',
-    snippet: '`${bareRef(c.asset)}::${bareRef(c.threat)}`',
-    why: '@confirmed escalation index — a verified exploit escalates its (asset, threat) pair wherever it appears; not a coverage decision',
-  },
-  {
-    file: 'src/mcp/lookup.ts',
     snippet: '`${bareRef(asset)}::${bareRef(threat)}::${location.file}:${location.line}`',
     why: 'per-site dedupe key for the response, downstream of the coverage answer',
   },
   {
-    file: 'src/mcp/lookup.ts',
-    snippet: '`${bareRef(asset)}::${bareRef(threat)}`',
-    why: 'pair grouping for presentation, downstream of the coverage answer',
-  },
-  {
     file: 'src/dashboard/diagrams.ts',
     snippet: '`${resolveAsset(c.asset).key}::${resolveThreat(c.threat).key}`',
-    why: '@confirmed escalation index — same reasoning as lookup.ts; coverage on this diagram now comes from buildCoverageIndex',
+    why: '@confirmed escalation index for a row that IS the (asset, threat) pair — a pair any @confirmed names is shown confirmed, as its confirmed-only rows already are; which exposure a @confirmed reaches is confirmationsFor in coverage.ts, and every per-exposure surface asks it',
   },
   {
     file: 'src/dashboard/diagrams.ts',
