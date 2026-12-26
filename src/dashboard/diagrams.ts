@@ -651,9 +651,9 @@ export function generateAttackSurface(model: ThreatModel, opts: DiagramOptions =
   // now ONE known limit in ONE predicate, instead of this diagram quietly
   // disagreeing with every other surface about the same model.
   //
-  // `confirmed` stays pair-keyed here because each row IS the pair: a row any
-  // @confirmed names is shown confirmed, as the confirmed-only loop below does
-  // anyway. Which exposure a @confirmed reaches is `confirmationsFor`, and the
+  // `confirmed` stays pair-keyed here because each row IS the pair: a row that
+  // any `@confirmed` names is shown confirmed, as the confirmed-only loop below
+  // does anyway. Which exposure a @confirmed reaches is `confirmationsFor`, and the
   // per-exposure surfaces (hypothesis, lookup, the exposures page) ask it.
   const coverage = buildCoverageIndex(model);
   const confirmedPairs = new Set<string>();
