@@ -22,6 +22,7 @@ import type { PageContext } from './context.js';
 import type { ChangeSummary, ChangedClaim } from '../analytics.js';
 import { computeRiskGrade } from '../grade.js';
 import { computeSeverityOf } from '../data.js';
+import { exposureClaims } from '../analytics.js';
 import { ACCEPTANCE_REGISTER_NOTE } from '../../parser/acceptance.js';
 
 const SEVS = ['critical', 'high', 'medium', 'low', 'unset'] as const;
@@ -45,7 +46,7 @@ function sinceStrip(ch: ChangeSummary): string {
     <div class="since-cells">
       ${cell(ch.newExposures.length, `new ${plural(ch.newExposures.length, 'exposure')}`, `${ch.newOpen} still open`, '#exposures?change=new', ch.newOpen > 0 ? 'warm' : 'none')}
       ${cell(ch.resolved.length, 'resolved', 'mitigated, accepted or removed', '#exposures?status=mitigated', ch.resolved.length > 0 ? 'res' : 'none')}
-      ${cell(ch.newConfirmed, 'newly confirmed', 'proven exploitable', '#exposures?status=confirmed', ch.newConfirmed > 0 ? 'warm' : 'none')}
+      ${cell(ch.newConfirmed, 'newly confirmed', 'by a test, or marked in the code', '#exposures?status=confirmed', ch.newConfirmed > 0 ? 'warm' : 'none')}
       ${cell(ch.newMitigations, `new ${plural(ch.newMitigations, 'mitigation')}`, 'controls declared', '#exposures?status=mitigated', ch.newMitigations > 0 ? 'res' : 'none')}
       ${cell(ch.wentStale.length, 'went stale', 'verified claims in files that changed', '#exposures?state=stale', ch.wentStale.length > 0 ? 'review' : 'none')}
     </div>
@@ -64,7 +65,7 @@ export function overviewBody(input: OverviewInput, featureFiles?: number): strin
   // A feature variant says what it counts in its own note; only the page's scope tags the headline.
   const variant = featureFiles !== undefined;
   const { claims, model, stats, scope, scopeFiles } = input;
-  const ex = claims.filter(c => c.verb !== 'mitigates');
+  const ex = exposureClaims(claims);
   const open = ex.filter(c => c.status === 'open' || c.status === 'confirmed');
   const bySev = (list: typeof ex, k: string): number => list.filter(c => normSev(c.severity) === k).length;
   const critHigh = bySev(open, 'critical') + bySev(open, 'high');
@@ -72,6 +73,7 @@ export function overviewBody(input: OverviewInput, featureFiles?: number): strin
   const refuted = ex.filter(c => c.status === 'refuted').length;
   const accepted = ex.filter(c => c.status === 'accepted').length;
   const confirmed = ex.filter(c => c.status === 'confirmed').length;
+  const tested = ex.filter(c => c.status === 'confirmed' && c.confirmedBy === 'ledger').length;
   const exposuresOnly = ex.filter(c => c.verb === 'exposes');
   const openExposures = exposuresOnly.filter(c => c.status === 'open');
   const risk = computeRiskGrade(computeSeverityOf(openExposures), openExposures.length, exposuresOnly.length, confirmed);
@@ -80,7 +82,8 @@ export function overviewBody(input: OverviewInput, featureFiles?: number): strin
   const openSegs: Segment[] = SEVS.filter(k => k !== 'unset' || bySev(open, 'unset') > 0)
     .map(k => ({ label: k, n: bySev(open, k), cls: `s-${k}`, href: `#exposures?sev=${k}&status=open` }));
   const acct: Segment[] = [
-    ...(confirmed ? [{ label: 'proven exploitable', n: confirmed, cls: 's-critical proven', href: '#exposures?status=confirmed' }] : []),
+    ...(tested ? [{ label: 'proven by a test', n: tested, cls: 's-critical proven', href: '#exposures?status=confirmed' }] : []),
+    ...(confirmed > tested ? [{ label: 'marked confirmed, no test on record', n: confirmed - tested, cls: 's-critical', href: '#exposures?status=confirmed' }] : []),
     ...SEVS.filter(k => bySev(openExposures, k) > 0).map(k => ({ label: `open · ${k}`, n: bySev(openExposures, k), cls: `s-${k}`, href: `#exposures?sev=${k}&status=open` })),
     { label: 'accepted', n: accepted, cls: 'acc', href: '#exposures?status=accepted' },
     ...(refuted ? [{ label: 'refuted', n: refuted, cls: 'res', href: '#exposures?status=refuted' }] : []),

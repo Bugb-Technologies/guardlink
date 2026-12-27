@@ -70,7 +70,7 @@ export function renderTicketsPage(ctx: PageContext): string {
       <td data-v="${esc(t.sla.toLowerCase())}">${t.sla ? `<span class="tag">${esc(t.sla)}</span>` : '<span class="subtle">—</span>'}</td>
       <td data-v="${esc(t.assignee.toLowerCase())}">${t.assignee ? `<a class="who" href="#tickets?q=${encodeURIComponent(t.assignee)}" title="This assignee's tickets">${esc(t.assignee)}</a>` : '<span class="subtle">unassigned</span>'}</td>
       <td class="ticket-due" data-v="${esc(t.due || '9999-99-99')}">${t.due ? `<span class="num">${esc(t.due)}</span>` : '<span class="subtle">—</span>'}</td>
-      <td data-v="${esc(t.state)}">${stateChip(t.state === 'unexposed' ? 'review' : t.state, STATE_LABEL[t.state], STATE_TITLE[t.state])}${t.confirmed ? ` ${stateChip('confirmed', 'confirmed', 'The pair carries a @confirmed: someone reproduced it')}` : ''}</td>
+      <td data-v="${esc(t.state)}">${stateChip(t.state === 'unexposed' ? 'review' : t.state, STATE_LABEL[t.state], STATE_TITLE[t.state])}${t.confirmed ? ` ${stateChip('confirmed', 'confirmed', 'The pair carries a @confirmed')}` : ''}</td>
       ${descCell(t.description)}
       ${locCellShort(t.file, t.line, links)}
     </tr>`;

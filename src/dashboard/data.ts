@@ -71,6 +71,15 @@ export interface ExposureRow {
 }
 
 /**
+ * Whether a recorded test result confirms this exposure. A hand-written
+ * `@confirmed` stamps the same state onto it with no `at`: a claim, not a
+ * result, so nothing may call it proven or reproduced.
+ */
+export function testedConfirmed(hypothesis: ExposureHypothesis | null | undefined): boolean {
+  return hypothesis?.state === 'confirmed' && hypothesis.at !== null;
+}
+
+/**
  * The hypothesis-ledger state a pre-PR gate blocks on, or null.
  *
  * `retest`: the claim was confirmed exploitable and the code beneath it has
@@ -80,14 +89,14 @@ export interface ExposureRow {
  * confirmed exploit is gone, and a gate reading the ledger stays blocked until a
  * retest refutes it. A ledger confirmation on an exposure that a source
  * `@confirmed` also reaches (coverage.ts `isConfirmed`: its place, not its pair)
- * is left to that `@confirmed`, which is counted on its own.
+ * is left to that `@confirmed`, whose own row carries it.
  */
 export type GateState = 'retest' | 'confirmed' | null;
 
 export function gateState(hypothesis: ExposureHypothesis | null | undefined, sourceConfirmed: boolean): GateState {
   if (hypothesis?.state === 'retest') return 'retest';
   // A source @confirmed alone also stamps 'confirmed' onto its @exposes, with no ledger entry behind it.
-  if (hypothesis?.state === 'confirmed' && hypothesis.at !== null && !sourceConfirmed) return 'confirmed';
+  if (testedConfirmed(hypothesis) && !sourceConfirmed) return 'confirmed';
   return null;
 }
 
@@ -99,6 +108,8 @@ export interface ConfirmedRow {
   file: string;
   line: number;
   external_refs: string[];
+  /** A recorded test result confirms an exposure this line reaches; false for a line someone only wrote. */
+  tested: boolean;
 }
 
 export interface AssetHeatmapEntry {
@@ -257,6 +268,8 @@ export function computeAssetHeatmap(model: ThreatModel): AssetHeatmapEntry[] {
 }
 
 export function computeConfirmed(model: ThreatModel): ConfirmedRow[] {
+  const coverage = buildCoverageIndex(model);
+  const tested = new Set(model.exposures.filter(e => testedConfirmed(e.hypothesis)).flatMap(e => coverage.confirmationsFor(e)));
   return (model.confirmed || []).map(c => ({
     threat: c.threat,
     asset: c.asset,
@@ -265,6 +278,7 @@ export function computeConfirmed(model: ThreatModel): ConfirmedRow[] {
     file: c.location.file,
     line: c.location.line,
     external_refs: c.external_refs || [],
+    tested: tested.has(c),
   }));
 }
 
@@ -504,13 +518,17 @@ export function computeActions(input: ActionInput): DashboardAction[] {
   const { model, exposures, confirmed, verification, attribution, scope } = input;
   const out: DashboardAction[] = [];
   const ledgerConfirmed = exposures.filter(e => e.gate === 'confirmed').length;
-  const proven = confirmed.length + ledgerConfirmed;
+  const total = confirmed.length + ledgerConfirmed;
 
-  if (proven > 0) {
+  if (total > 0) {
+    const tested = ledgerConfirmed + confirmed.filter(c => c.tested).length;
+    const basis = tested === total ? 'A test result on record confirms it.'
+      : tested === 0 ? 'Marked @confirmed in the code, with no test result on record. Treat it as real until a test says otherwise.'
+      : `A test result on record confirms ${tested}; ${total - tested} ${total - tested === 1 ? 'is' : 'are'} marked @confirmed in the code with no test result on record. Treat those as real until a test says otherwise.`;
     out.push({
-      id: 'confirmed', level: 'critical', count: proven,
-      title: `${proven} confirmed exploitable ${plural(proven, 'finding')}`,
-      detail: 'Verified by test, scan or reproduction — not theoretical. Fix, or accept with explicit security sign-off, before anything else.',
+      id: 'confirmed', level: 'critical', count: total,
+      title: `${total} confirmed exploitable ${plural(total, 'finding')}`,
+      detail: `${basis} Fix, or accept with explicit security sign-off, before anything else.`,
       href: '#exposures?status=confirmed',
     });
   }

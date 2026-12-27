@@ -22,10 +22,10 @@ import { claimTitles } from '../../parser/claim-title.js';
 import type { CommitRef, IntroducedBy } from '../../blame/types.js';
 import type { ThreatReportWithContent } from '../../analyze/index.js';
 import { linksFromRemote, type RepoLinks } from '../links.js';
-import { buildAssetIndex } from '../analytics.js';
+import { buildAssetIndex, worstSeverity } from '../analytics.js';
 import type { ChangeSummary, FileRisk } from '../analytics.js';
 import type { DashboardStats, SeverityBreakdown, ExposureRow, ConfirmedRow, AssetHeatmapEntry, AttributionData, DashboardAction, TicketRow } from '../data.js';
-import { gateState } from '../data.js';
+import { gateState, testedConfirmed } from '../data.js';
 import type { FileAnnotationGroup } from '../annotations.js';
 
 export type ClaimStatus = 'open' | 'mitigated' | 'accepted' | 'confirmed' | 'control' | 'refuted';
@@ -78,6 +78,12 @@ export interface ClaimView {
   change: 'new' | null;
   /** The tested state from the hypothesis ledger, when one exists. */
   hypothesis: ExposureHypothesis | null;
+  /** What stands behind a confirmed row: a test result in the hypothesis ledger, or only the @confirmed line. Null when not confirmed. */
+  confirmedBy: 'ledger' | 'annotation' | null;
+  /** The worst severity among this @exposes and the @confirmed lines that reach it; null when none does. */
+  confirmedSeverity: string | null;
+  /** For a @confirmed: the `idx` of each @exposes it reaches. Not empty means one threat in one place, so counts of exposures skip it. */
+  restates: number[];
   /** Who locked the claim in the ledger, and when (ISO date), when the ledger holds it. */
   verifiedBy: string | null;
   verifiedAt: string | null;
@@ -166,13 +172,23 @@ export function buildClaims(model: ThreatModel, links: RepoLinks | null, ledger:
     const member = model.application.receipt.members.find(m => file.startsWith(m.relativePath + '/'));
     return member?.repositoryUri ? linksFromRemote(member.repositoryUri) : null;
   };
-  const push = (c: Omit<ClaimView, 'idx' | 'search'>): void => {
+  type Optional = 'confirmedBy' | 'confirmedSeverity' | 'restates';
+  const push = (row: Omit<ClaimView, 'idx' | 'search' | Optional> & Partial<Pick<ClaimView, Optional>>): void => {
+    const c = { confirmedBy: null, confirmedSeverity: null, restates: [], ...row };
     const search = [c.verb, c.status, c.hypothesis?.state ?? '', c.asset, c.threat, c.severity, c.title ?? '', c.description, c.control ?? '', c.file, c.state ?? '', c.change ?? '', ...c.owners, ...c.handles, ...c.who, ...c.refs].join(' ').toLowerCase();
     const occurrence = model.application?.occurrences.find(o => o.location.file === c.file && o.line === c.line && o.verb === c.verb);
     claims.push({ ...c, ...(occurrence ? { memberId: occurrence.memberId, nativeClaimKey: occurrence.claimKey } : {}), idx: claims.length, search });
   };
 
+  /** The @confirmed lines that reach an @exposes: which rows, and whether a recorded test result confirms any of them. */
+  const reaching = new Map<object, { rows: number[]; tested: boolean }>();
   for (const e of model.exposures) {
+    const inCode = coverage.confirmationsFor(e);
+    const tested = testedConfirmed(e.hypothesis);
+    for (const c of inCode) {
+      const seen = reaching.get(c);
+      reaching.set(c, { rows: [...(seen?.rows ?? []), claims.length], tested: tested || seen?.tested === true });
+    }
     // A claim the ledger holds confirmed, or due a retest, is open work whatever control or acceptance is declared
     // beside it: a pre-PR gate reading the ledger blocks on it. Otherwise tested and not exploitable outranks
     // 'open': the ledger holds the evidence. It never outranks a control or an acceptance.
@@ -183,6 +199,8 @@ export function buildClaims(model: ThreatModel, links: RepoLinks | null, ledger:
     const t = titles(e);
     push({
       verb: 'exposes', status,
+      confirmedBy: tested ? 'ledger' : inCode.length > 0 ? 'annotation' : null,
+      confirmedSeverity: inCode.length > 0 ? worstSeverity([e.severity, ...inCode.map(c => c.severity)]) : null,
       // Both non-open, non-mitigated states name the register they were read
       // from, because they now sit side by side and their guarantees are not
       // the same. `refuted` comes from the hypothesis ledger and carries
@@ -207,8 +225,11 @@ export function buildClaims(model: ThreatModel, links: RepoLinks | null, ledger:
   for (const c of model.confirmed || []) {
     const b = c.blame;
     const t = titles(c, 'confirmed');
+    const reach = reaching.get(c);
     push({
-      verb: 'confirmed', status: 'confirmed', statusLabel: 'Confirmed exploitable', hypothesis: null,
+      verb: 'confirmed', status: 'confirmed', hypothesis: null,
+      confirmedBy: reach?.tested ? 'ledger' : 'annotation', restates: reach?.rows ?? [],
+      statusLabel: reach?.tested ? 'Confirmed exploitable (hypothesis ledger)' : 'Marked @confirmed in the code; no test result on record',
       asset: c.asset, threat: c.threat, severity: c.severity || 'unset', title: t.title, description: t.text, control: null,
       refs: c.external_refs || [], file: c.location.file, line: c.location.line, url: url(c.location.file, c.location.line),
       state: state(c.location), ...entry(c.location), owners: ix.ownersOf(c.asset), handles: ix.handlesOf(c.asset), change: change('confirmed', c.location.file, c.location.line),

@@ -49,7 +49,33 @@ export interface ClaimLike {
   change: 'new' | null;
   /** The hypothesis-ledger state, when a ledger was attached. */
   hypothesis?: { state: string } | null;
+  /** What stands behind a confirmed claim (pages/context.ts ClaimView). */
+  confirmedBy?: 'ledger' | 'annotation' | null;
+  confirmedSeverity?: string | null;
+  restates?: number[];
   blame: { introduced: { date: string; author: string; co: string[]; ai: string[] } | null } | null;
+}
+
+/** The worst of these severities as written; 'unset' when none is given. */
+export const worstSeverity = (list: (string | null | undefined)[]): string =>
+  list.filter((s): s is string => !!s).sort((a, b) => SEV_ORDER.indexOf(sevOf(a)) - SEV_ORDER.indexOf(sevOf(b)))[0] ?? 'unset';
+
+/**
+ * The rows a count of exposures reads: one per threat in one place.
+ *
+ * An `@exposes` and the `@confirmed` beside it are two lines about one exposure,
+ * and counting both reported "2 of 2 open" where `guardlink ci` reads one
+ * unmitigated exposure that is also confirmed. So a `@confirmed` that reaches an
+ * `@exposes` is folded into it, as confirmed at the worse of their severities,
+ * and one with no `@exposes` beside it counts on its own. Tables still list both
+ * lines: each has its own text and its own place.
+ *
+ * @comment -- "Folding only merges rows, never closes one: an exposure with a control and a @confirmed counts as confirmed, so it stays open here as it does in ci"
+ */
+export function exposureClaims<T extends ClaimLike>(claims: T[]): T[] {
+  return claims
+    .filter(c => c.verb !== 'mitigates' && !c.restates?.length)
+    .map(c => (c.confirmedSeverity ? { ...c, status: 'confirmed' as const, severity: c.confirmedSeverity } : c));
 }
 
 /**
@@ -126,7 +152,7 @@ export interface UnownedAsset { asset: string; open: number; worstSev: SevKey }
 export function computeOwnership(model: ThreatModel, claims: ClaimLike[]): { owners: OwnerRow[]; unowned: UnownedAsset[] } {
   const ix = buildAssetIndex(model);
   const asOfMs = asOfOf(model);
-  const exposures = claims.filter(c => c.verb !== 'mitigates');
+  const exposures = exposureClaims(claims);
   const byOwner = new Map<string, { assets: Set<string>; claims: ClaimLike[]; exposures: ClaimLike[] }>();
   for (const o of model.ownership) {
     if (!byOwner.has(o.owner)) byOwner.set(o.owner, { assets: new Set(), claims: [], exposures: [] });
@@ -134,7 +160,7 @@ export function computeOwnership(model: ThreatModel, claims: ClaimLike[]): { own
   }
   for (const [, v] of byOwner) {
     v.claims = claims.filter(c => v.assets.has(ix.canon(c.asset)));
-    v.exposures = v.claims.filter(c => c.verb !== 'mitigates');
+    v.exposures = exposureClaims(v.claims);
   }
   const owners: OwnerRow[] = [...byOwner].map(([owner, v]) => ({
     owner,
@@ -176,7 +202,7 @@ export interface SensitiveRow {
 /** Open exposure per data classification: the compliance question. */
 export function computeSensitiveData(model: ThreatModel, claims: ClaimLike[]): SensitiveRow[] {
   const ix = buildAssetIndex(model);
-  const exposures = claims.filter(c => c.verb !== 'mitigates');
+  const exposures = exposureClaims(claims);
   const byClass = new Map<string, Set<string>>();
   for (const h of model.data_handling) {
     if (!h.asset) continue;
@@ -209,18 +235,23 @@ export interface FileRisk { open: number; confirmed: number; total: number; wors
 /** What each annotated file carries, so the Code page can put the riskiest first. */
 export function computeFileRisk(claims: ClaimLike[]): Map<string, FileRisk> {
   const out = new Map<string, FileRisk>();
+  const at = (file: string): FileRisk => {
+    const r = out.get(file) ?? { open: 0, confirmed: 0, total: 0, worst: 'unset' as SevKey, stale: 0 };
+    out.set(file, r);
+    return r;
+  };
   for (const c of claims) {
-    const r = out.get(c.file) ?? { open: 0, confirmed: 0, total: 0, worst: 'unset' as SevKey, stale: 0 };
-    if (c.verb !== 'mitigates') {
-      r.total++;
-      if (isOpen(c)) {
-        r.open++;
-        if (SEV_ORDER.indexOf(sevOf(c.severity)) < SEV_ORDER.indexOf(r.worst)) r.worst = sevOf(c.severity);
-      }
-      if (c.status === 'confirmed') r.confirmed++;
-    }
+    const r = at(c.file);
     if (c.state === 'stale') r.stale++;
-    out.set(c.file, r);
+  }
+  for (const c of exposureClaims(claims)) {
+    const r = at(c.file);
+    r.total++;
+    if (isOpen(c)) {
+      r.open++;
+      if (SEV_ORDER.indexOf(sevOf(c.severity)) < SEV_ORDER.indexOf(r.worst)) r.worst = sevOf(c.severity);
+    }
+    if (c.status === 'confirmed') r.confirmed++;
   }
   return out;
 }
@@ -285,7 +316,7 @@ export function computeChanges(since: SinceInput, claims: ClaimLike[]): ChangeSu
   // confirmed and not yet re-tested.
   const resolved = since.diff.resolvedExposures.map(e => toChanged(e, 'exposes')).filter(e => !e.open).map(e => ({ ...e, open: false }));
   const addedConfirmed = since.diff.confirmed.filter(c => c.kind === 'added');
-  // A new exposure the ledger holds confirmed, or confirmed and now due a retest, was proven exploitable since the
+  // A new exposure the ledger holds confirmed, or confirmed and now due a retest, was confirmed since the
   // ref too, though no @confirmed line was written; one that a new @confirmed reaches (its place, not its pair:
   // coverage.ts confirmsExposure) is counted by that line.
   const ledgerConfirmed = since.diff.exposures.filter(c => c.kind === 'added').filter(c => {
@@ -337,8 +368,8 @@ const WORST: Record<MatrixCell['worst'], number> = { confirmed: 0, open: 1, miti
 /** Exposures per (asset, threat) pair with the worst status and highest severity among them. */
 export function computeAssetThreatMatrix(claims: ClaimLike[]): AssetThreatMatrix {
   const cells = new Map<string, MatrixCell>();
-  for (const c of claims) {
-    if (c.verb === 'mitigates' || c.status === 'control') continue;
+  for (const c of exposureClaims(claims)) {
+    if (c.status === 'control') continue;
     const k = `${c.asset} ${c.threat}`;
     let cell = cells.get(k);
     if (!cell) {
@@ -411,8 +442,8 @@ export function computeSeverityStatus(claims: ClaimLike[]): SeverityStatus {
   const counts: Record<SevKey, Record<StatusKey, number>> = { critical: blank(), high: blank(), medium: blank(), low: blank(), unset: blank() };
   const totals = blank();
   const bySeverity: Record<SevKey, number> = { critical: 0, high: 0, medium: 0, low: 0, unset: 0 };
-  for (const c of claims) {
-    if (c.verb === 'mitigates' || c.status === 'control') continue;
+  for (const c of exposureClaims(claims)) {
+    if (c.status === 'control') continue;
     const s = sevOf(c.severity);
     counts[s][c.status]++;
     totals[c.status]++;
@@ -482,7 +513,7 @@ export function computeAssetDetails(model: ThreatModel, claims: ClaimLike[], hea
     const names = new Set([tile.name, ...tile.aliases].map(key));
     const is = (ref: string | undefined | null): boolean => names.has(key(ref || ''));
     const mine = claims.filter(c => is(c.asset));
-    const exp = mine.filter(c => c.verb !== 'mitigates');
+    const exp = exposureClaims(mine);
     const exposures = { total: exp.length, open: 0, mitigated: 0, accepted: 0, confirmed: 0, refuted: 0 };
     const bySeverity: Record<SevKey, number> = { critical: 0, high: 0, medium: 0, low: 0, unset: 0 };
     const threatMap = new Map<string, { threat: string; open: number; total: number }>();
@@ -563,9 +594,9 @@ export function computeIntroductionHeat(claims: ClaimLike[]): HeatGrid {
   const perPerson = new Map<string, Map<string, number>>();
   const totals = new Map<string, number>();
   const quarters = new Set<string>();
-  for (const c of claims) {
+  for (const c of exposureClaims(claims)) {
     const r = c.blame?.introduced;
-    if (!r || c.verb === 'mitigates') continue;
+    if (!r) continue;
     const q = quarterOf(r.date);
     quarters.add(q);
     for (const id of [r.author, ...r.co]) {
@@ -591,9 +622,9 @@ export function computeIntroductionHeat(claims: ClaimLike[]): HeatGrid {
 /** Exposures introduced with each AI tool, by severity. */
 export function computeToolSeverity(claims: ClaimLike[]): { rows: string[]; cols: SevKey[]; cells: number[][] } {
   const grid = new Map<string, Record<SevKey, number>>();
-  for (const c of claims) {
+  for (const c of exposureClaims(claims)) {
     const r = c.blame?.introduced;
-    if (!r || c.verb === 'mitigates') continue;
+    if (!r) continue;
     for (const tool of r.ai) {
       const row = grid.get(tool) ?? { critical: 0, high: 0, medium: 0, low: 0, unset: 0 };
       row[sevOf(c.severity)]++;

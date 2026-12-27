@@ -39,7 +39,7 @@ Stop when every entry point in scope has been traced to its sinks and either ann
  */
 export const THREAT_WORDING = `### Wording a \`@threat\` for people
 A threat's name and the first sentence of its description are what a manager or developer outside security reads, often with nothing beside them:
-- **Name**: what could go wrong, about 8 words, sentence case, letters, digits, spaces and hyphens only.
+- **Name**: what could go wrong, about 8 words, sentence case, letters, digits, spaces and hyphens only: no apostrophe ("the invoice of another customer", not "another customer's invoice").
 - **Description**: one plain sentence (25 words or fewer) on what harm could come to whom, then \` Technical: \` and the technical text, naming the real code like any description.
 - The plain part says "could", has no acronyms or attack names, and stays true to the code: the worst realistic harm, no more.
 - A threat for a security decision record's rule opens its description \`SDR-n Rk: \`, before the plain sentence.

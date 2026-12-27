@@ -18,6 +18,7 @@ import type { ThreatModel } from '../../types/index.js';
 import { canonicaliser } from '../../parser/canonical-ref.js';
 import { splitThreatWording } from '../../parser/threat-wording.js';
 import type { ClaimView } from '../pages/context.js';
+import { exposureClaims } from '../analytics.js';
 
 export type Sev = 'critical' | 'high' | 'medium' | 'low' | 'unset';
 export const SEVS: Sev[] = ['critical', 'high', 'medium', 'low', 'unset'];
@@ -152,7 +153,7 @@ function definitionKeys(defs: { id?: string; name: string; canonical_name: strin
 }
 
 function stateOf(c: ClaimView): MarkState {
-  if (c.verb === 'confirmed') return 'confirmed';
+  if (c.status === 'confirmed') return 'confirmed';
   if (c.status === 'mitigated' || c.status === 'accepted' || c.status === 'refuted') return c.status;
   return 'open';
 }
@@ -215,11 +216,11 @@ export function buildDiagramModel(model: ThreatModel, claims: ClaimView[]): Diag
   const exposures: GExposure[] = [];
   const mitigations: GMitigation[] = [];
   for (const c of claims) {
-    if (c.verb === 'mitigates') {
-      const asset = ensureAsset(c.asset).key;
-      mitigations.push({ claim: c.idx, asset, threat: ensureThreat(c.threat, 'unset'), control: c.control ? ensureControl(c.control) : '', file: c.file, line: c.line });
-      continue;
-    }
+    if (c.verb !== 'mitigates') continue;
+    const asset = ensureAsset(c.asset).key;
+    mitigations.push({ claim: c.idx, asset, threat: ensureThreat(c.threat, 'unset'), control: c.control ? ensureControl(c.control) : '', file: c.file, line: c.line });
+  }
+  for (const c of exposureClaims(claims)) {
     const n = ensureAsset(c.asset);
     const e: GExposure = { claim: c.idx, asset: n.key, threat: ensureThreat(c.threat, sevOf(c.severity)), sev: sevOf(c.severity), state: stateOf(c), title: c.title, description: c.description, file: c.file, line: c.line };
     exposures.push(e);
