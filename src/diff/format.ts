@@ -17,6 +17,9 @@ export function formatDiff(diff: ThreatModelDiff): string {
   // is otherwise empty — the code its claim rests on moved without it.
   if (s.totalChanges === 0 && diff.staleEntitlements.length === 0 && s.agentConfigChanges === 0 && !diff.reachAttestation?.length) {
     lines.push('No threat model changes detected.');
+    // A file that only moved is no change, but the reader should see where its exposures went.
+    const moved = diff.movedExposures?.length ?? 0;
+    if (moved > 0) lines.push(`${moved} open exposure(s) moved with their file: ${diff.movedExposures.map(m => `${m.to.threat} on ${m.to.asset} (${m.from.location.file} → ${m.to.location.file})`).join(', ')}.`);
     return lines.join('\n');
   }
   if (s.totalChanges === 0) {
@@ -61,6 +64,15 @@ export function formatDiff(diff: ThreatModelDiff): string {
     lines.push('── Resolved Exposures ──');
     for (const e of diff.resolvedExposures) {
       lines.push(`  ✓ ${e.asset} → ${e.threat} (${e.location.file}:${e.location.line})`);
+    }
+    lines.push('');
+  }
+
+  // ── Exposures that moved with their file: still open, not new ──
+  if (diff.movedExposures?.length) {
+    lines.push('── Moved With Their File (still open, not new) ──');
+    for (const { from, to } of diff.movedExposures) {
+      lines.push(`  ↪ ${to.asset} → ${to.threat} (${from.location.file} → ${to.location.file}:${to.location.line})`);
     }
     lines.push('');
   }
@@ -285,6 +297,7 @@ export function formatDiffMarkdown(diff: ThreatModelDiff): string {
 
   if (s.totalChanges === 0 && diff.staleEntitlements.length === 0 && s.agentConfigChanges === 0 && !diff.reachAttestation?.length) {
     lines.push('### ✅ No threat model changes');
+    for (const { from, to } of diff.movedExposures ?? []) lines.push(`- ↪ ${to.asset} → ${to.threat} moved with its file: \`${from.location.file}\` → \`${to.location.file}\``);
     return lines.join('\n');
   }
   if (s.totalChanges === 0) {
@@ -331,6 +344,15 @@ export function formatDiffMarkdown(diff: ThreatModelDiff): string {
     lines.push('');
     for (const e of diff.resolvedExposures) {
       lines.push(`- ~~${e.asset} → ${e.threat}~~`);
+    }
+    lines.push('');
+  }
+
+  if (diff.movedExposures?.length) {
+    lines.push('#### ↪ Moved with their file (still open, not new)');
+    lines.push('');
+    for (const { from, to } of diff.movedExposures) {
+      lines.push(`- ${to.asset} → ${to.threat}: \`${from.location.file}\` → \`${to.location.file}:${to.location.line}\``);
     }
     lines.push('');
   }

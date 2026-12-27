@@ -20,7 +20,9 @@ const cli = join(repoRoot, 'src', 'cli', 'index.ts');
 function guardlink(...args: string[]): { out: string; code: number } {
   try {
     const out = execFileSync('npx', ['tsx', cli, ...args], {
-      cwd: repoRoot, encoding: 'utf-8', stdio: ['ignore', 'pipe', 'pipe'],
+      // `paths --all --json` on this repository's own model is past execFileSync's 1 MiB default
+      // buffer; a truncated read would fail as bad JSON rather than as the assertion under test.
+      cwd: repoRoot, encoding: 'utf-8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024,
     });
     return { out, code: 0 };
   } catch (err) {

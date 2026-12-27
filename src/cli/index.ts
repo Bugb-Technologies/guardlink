@@ -61,7 +61,8 @@ import { findPrePrDrift } from '../init/pre-pr.js';
 import { findDefinitionsDiagnostics } from '../init/definitions-path.js';
 import { ensurePromptMd } from '../init/migrate.js';
 import { generateReport, generateMermaid, generateAgentReachReport } from '../report/index.js';
-import { diffModels, diffArtifactClaims, formatArtifactChange, formatDiff, formatDiffMarkdown, parseAtRef, getChangedFiles, readFileAtRef } from '../diff/index.js';
+import { diffModels, diffArtifactClaims, formatArtifactChange, formatDiff, formatDiffMarkdown, parseAtRef, getChangedFiles, getRenamedFiles, readFileAtRef } from '../diff/index.js';
+import { carriedClaimKeys } from '../diff/moves.js';
 import { findUnmitigatedPaths, classifyEndpoints } from '../paths/index.js';
 import { formatPaths, pathsPayload } from '../paths/format.js';
 import { generateSarif, isSarifProfile, SARIF_PROFILES, MITIGATED_RULE_ID, BOUNDARY_CLAIM_RULE_ID, AGENT_REACH_RULE_ID } from '../analyzer/index.js';
@@ -1477,8 +1478,9 @@ program
     }
 
     // Compute diff. The changed-file list lets the engine report an @entitles
-    // whose cited authorization code moved as stale (actor-entitlement §3.7).
-    const diff = diffModels(previous, current, { changedFiles: getChangedFiles(root, ref) });
+    // whose cited authorization code moved as stale (actor-entitlement §3.7);
+    // the renames let an exposure that only moved with its file stay one exposure.
+    const diff = diffModels(previous, current, { changedFiles: getChangedFiles(root, ref), renames: await getRenamedFiles(root, ref) });
 
     // Output
     if (opts.json) {
@@ -2114,7 +2116,9 @@ program
       try {
         const before = await parseAtRef(root, opts.since, project);
         const beforeKeys = new Set(relationRecords(before).map(r => r.key));
-        const added = relationRecords(model).filter(r => !beforeKeys.has(r.key));
+        // A claim whose file only moved is not one this change wrote (diff/moves.ts).
+        const carried = carriedClaimKeys(before, model, await getRenamedFiles(root, opts.since));
+        const added = relationRecords(model).filter(r => !beforeKeys.has(r.key) && !carried.has(r.key));
         only = new Set(added.map(r => r.key));
         threatsBefore = new Set(before.threats.map(threatSignature));
         artifactChanges = diffArtifactClaims(before, model);

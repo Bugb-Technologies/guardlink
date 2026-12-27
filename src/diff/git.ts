@@ -19,12 +19,14 @@
  */
 
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, rmSync, mkdirSync, symlinkSync } from 'node:fs';
-import { join } from 'node:path';
+import { mkdtempSync, writeFileSync, rmSync, mkdirSync, symlinkSync, statSync, readFileSync } from 'node:fs';
+import { join, resolve, sep } from 'node:path';
 import { tmpdir } from 'node:os';
 import { parseProject } from '../parser/index.js';
 import { isAgentConfigPath, SKIP_DIRS } from '../agentconfig/discover.js';
 import type { ThreatModel } from '../types/index.js';
+import type { MovedFile, Renames } from './moves.js';
+import { sameCodeAfterMove } from './module-code.js';
 
 /**
  * A git ref as a person types one: a sha, branch, tag, `HEAD~3`, `origin/main`,
@@ -164,6 +166,103 @@ export function getChangedFiles(root: string, ref: string): string[] {
   } catch {
     return [];
   }
+}
+
+/**
+ * Files that moved between `ref` and the working tree, relative to `root` like
+ * the model's locations: old path → where it went, and whether its code is the
+ * same code (diff/module-code.ts). A claim may follow its file across a move
+ * only through this map (see diff/moves.ts), so it holds nothing git or the
+ * bytes do not prove.
+ *
+ * Git's own answer first: `git diff -M` against the working tree, renames only
+ * (`R`). A copy (`C`), or a path that exists on both sides — two files swapped,
+ * a file moved with a new one written in its place — is never a rename here.
+ * Where git has nothing to say, because the new file is not tracked yet (a
+ * plain `mv` with nothing staged), the content is the proof: a deleted file and
+ * exactly one untracked file with the same bytes, and the reverse. Returns an
+ * empty map on any git failure: a move nobody could prove is reported as a
+ * removal plus an addition, as before.
+ *
+ * @exposes #diff to #cmd-injection [high] cwe:CWE-78 -- "Moved files are read from git. Technical: getRenamedFiles passes the caller's ref (a CLI, TUI, MCP or dashboard argument) to git diff -M; high, not critical, because the ref only ever reaches git as one argument of an argument array"
+ * @mitigates #diff against #cmd-injection using #input-sanitize -- "resolveCommit checks the ref's shape and resolves it to a sha first; a ref it refuses returns an empty map and runs nothing further"
+ * @mitigates #diff against #cmd-injection using #param-commands -- "git diff, ls-tree, ls-files, hash-object and show run through execFileSync with argument arrays and the resolved sha; paths come from git's own output"
+ * @exposes #diff to #path-traversal [medium] cwe:CWE-22 -- "Moved files are read from disk. Technical: getRenamedFiles reads each renamed file's new path from the working tree; medium because the path is one git itself reported for this work tree, never caller input"
+ * @mitigates #diff against #path-traversal using #path-validation -- "A path is read only when it resolves under root; git reports paths inside the work tree, and anything else is skipped and its move left unproven"
+ * @flows GitRef -> #diff via execFileSync -- "Ref input to git diff -M --name-status"
+ * @flows #diff -> RenameMap via return -- "Old path to the file it became, used to pair a moved claim with its old site"
+ */
+export async function getRenamedFiles(root: string, ref: string): Promise<Renames> {
+  const moves = new Map<string, string>();
+  let commit: string;
+  try {
+    commit = resolveCommit(root, ref);
+    // -z: NUL-separated, no quoting. Each record is status, then one path, or two for R and C.
+    const fields = git(root, ['-c', 'diff.renames=true', 'diff', '-M', '--relative', '--name-status', '-z', '--no-ext-diff', commit, '--'], 64 * 1024 * 1024).split('\0');
+    const deleted: string[] = [];
+    for (let i = 0; i < fields.length && fields[i]; ) {
+      const status = fields[i];
+      if (status.startsWith('R') || status.startsWith('C')) {
+        if (status.startsWith('R')) moves.set(fields[i + 1], fields[i + 2]);
+        i += 3;
+      } else {
+        if (status === 'D') deleted.push(fields[i + 1]);
+        i += 2;
+      }
+    }
+    if (deleted.length > 0) for (const [from, to] of untrackedMoves(root, commit, deleted)) moves.set(from, to);
+  } catch {
+    return new Map();
+  }
+  const rootAbs = resolve(root);
+  const renames = new Map<string, MovedFile>();
+  for (const [from, to] of moves) {
+    let sameCode = false;
+    try {
+      const abs = resolve(rootAbs, to);
+      if (abs.startsWith(rootAbs + sep)) {
+        const before = gitBytes(root, ['show', `${commit}:./${from}`], 64 * 1024 * 1024).toString('utf-8');
+        sameCode = await sameCodeAfterMove(from, before, to, readFileSync(abs, 'utf-8'), moves);
+      }
+    } catch {
+      // Unreadable on either side: the move stands, but no claim on the whole file follows it.
+    }
+    renames.set(from, { to, sameCode });
+  }
+  return renames;
+}
+
+/**
+ * Deleted files whose exact bytes reappear in exactly one untracked file.
+ * Sizes are compared first, so only an untracked file as long as a deleted one
+ * is hashed. `hash-object` without `-w` writes nothing to the repository.
+ */
+function untrackedMoves(root: string, commit: string, deleted: string[]): Map<string, string> {
+  const gone = new Set(deleted);
+  // <mode> SP <type> SP <object> SP+ <size> TAB <path>, relative to root as parseAtRef reads them.
+  const oldBlobs = git(root, ['ls-tree', '-r', '-l', '-z', commit], 512 * 1024 * 1024)
+    .split('\0').filter(Boolean).map(line => {
+      const tab = line.indexOf('\t');
+      const [, type, object, size] = line.slice(0, tab).split(/ +/);
+      return { type, object, size: Number(size), path: line.slice(tab + 1) };
+    }).filter(b => b.type === 'blob' && gone.has(b.path));
+  if (oldBlobs.length === 0) return new Map();
+  const sizes = new Set(oldBlobs.map(b => b.size));
+  const untracked = git(root, ['ls-files', '--others', '--exclude-standard', '-z'], 64 * 1024 * 1024).split('\0').filter(Boolean)
+    .filter(p => { try { return sizes.has(statSync(join(root, p)).size); } catch { return false; } });
+  if (untracked.length === 0) return new Map();
+  const hashes = git(root, ['hash-object', '--', ...untracked], 64 * 1024 * 1024).trim().split('\n');
+  const byHash = new Map<string, string[]>();
+  untracked.forEach((p, i) => byHash.set(hashes[i], [...(byHash.get(hashes[i]) ?? []), p]));
+  const oldByHash = new Map<string, string[]>();
+  for (const b of oldBlobs) oldByHash.set(b.object, [...(oldByHash.get(b.object) ?? []), b.path]);
+  const out = new Map<string, string>();
+  for (const [object, olds] of oldByHash) {
+    const news = byHash.get(object) ?? [];
+    // One on each side, or it is a copy (or several) and proves no move.
+    if (olds.length === 1 && news.length === 1) out.set(olds[0], news[0]);
+  }
+  return out;
 }
 
 /**

@@ -10,7 +10,7 @@
  */
 import { execFileSync } from 'node:child_process';
 import type { ThreatModel } from '../types/index.js';
-import { parseAtRef, getChangedFiles, diffModels, resolveCommit, REF_SHAPE } from '../diff/index.js';
+import { parseAtRef, getChangedFiles, getRenamedFiles, diffModels, resolveCommit, REF_SHAPE } from '../diff/index.js';
 import type { SinceInput } from './analytics.js';
 
 export type { SinceInput } from './analytics.js';
@@ -31,7 +31,7 @@ export async function loadSince(root: string, ref: string, project: string, curr
   if (!REF_SHAPE.test(ref)) throw new Error(`Not a git ref: ${ref}`);
   const before = await parseAtRef(root, ref, project);
   const changedFiles = getChangedFiles(root, ref);
-  const diff = diffModels(before, current, { changedFiles });
+  const diff = diffModels(before, current, { changedFiles, renames: await getRenamedFiles(root, ref) });
   const commit = resolveCommit(root, ref);
   const refDate = git(root, ['log', '-1', '--format=%cI', commit]);
   const commits = git(root, ['rev-list', '--count', `${commit}..HEAD`]);
