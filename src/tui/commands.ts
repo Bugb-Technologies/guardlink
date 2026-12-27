@@ -29,7 +29,7 @@ import { generateReport } from '../report/index.js';
 import { generateDashboardHTML } from '../dashboard/index.js';
 import { computeStats, computeSeverity, computeExposures } from '../dashboard/data.js';
 import { generateThreatReport, serializeModel, listThreatReports, loadThreatReportsForDashboard, FRAMEWORK_LABELS, FRAMEWORK_PROMPTS, buildUserMessage, buildProjectContext, extractCodeSnippets, type AnalysisFramework } from '../analyze/index.js';
-import { diffModels, formatDiff, parseAtRef, getChangedFiles } from '../diff/index.js';
+import { diffModels, formatDiff, parseAtRef, getChangedFiles, getRenamedFiles } from '../diff/index.js';
 import { findUnmitigatedPaths, classifyEndpoints } from '../paths/index.js';
 import { formatPaths } from '../paths/format.js';
 import { computeBlame, buildBlamePayload, formatBlameText } from '../blame/index.js';
@@ -1002,7 +1002,7 @@ export async function cmdDiff(args: string, ctx: TuiContext): Promise<void> {
     }
 
     // changedFiles lets the engine flag an @entitles whose cited authz code moved
-    const diff = diffModels(previous, current, { changedFiles: getChangedFiles(ctx.root, ref) });
+    const diff = diffModels(previous, current, { changedFiles: getChangedFiles(ctx.root, ref), renames: await getRenamedFiles(ctx.root, ref) });
     const output = formatDiff(diff);
     console.log('');
     // Indent each line

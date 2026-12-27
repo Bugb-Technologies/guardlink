@@ -93,7 +93,9 @@ issues; adding `--strict` blocks the build on unmitigated exposures, reproduced
 exploits, unqualified acceptances, drifted anchors, parse errors and stale
 mitigation or acceptance claims. Severity and path filters let teams adopt the
 gate in stages. `guardlink diff origin/main --fail-on-new` can block new
-unmitigated exposures.
+unmitigated exposures. An exposure in a file that only moved is not new: it
+follows a rename git reports (or identical bytes) when its code, controls and
+severity are unchanged, and the diff lists it as moved.
 
 `guardlink verify` records hashes of the code associated with reviewed claims.
 A matching hash is **verified**; a changed hash is **stale**; a claim without a

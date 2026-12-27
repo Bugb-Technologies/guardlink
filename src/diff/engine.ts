@@ -31,6 +31,7 @@ import type {
 import { findUnmitigatedExposures, normalizeRef } from '../parser/coverage.js';
 import { citationMatchesFile } from '../parser/citation.js';
 import { findUnentitledReaches, reachKey as reachKeyIn } from '../parser/reach.js';
+import { matchExposures, type Renames } from './moves.js';
 
 // ─── Delta types ─────────────────────────────────────────────────────
 
@@ -75,6 +76,13 @@ export interface ThreatModelDiff {
 
   /** Risk-relevant: previously unmitigated exposures now resolved */
   resolvedExposures: ThreatModelExposure[];
+
+  /**
+   * Unmitigated exposures that moved with their file and are otherwise
+   * unchanged (diff/moves.ts): neither new nor resolved. Empty unless the
+   * caller supplied `renames`.
+   */
+  movedExposures: { from: ThreatModelExposure; to: ThreatModelExposure }[];
 
   /**
    * Risk-relevant: reaches no cited @entitles covers after the change that were
@@ -138,6 +146,13 @@ export interface DiffOptions {
    * `git diff --name-only <ref>`). Used only to compute `staleEntitlements`.
    */
   changedFiles?: Iterable<string>;
+  /**
+   * Files renamed between the two revisions, old path → new path (from
+   * `getRenamedFiles`). An unmitigated exposure follows its file only through
+   * this map and only under the rules in diff/moves.ts; without it a move is a
+   * resolved exposure plus a new one.
+   */
+  renames?: Renames;
 }
 
 export interface DiffSummary {
@@ -206,11 +221,13 @@ export function diffModels(before: ThreatModel, after: ThreatModel, options: Dif
   // change" for a state change it cannot see. `exposureKey` keeps its pair
   // identity for the exposures diff itself, where re-anchoring an annotation
   // should not read as a remove plus an add.
-  const beforeKeys = new Set(beforeUnmitigated.map(e => unmitigatedKey(e)));
-  const afterKeys = new Set(afterUnmitigated.map(e => unmitigatedKey(e)));
-
-  const newUnmitigatedExposures = afterUnmitigated.filter(e => !beforeKeys.has(unmitigatedKey(e)));
-  const resolvedExposures = beforeUnmitigated.filter(e => !afterKeys.has(unmitigatedKey(e)));
+  //
+  // Matched one to one, so a second exposure written at a site that already
+  // had one is new; and across a rename only under the rules in moves.ts, so a
+  // file that only moved is not one exposure resolved and one introduced.
+  const match = matchExposures(before, after, beforeUnmitigated, afterUnmitigated, unmitigatedKey, options.renames);
+  const newUnmitigatedExposures = match.added;
+  const resolvedExposures = match.removed;
 
   const staleEntitlements = findStaleEntitlements(after, options.changedFiles);
 
@@ -238,6 +255,7 @@ export function diffModels(before: ThreatModel, after: ThreatModel, options: Dif
     assets, threats, controls, actors, mitigations, exposures, confirmed, verified, acceptances, entitlements, reaches, effects, gates, tickets, artifacts, flows, boundaries, transfers,
     newUnmitigatedExposures,
     resolvedExposures,
+    movedExposures: match.moved,
     newUnentitledReaches,
     staleEntitlements,
     agentConfig,
@@ -475,6 +493,7 @@ function exposureKey(e: ThreatModelExposure): string {
  * an inline annotation — and the file:line when there is not, so lines inserted
  * above an unchanged exposure do not turn it into a new one plus a resolved one.
  * Both sides are parsed with anchors, so the two keys are built the same way.
+ * The file is in the key; a move is paired separately (moves.ts).
  */
 function unmitigatedKey(e: ThreatModelExposure): string {
   const symbol = e.location.parent_symbol ?? e.location.anchor?.symbol;

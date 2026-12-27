@@ -82,7 +82,7 @@ import { generateSarif, SARIF_PROFILES } from '../analyzer/index.js';
 import { readHypotheses } from '../hypothesis/index.js';
 import { generateReport, generateAgentReachReport } from '../report/index.js';
 import { generateDashboardHTML, generateThreatGraph } from '../dashboard/index.js';
-import { diffModels, parseAtRef } from '../diff/index.js';
+import { diffModels, parseAtRef, getRenamedFiles } from '../diff/index.js';
 import { findUnmitigatedPaths, classifyEndpoints } from '../paths/index.js';
 import { pathsPayload } from '../paths/format.js';
 import { lookup } from './lookup.js';
@@ -1118,7 +1118,7 @@ export function createServer(): McpServer {
   // ── Tool: guardlink_diff ──
   /**
    * @agents #mcp-agent to guardlink_diff on #diff -- "Compares the current model with the model at a client-supplied git ref"
-   * @effects execute on #diff -- "parseAtRef runs git at the client-supplied ref and extracts that revision into a temp directory"
+   * @effects execute on #diff -- "parseAtRef runs git at the client-supplied ref and extracts that revision into a temp directory; getRenamedFiles runs git diff -M against the same ref"
    * @audit #diff -- "No confirmation step before git runs; the ref is the agent's argument"
    */
   registerTool(
@@ -1134,7 +1134,8 @@ export function createServer(): McpServer {
       try {
         const { model: current } = await getModel(root);
         const previous = await parseAtRef(root, ref, 'unknown');
-        const diff = diffModels(previous, current);
+        // The renames `guardlink diff` reads, so the tool and the CI gate agree about a moved file.
+        const diff = diffModels(previous, current, { renames: await getRenamedFiles(root, ref) });
         return {
           content: [{ type: 'text', text: JSON.stringify(diff, null, 2) }],
         };
