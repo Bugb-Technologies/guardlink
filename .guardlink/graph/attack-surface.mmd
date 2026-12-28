@@ -1,6 +1,6 @@
 %% GENERATED FILE — do not edit. Regenerate with: guardlink artifacts .
 %% artifact:        attack-surface.mmd
-%% annotation_hash: sha256-v3:4ef96a551e86f34a29690ba381b616ad5db3663b2499deb932b8566df474a84e
+%% annotation_hash: sha256-v3:fa990b75eaadc7b55e67c383ad7b495f372fce47fa68aa9649a34958cdd9036c
 %% generator:       guardlink@2.10.0
 %% ---
 %% This diagram is derived from the annotations in this repository. If
@@ -142,9 +142,9 @@ graph TB
   end
   subgraph A_diff["GuardLink.Diff · ✅ 100% covered"]
     direction TB
-    E80["✅ Command_Injection ×3"]:::sev_high
+    E80["✅ Command_Injection ×4"]:::sev_high
     E81["✅ Arbitrary_File_Write"]:::sev_med
-    E82["✅ Path_Traversal ×2"]:::sev_med
+    E82["✅ Path_Traversal ×3"]:::sev_med
   end
   subgraph A_gate["GuardLink.Gate · ✅ 100% covered"]
     direction TB

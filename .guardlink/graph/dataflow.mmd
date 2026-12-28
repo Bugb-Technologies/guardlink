@@ -1,6 +1,6 @@
 %% GENERATED FILE — do not edit. Regenerate with: guardlink artifacts .
 %% artifact:        dataflow.mmd
-%% annotation_hash: sha256-v3:4ef96a551e86f34a29690ba381b616ad5db3663b2499deb932b8566df474a84e
+%% annotation_hash: sha256-v3:fa990b75eaadc7b55e67c383ad7b495f372fce47fa68aa9649a34958cdd9036c
 %% generator:       guardlink@2.10.0
 %% ---
 %% This diagram is derived from the annotations in this repository. If
@@ -9,7 +9,7 @@
 %% When it was generated and at which commit: ask git. Those move for reasons
 %% unrelated to the diagram, so they are reported at emission time, not stored.
 %% ---
-%% DRAWS, BUT IS TOO BIG TO READ. dataflow.mmd is 85 nodes / 247 edges, past the 12 / 16 legibility budget (85 nodes against 12, 247 edges against 16).
+%% DRAWS, BUT IS TOO BIG TO READ. dataflow.mmd is 86 nodes / 248 edges, past the 12 / 16 legibility budget (86 nodes against 12, 248 edges against 16).
 %% 12 nodes and 16 edges is what fits a dashboard diagram panel at its
 %% label size; past it a layered layout grows taller than the panel and
 %% fitting it shrinks the labels below reading size. Mermaid will draw this
@@ -111,6 +111,7 @@ graph LR
   artifactdeclaration["🧩 ArtifactDeclaration"]
   tempdir["🧩 TempDir"]
   changedfilelist["🧩 ChangedFileList"]
+  renamemap["🧩 RenameMap"]
   init["🧩 GuardLink.Init · internal"]
   projectroot["🧩 ProjectRoot"]
   agentfiles["🧩 AgentFiles"]
@@ -265,6 +266,7 @@ graph LR
   diff -- "🗄️ writeFileSync" --> tempdir
   diff -- "📡 parseProject" --> threatmodel
   diff -- "📡 return" --> changedfilelist
+  diff -- "📡 return" --> renamemap
   gitref -- "📡 parseAtRef" --> diff
   threatmodel -- "📡 runGate" --> gate
   gate -- "📡 buildGateFollowUp" --> agentprompt

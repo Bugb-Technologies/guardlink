@@ -5,7 +5,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## \[Unreleased\]
 
-## \[2.10.0\] - 2026-12-26
+## \[2.10.0\] - 2026-12-28
 
 ### Upgrading
 
@@ -29,6 +29,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - **A control on one route no longer covers the route beside it.** In sidecars, `symbol:router.get` is the same name for every Express route in a file and names no declaration, so all of them were read as one place. A new route with a high exposure was reported as "no unmitigated exposures" because two older routes had a control for the same threat. Each claim is now placed at the route its `line:` is on. The same goes for a method name that two classes in one file share. Anchors, hashes and claim keys do not change. See SPEC §3.6.1.
+- **A file that only moved no longer reads as a new exposure.** `guardlink diff` and `lint --since` treated every claim in a renamed file as newly written, so a pull request that only moved a file could be blocked. A claim now follows its file when the code and the controls at it are unchanged. `diff --json` lists these in a new `movedExposures` field.
 - **`--cursor` opens the renamed app on macOS.** New installs are `Grok Build.app`, so `open -a Cursor` found nothing. GuardLink tries the new name first and then `Cursor`.
 - **A control applied per handler no longer covers, from another file, the handler that skips it.** A file with `@mitigates` for a pair on `create_class` and `update_class` and an `@exposes` on `delete_class` had the exposure covered by the same control's `@mitigates` in `auth.py`, so a missing role check left the open list. When every same-pair `@mitigates` in the exposure's file sits at another handler, a claim from another file no longer covers it. A `@mitigates` inside the exposure's own handler, or in the file's module header, keeps the old reading. Measured on 32 corpora: 33 exposures re-open, each one read and right; this repository is unchanged. See SPEC §3.6.1.
 - **A reproduced flaw no longer marks every exposure of its threat confirmed.** `guardlink hypothesis list` showed an untested IDOR as confirmed because an IDOR on the same asset was reproduced in another handler or another file. A `@confirmed` now reaches an exposure by the coverage rule's place test plus the acceptance's same-file rule, in the hypothesis states, the MCP lookup and the dashboard alike. See SPEC §3.6.1.

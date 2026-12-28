@@ -240,9 +240,13 @@ export function claimText(rec: Rec): string {
   }
 }
 
-function baseKey(rec: Rec, scheme: Scheme): string {
+/** How a record's file is read for its key: as written, unless a caller maps it (a renamed file, read at its new path). */
+type FileOf = (file: string) => string;
+const asWritten: FileOf = file => file;
+
+function baseKey(rec: Rec, scheme: Scheme, fileOf: FileOf = asWritten): string {
   const [verb, r] = rec;
-  const parts = [verb, ...identity(rec, scheme), identityDescription(rec, scheme), f(r.location.file)];
+  const parts = [verb, ...identity(rec, scheme), identityDescription(rec, scheme), f(fileOf(r.location.file))];
   return createHash('sha256').update(parts.join(FIELD_SEP)).digest('hex');
 }
 
@@ -291,12 +295,12 @@ export const CLAIM_KEY_PATTERN = /^[0-9a-f]{64}:\d+$/;
 export const isClaimKey = (v: string): boolean => CLAIM_KEY_PATTERN.test(v);
 
 /** Full keys (`<digest>:<ordinal>`) for every record under one scheme. */
-function keysFor(recs: Rec[], scheme: Scheme): Map<Rec, string> {
+function keysFor(recs: Rec[], scheme: Scheme, fileOf: FileOf = asWritten): Map<Rec, string> {
   // Ordinals in document order: group by base key, sort each group by position.
   const groups = new Map<string, Rec[]>();
   const bases = new Map<Rec, string>();
   for (const rec of recs) {
-    const base = baseKey(rec, scheme);
+    const base = baseKey(rec, scheme, fileOf);
     bases.set(rec, base);
     const g = groups.get(base);
     if (g) g.push(rec); else groups.set(base, [rec]);
@@ -309,16 +313,23 @@ function keysFor(recs: Rec[], scheme: Scheme): Map<Rec, string> {
   return keys;
 }
 
-/** Every relationship record with its stable key, in model order. */
-export function relationRecords(model: ThreatModel): ClaimSource[] {
+/**
+ * Every relationship record with its stable key, in model order.
+ *
+ * `fileOf` keys each record as if its file were the path it returns, while the
+ * location stays as written. `lint --since` passes the base model's renames
+ * here, so a claim whose file moved keys the same as it does after the move
+ * (diff/moves.ts says when the two may then be treated as one claim).
+ */
+export function relationRecords(model: ThreatModel, fileOf: FileOf = asWritten): ClaimSource[] {
   const recs = allRecords(model);
-  const keys = keysFor(recs, 3);
+  const keys = keysFor(recs, 3, fileOf);
   // An earlier key is computed over the whole set, not per claim: dropping a
   // pointer ref can merge two claims into one digest group and shift the
   // ordinal of a claim that carries no pointer at all, so whether a claim
   // re-keyed is only known by comparing full keys.
-  const v1 = keysFor(recs, 1);
-  const v2 = keysFor(recs, 2);
+  const v1 = keysFor(recs, 1, fileOf);
+  const v2 = keysFor(recs, 2, fileOf);
   return recs.map(rec => {
     const key = keys.get(rec)!;
     const k1 = v1.get(rec)!;
