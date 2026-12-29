@@ -58,6 +58,11 @@ export function handlerScope(location: SourceLocation): HandlerScope | null {
  * covered the vulnerable branch's `@exposes`. The statement puts the sidecar
  * claim where the equivalent inline comment would put it.
  *
+ * A `symbol:` that names no declaration leaves the anchor on the file, though
+ * the author did name a place: `symbol:router.get line:24` is the route
+ * registered on line 24. Its statement is then the site on its own. A sidecar
+ * with no `symbol:` never gets a statement, so it stays file-level (§3.6.1).
+ *
  * Coverage only. Route attribution (§3.6.2) keeps asking which HANDLER a claim
  * is on, which a statement inside it does not change, so it reads
  * `handlerScope` directly.
@@ -65,8 +70,9 @@ export function handlerScope(location: SourceLocation): HandlerScope | null {
 export function coverageSite(location: SourceLocation): HandlerScope | null {
   const scope = handlerScope(location);
   const st = location.statement;
-  if (!scope || !st) return scope;
-  return { ...scope, start_line: st.start_line, end_line: st.end_line };
+  if (!st) return scope;
+  const at = scope ?? { file: location.file, symbol: null };
+  return { ...at, start_line: st.start_line, end_line: st.end_line };
 }
 
 /**

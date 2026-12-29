@@ -142,7 +142,7 @@ export function resolveAnchor(root: Node, language: string, lines: string[], lin
 }
 
 /** Node types that hold a list of statements: a statement is a direct child of one of these. */
-const STATEMENT_LIST = /block|body|suite|compound_statement/;
+const STATEMENT_LIST = /block|body|suite|compound_statement|statement_list|^statements$/;
 
 /**
  * External mode: the statement a sidecar's `line:` names inside the symbol its
@@ -152,19 +152,33 @@ const STATEMENT_LIST = /block|body|suite|compound_statement/;
  * then the claim is about the symbol as a whole.
  *
  * The statement list is found by type name (`block`, `statement_block`,
- * `body_statement`, `compound_statement`, `suite`, …) because a list such as
+ * `body_statement`, `compound_statement`, `suite`, Go's `statement_list`, …) because a list such as
  * Python's `block` starts on the row of its first statement, so "outermost node
  * starting on this line" alone would widen the first statement to the whole body.
  */
 export function statementAt(root: Node, lines: string[], line: number, within: Anchor): { start_line: number; end_line: number } | null {
   if (!(within.start_line < line && line <= within.end_line)) return null;
+  let n = firstNodeOn(root, lines, line);
+  if (!n) return null;
+  while (n.parent && !STATEMENT_LIST.test(n.parent.type) && n.parent.startPosition.row === line - 1) n = n.parent;
+  // Still inside the symbol, and not the symbol itself.
+  const start = n.startPosition.row + 1;
+  const end = n.endPosition.row + 1;
+  if (start <= within.start_line || end > within.end_line) return null;
+  return { start_line: start, end_line: end };
+}
+
+/**
+ * The first node that STARTS on the line: a keyword token (`try`, `if`) stands
+ * for the statement it opens, which starts where it does; `} catch (e) {`
+ * begins with the closing brace of the try block — a token of the statement
+ * above — so the scan moves on to the `catch` clause the line introduces.
+ * Null for a line that is blank, holds only a comment, or opens nothing.
+ */
+function firstNodeOn(root: Node, lines: string[], line: number): Node | null {
   const text = lines[line - 1];
   if (text === undefined || text.trim() === '') return null;
   const row = line - 1;
-  // The first node that STARTS on the line: a keyword token (`try`, `if`) stands
-  // for the statement it opens, which starts where it does; `} catch (e) {`
-  // begins with the closing brace of the try block — a token of the statement
-  // above — so the scan moves on to the `catch` clause the line introduces.
   let n: Node | null = null;
   for (let column = text.search(/\S/); column < text.length && !n; column++) {
     if (text[column] === ' ' || text[column] === '\t') continue;
@@ -174,17 +188,30 @@ export function statementAt(root: Node, lines: string[], line: number, within: A
     if (at.isNamed) n = at;
     else if (opens(at.parent)) n = at.parent;
   }
-  if (!n || isCommentType(n.type)) return null;
-  while (n.parent && !STATEMENT_LIST.test(n.parent.type) && n.parent.startPosition.row === row) n = n.parent;
-  // Still inside the symbol, and not the symbol itself.
-  const start = n.startPosition.row + 1;
-  const end = n.endPosition.row + 1;
-  if (start <= within.start_line || end > within.end_line) return null;
-  return { start_line: start, end_line: end };
+  return n && !isCommentType(n.type) ? n : null;
 }
 
-/** External mode: the declaration named `name`, searched top-down, first match. */
-export function findNamed(root: Node, name: string): Anchor | null {
+/**
+ * External mode: the whole statement a sidecar's `line:` sits in, for a
+ * `symbol:` that is not a declaration. Express, Koa, Fastify and Go routers
+ * register handlers as calls, so authors write `symbol:router.get` — one name
+ * for every route in the file, and the name of none of them. The line is then
+ * the only thing that says which route a claim is about.
+ *
+ * Unlike `statementAt` it climbs past the row the line starts on, so a line on
+ * a middleware argument names the whole registration it guards rather than the
+ * argument alone.
+ */
+export function statementAround(root: Node, lines: string[], line: number): { start_line: number; end_line: number } | null {
+  let n = firstNodeOn(root, lines, line);
+  if (!n) return null;
+  while (n.parent && n.parent.parent && !STATEMENT_LIST.test(n.parent.type)) n = n.parent;
+  if (!n.parent) return null;
+  return { start_line: n.startPosition.row + 1, end_line: n.endPosition.row + 1 };
+}
+
+/** The declarations named `name`, top-down, each with the wrapper (a decorator, an `export`) it sits in. */
+function* declarationsNamed(root: Node, name: string): Generator<{ target: Node; wrapper: Node }> {
   const stack: Node[] = [root];
   while (stack.length > 0) {
     const node = stack.shift()!;
@@ -195,9 +222,30 @@ export function findNamed(root: Node, name: string): Anchor | null {
         const inner = target.childForFieldName(field);
         if (inner) { target = inner; break; }
       }
-      if (target.childForFieldName('name')?.text === name) return symbolAnchor(target, name);
+      if (target.childForFieldName('name')?.text === name) yield { target, wrapper: child };
       stack.push(child);
     }
+  }
+}
+
+/** External mode: the declaration named `name`, searched top-down, first match. */
+export function findNamed(root: Node, name: string): Anchor | null {
+  for (const { target } of declarationsNamed(root, name)) return symbolAnchor(target, name);
+  return null;
+}
+
+/**
+ * External mode: where a claim sits when `symbol:` names more than one
+ * declaration — `get` on two resource classes — and `line:` lies in one that
+ * `findNamed` did not pick: the statement on that line, or that whole
+ * declaration. Null when no declaration of the name holds the line, which is
+ * what a line number that has drifted looks like.
+ */
+export function namesakeAt(root: Node, lines: string[], name: string, line: number): { start_line: number; end_line: number } | null {
+  for (const { target, wrapper } of declarationsNamed(root, name)) {
+    if (wrapper.startPosition.row + 1 > line || line > wrapper.endPosition.row + 1) continue;
+    const whole = { start_line: target.startPosition.row + 1, end_line: target.endPosition.row + 1 };
+    return statementAt(root, lines, line, symbolAnchor(target, name)) ?? whole;
   }
   return null;
 }

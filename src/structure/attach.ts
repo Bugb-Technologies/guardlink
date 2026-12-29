@@ -12,6 +12,7 @@
  * @exposes #parser to #dos [low] cwe:CWE-400 -- "One structure parse per annotated file"
  * @mitigates #parser against #dos using #resource-limits -- "Only files that carry annotations are parsed, once each, and the tree is released immediately"
  * @flows SourceFiles -> #parser via attachAnchors -- "Annotated files re-read for structure"
+ * @comment -- "A sidecar whose symbol: names no declaration (router.get), or names several, is sited at the statement or declaration its line: is in, so one route's control never answers for the route beside it"
  * @comment -- "A sidecar whose line: points inside its symbol: also gets location.statement (SPEC §3.6.1), read only by coverage; the anchor stays on the symbol so no existing verification or anchor hash moves"
  * @comment -- "A file that cannot be read or cannot be parsed nulls that file's anchors and warns once; it never fails the parse, because one pathological file must not take down every command in the repository"
  */
@@ -85,8 +86,18 @@ export async function attachAnchors(root: string, annotations: Annotation[]): Pr
           // handler, as an inline comment above that statement would. Recorded
           // beside the anchor, not in it, so the anchor hash and verification of
           // every existing sidecar claim stay exactly as they were.
-          if (named) {
-            const statement = structure.statementAt(a.location.line, named);
+          //
+          // A `symbol:` can also name no single place: `router.get` is every
+          // route in the file and no declaration at all, and `get` can be a
+          // method of two classes. Every such claim used to share one site, so a
+          // control on one route answered for the route beside it. The line says
+          // which one is meant, so the claim is sited there.
+          const { parent_symbol: symbol, line } = a.location;
+          if (symbol) {
+            const holds = named && named.start_line <= line && line <= named.end_line;
+            const statement = !named ? structure.statementAround(line)
+              : holds ? structure.statementAt(line, named)
+                : structure.namesakeAt(symbol, line);
             if (statement) a.location.statement = statement;
           }
         }

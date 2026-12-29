@@ -74,6 +74,8 @@ export interface SourceLocation {
    * Sidecar claims only (SPEC §3.6.1): the statement a `@source … line:N
    * symbol:S` block points at when line N lies inside S's body rather than on
    * its first line — the place inside the handler the author put the claim.
+   * Also set when S is not one declaration (`router.get`, or a method name two
+   * classes share): the statement or declaration line N is in.
    * Absent otherwise. Coverage sites the claim here; the anchor, its hash and
    * route attribution stay on the symbol. Not part of any hash.
    */

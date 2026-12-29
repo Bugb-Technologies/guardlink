@@ -1,6 +1,6 @@
 {
   "name": "guardlink",
-  "version": "2.9.0",
+  "version": "2.10.0",
   "description": "Keep your threat model next to your code, so your coding agent reads it and keeps it up to date. Works with Claude Code, Codex and Cursor.",
   "mcpName": "io.github.Bugb-Technologies/guardlink",
   "type": "module",

@@ -12,7 +12,7 @@
  * break mitigated.
  */
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseProject } from '../src/parser/parse-project.js';
@@ -150,6 +150,127 @@ describe('coverage that must survive: no crying wolf', () => {
   });
 });
 
+/**
+ * Seen in a recorded coding session on an Express app: `symbol:router.get`
+ * names every route in the file and no declaration, so three routes shared one
+ * file-level site and the controls on two of them covered the high exposure on
+ * the third. `validate` said "no unmitigated exposures" about a real leak.
+ */
+describe('a symbol: that names no single declaration', () => {
+  const ROUTES = `import { Router } from 'express';
+
+const router = Router();
+
+router.get('/invoices', (req, res) => {
+  res.json(list(req.user));
+});
+
+router.get('/invoices/:id', (req, res) => {
+  if (!canRead(req.user, req.params.id)) return res.sendStatus(403);
+  res.json(find(req.params.id));
+});
+
+router.get(
+  '/invoices/:id/export',
+  requireFinance,
+  (req, res) => {
+    res.send(toCsv(find(req.params.id)));
+  },
+);
+
+export default router;
+`;
+  const LEAK = '@exposes #invoices to #leak [high] cwe:CWE-862 -- "Anyone can download the bank details"';
+  const GUARD = '@mitigates #invoices against #leak using #check -- "The bank details are left out"';
+  const DEFS = `// @asset App.Invoices (#invoices) -- "Invoices"
+// @threat Bank_Leak (#leak) [high] -- "Bank details reach the wrong person"
+// @control Check (#check) -- "Checks who is asking"
+export {};
+`;
+  const project = async (file: string, src: string, gal: string): Promise<ThreatModel> => {
+    const root = mkdtempSync(join(tmpdir(), 'gl-routes-'));
+    roots.push(root);
+    mkdirSync(join(root, '.guardlink', 'annotations'), { recursive: true });
+    writeFileSync(join(root, '.guardlink', 'definitions.ts'), DEFS);
+    writeFileSync(join(root, file), src);
+    writeFileSync(join(root, '.guardlink', 'annotations', `${file}.gal`), gal);
+    return (await parseProject({ root, project: 'routes' })).model;
+  };
+  const at = (file: string, line: number, symbol: string, claim: string) => `@source file:${file} line:${line}${symbol ? ` symbol:${symbol}` : ''}\n${claim}\n`;
+  const openLines = (m: ThreatModel) => findUnmitigatedExposures(m).map(e => e.location.line);
+
+  it('a control on one route does not cover the route beside it', async () => {
+    const m = await project('invoices.js', ROUTES,
+      at('invoices.js', 5, 'router.get', GUARD) + at('invoices.js', 9, 'router.get', GUARD) + at('invoices.js', 14, 'router.get', LEAK));
+    expect(openLines(m)).toEqual([14]);
+    expect(m.exposures[0].location.statement).toEqual({ start_line: 14, end_line: 20 });
+    // Coverage only: the anchor, and so its hash and verification, stay as they were.
+    expect(m.exposures[0].location.anchor).toMatchObject({ scope: 'file', symbol: null });
+  });
+
+  it('a control on the same route covers it, on its first line or its middleware', async () => {
+    for (const line of [14, 16]) {
+      const m = await project('invoices.js', ROUTES, at('invoices.js', 14, 'router.get', LEAK) + at('invoices.js', line, 'router.get', GUARD));
+      expect(openLines(m)).toEqual([]);
+    }
+  });
+
+  it('a control on the route covers an exposure inside its handler, and not the other way round', async () => {
+    const inside = await project('invoices.js', ROUTES, at('invoices.js', 11, 'router.get', LEAK) + at('invoices.js', 9, 'router.get', GUARD));
+    expect(openLines(inside)).toEqual([]);
+    const outside = await project('invoices.js', ROUTES, at('invoices.js', 9, 'router.get', LEAK) + at('invoices.js', 10, 'router.get', GUARD));
+    expect(openLines(outside)).toEqual([9]);
+  });
+
+  it('a sidecar with no symbol:, or a line that opens nothing, stays file-level and covers', async () => {
+    for (const [line, symbol] of [[5, ''], [4, 'router.get'], [99, 'router.get']] as const) {
+      const m = await project('invoices.js', ROUTES, at('invoices.js', 14, 'router.get', LEAK) + at('invoices.js', line, symbol, GUARD));
+      expect(openLines(m)).toEqual([]);
+    }
+  });
+
+  it('a file whose first line is the statement is not read as the whole file', async () => {
+    const src = "app.get('/a', a);\napp.get('/b', b);\n";
+    const m = await project('two.js', src, at('two.js', 1, 'app.get', GUARD) + at('two.js', 2, 'app.get', LEAK));
+    expect(openLines(m)).toEqual([2]);
+  });
+
+  it('Go routes registered inside one function are separate places too', async () => {
+    const src = 'package main\n\nfunc routes(r *gin.Engine) {\n\tr.GET("/a", listA)\n\tr.GET("/b", exportB)\n}\n';
+    const m = await project('routes.go', src, at('routes.go', 4, 'r.GET', GUARD) + at('routes.go', 5, 'r.GET', LEAK));
+    expect(openLines(m)).toEqual([5]);
+  });
+
+  describe('one name, two declarations', () => {
+    const VIEWS = `class InvoiceList(Resource):
+    def get(self):
+        return visible(current_user)
+
+class InvoiceExport(Resource):
+    def get(self, id):
+        row = find(id)
+        return csv(row)
+`;
+    it('a control on one get does not cover the get of the class beside it', async () => {
+      for (const line of [6, 7]) {
+        const m = await project('views.py', VIEWS, at('views.py', 2, 'get', GUARD) + at('views.py', line, 'get', LEAK));
+        expect(openLines(m)).toEqual([line]);
+      }
+    });
+
+    it('a control on that same get covers it', async () => {
+      const m = await project('views.py', VIEWS, at('views.py', 6, 'get', GUARD) + at('views.py', 7, 'get', LEAK));
+      expect(openLines(m)).toEqual([]);
+    });
+
+    it('a line that drifted out of every declaration of the name stays on the symbol', async () => {
+      const m = await project('views.py', VIEWS, at('views.py', 2, 'get', GUARD) + at('views.py', 4, 'get', LEAK));
+      expect(m.exposures[0].location.statement).toBeUndefined();
+      expect(openLines(m)).toEqual([]);
+    });
+  });
+});
+
 describe('statementAt (structure layer)', () => {
   const site = async (file: string, content: string, symbol: string, line: number) => {
     const s = await parseStructure(file, content);
@@ -161,6 +282,11 @@ describe('statementAt (structure layer)', () => {
     expect(await site('f.py', py, 'f', 2)).toEqual({ start_line: 2, end_line: 2 });
     expect(await site('f.py', py, 'f', 1)).toBeNull();
     expect(await site('f.py', py, 'f', 9)).toBeNull();
+  });
+
+  it('does not widen the first statement of a Go function to the whole body', async () => {
+    const go = 'package main\n\nfunc f() {\n\ta()\n\tb()\n}\n';
+    expect(await site('f.go', go, 'f', 4)).toEqual({ start_line: 4, end_line: 4 });
   });
 
   it('reads `} catch (e) {` as the catch clause, not the brace before it', async () => {

@@ -5,12 +5,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## \[Unreleased\]
 
+## \[2.10.0\] - 2026-12-28
+
 ### Upgrading
 
+- **Regenerate committed artifacts after upgrading** with `guardlink artifacts .` so their generator stamps match 2.10.0.
+- **`validate`, `ci` and `diff` can list exposures they used to call covered**, in repositories that keep annotations in `.gal` sidecars (see Fixed). Each one is a route or method whose only control sits on a different route or method. Annotate the real control on it, or fix it.
 - **`agent_config_hash` moves in a repository with `.cursor/` configuration**, because the `cursor` table is now `2026-12` and reads one more file. Run `guardlink sync` and `guardlink artifacts .` after upgrading. A repository with `.cursor/permissions.json` will list new unentitled reaches.
 - **`validate`, `ci`, `diff`, SARIF, MCP and the dashboard can list exposures they used to call covered** (see Fixed). Each one is on a handler whose file applies the same asset and threat's control to other handlers but not to it, while a `@mitigates` for the pair sits in another file. Annotate the real control on it, or fix it.
 - **Fewer exposures read as confirmed** in `guardlink hypothesis list`, SARIF's `guardlink/hypothesis`, the MCP lookup and the dashboard: a `@confirmed` now confirms only the exposure it is sited beside. The others read untested until they are tested. Every `@confirmed` is still reported, and still fails `ci`.
-
 - **The dashboard counts fewer exposures** where a `@confirmed` sits beside its `@exposes` (see Fixed). Nothing closed: the pair was counted twice.
 - **`guardlink lookup "agent config"` returns a row per hook or task as well as per capability**, and every row carries `kind` (`capability` or `automatic`). A consumer that read each row as a capability should filter on it.
 - **SARIF text for `@confirmed` results changed** ("Threat marked @confirmed exploitable"). Rule ids, levels and fingerprints did not.
@@ -28,6 +31,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **A control on one route no longer covers the route beside it.** In sidecars, `symbol:router.get` is the same name for every Express route in a file and names no declaration, so all of them were read as one place. A new route with a high exposure was reported as "no unmitigated exposures" because two older routes had a control for the same threat. Each claim is now placed at the route its `line:` is on. The same goes for a method name that two classes in one file share. Anchors, hashes and claim keys do not change. See SPEC §3.6.1.
+- **A file that only moved no longer reads as a new exposure.** `guardlink diff` and `lint --since` treated every claim in a renamed file as newly written, so a pull request that only moved a file could be blocked. A claim now follows its file when the code and the controls at it are unchanged. `diff --json` lists these in a new `movedExposures` field.
 - **The dashboard counts an exposure and its `@confirmed` once.** One `@exposes` with a `@confirmed` beside it read "2 of 2 exposures are open" where `guardlink ci` counts one. The headline, the severity, owner, file and asset counts, the matrix and the diagrams now read one confirmed exposure, at the worse of the two severities. The Exposures table still lists both lines, and a `@confirmed` with no `@exposes` beside it still counts on its own.
 - **A `@confirmed` typed by hand is no longer called proven.** The dashboard, `status`, `ci`, `report`, `estate`, `merge` and SARIF said "proven exploitable", "reproduced" or "not a false positive" for a line anybody can write. They now say it is marked `@confirmed` in the code, and the dashboard says "proven by a test" only when the hypothesis ledger holds the result. Every gate still blocks on both.
 - **A threat name with an apostrophe says what is wrong.** The grammar refuses `Someone else's invoice`, and the error pointed at the `#id`, which was fine. It now names the apostrophe and shows a rewording, and the lint fix, the prompts, the agent block and the reference say so where they ask for plain words.
