@@ -3,7 +3,7 @@
 **Version:** 1.0.0  
 **Status:** Release  
 **License:** CC-BY-4.0 (specification text), MIT (reference implementations and conformance tests)  
-**Authors:** BugB Technologies  
+**Authors:** Bugb Technologies  
 **Heritage:** Builds on the original [ThreatSpec project](https://github.com/threatspec/threatspec) (2015–2020)
 
 ---
@@ -2781,7 +2781,7 @@ resource "aws_security_group" "api" {
 
 GuardLink builds on the original [ThreatSpec](https://github.com/threatspec/threatspec) project by Fraser Scott and its contributors (2015–2020), published under the MIT License. The original project established the foundational concept of embedding threat model annotations in source code comments and defined the core verbs (`@mitigates`, `@exposes`, `@transfers`, `@accepts`) that GuardLink inherits.
 
-The extended annotation set (data classification, ownership, assumptions, validation, trust boundaries, AI shielding) was developed through practical application across production codebases, with design contributions from the BugB Technologies team and community feedback.
+The extended annotation set (data classification, ownership, assumptions, validation, trust boundaries, AI shielding) was developed through practical application across production codebases, with design contributions from the Bugb Technologies team and community feedback.
 
 ---
 
@@ -2791,7 +2791,7 @@ The extended annotation set (data classification, ownership, assumptions, valida
 
 GuardLink is maintained as an open specification at [`github.com/Bugb-Technologies/guardlink`](https://github.com/Bugb-Technologies/guardlink). The specification text is licensed under CC-BY-4.0. Reference implementations, conformance test suites, and tooling are licensed under MIT.
 
-BugB Technologies is the initial maintainer and primary contributor. The specification is designed for community governance and welcomes contributions from any organization or individual.
+Bugb Technologies is the initial maintainer and primary contributor. The specification is designed for community governance and welcomes contributions from any organization or individual.
 
 ### 12.2. GuardLink Enhancement Proposals (GLEPs)
 
@@ -2810,7 +2810,7 @@ Changes to the specification follow a lightweight RFC process:
 
 ### 12.3. Steering Committee
 
-The Steering Committee is responsible for reviewing GLEPs, resolving disputes, and maintaining the specification and conformance suite. The initial committee consists of the founding contributors from BugB Technologies. The committee will expand to include representatives from other organizations as the ecosystem grows.
+The Steering Committee is responsible for reviewing GLEPs, resolving disputes, and maintaining the specification and conformance suite. The initial committee consists of the founding contributors from Bugb Technologies. The committee will expand to include representatives from other organizations as the ecosystem grows.
 
 Membership criteria:
 - Active contribution to the specification, conformance suite, or a conforming implementation

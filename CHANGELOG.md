@@ -236,7 +236,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - **The coverage playbook's prompt carries the worklist** and counts the left-out files by reason, with the instruction not to annotate them.
   - **Defaults a user can override.** `generated-output` covers source maps, `*.min.js` and `*.min.css`, `_next/` and a directory that holds `_next/` beside its own HTML (a Next.js static export). `asset` covers images, fonts and media, and an SVG only under an asset directory (`assets/`, `public/`, `static/`, `images/`, `icons/`, …): SVG is not excluded as a format, since an SVG can be a template. `-linguist-generated` in `.gitattributes` keeps a file the generated rule would drop; `"worklist": { "keep": [...] }` in `.guardlink/config.json` keeps a path from either rule.
   - **File coverage counts the scope.** `source_files` is now the in-scope files plus every annotated file. Measured on LiteLLM at `f2118fc`: 7,405 unannotated files before, 6,834 after. The 571 left out are 457 files of the committed Next.js export under `litellm/proxy/_experimental/out/`, 113 SVGs under `ui/litellm-dashboard/public/` (111 of them logos in `public/assets/`), and `ui/litellm-dashboard/src/lib/http/schema.d.ts`, which `.gitattributes` marks generated. On this repository the list goes from 25 to 14 files, because its `config.json` includes only `.ts`, `.tsx`, `.js` and `.jsx`.
-- **A Community section in the contributing guide** links to the BugB Discord for questions and ideas.
+- **A Community section in the contributing guide** links to the Bugb Discord for questions and ideas.
 
 ### Fixed
 

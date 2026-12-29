@@ -115,5 +115,5 @@ and [ready-made CI workflows](examples/ci/README.md).
 - [Open specification and conformance levels](docs/SPEC.md)
 - [Contributing](CONTRIBUTING.md) · [Community](https://discord.gg/wyKqPtRveG)
 
-Built by [BugB Technologies](https://www.bugb.io). Code: [MIT](LICENSE).
+Built by [Bugb Technologies](https://www.bugb.io). Code: [MIT](LICENSE).
 Specification: [CC-BY-4.0](docs/SPEC.md).
