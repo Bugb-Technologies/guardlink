@@ -237,8 +237,8 @@ const RULES: SarifRule[] = [
   {
     id: 'guardlink/confirmed-exploitable',
     name: 'ConfirmedExploitable',
-    shortDescription: { text: 'Threat verified exploitable through testing' },
-    fullDescription: { text: 'A @confirmed annotation marks this threat as verified through pentest, scanning, or manual reproduction. This is not a false positive and requires immediate remediation.' },
+    shortDescription: { text: 'Threat marked @confirmed exploitable' },
+    fullDescription: { text: 'A @confirmed annotation marks this threat as exploitable, on the evidence its author wrote. Address it before anything else.' },
     helpUri: 'https://guardlink.bugb.io/docs/confirmed',
     defaultConfiguration: { level: 'error' },
   },
@@ -295,8 +295,8 @@ const RULE_EXTRAS: Record<string, Pick<SarifRule, 'help' | 'properties'>> = {
   },
   'guardlink/confirmed-exploitable': {
     help: {
-      text: 'A @confirmed annotation records that this threat was reproduced by a pentest, scanner or manual test. It is not a false positive.',
-      markdown: 'A `@confirmed` annotation records that this threat was reproduced by a pentest, a scanner or a manual test. It is not a false positive and needs remediation.',
+      text: 'A @confirmed annotation says this threat is exploitable, on the evidence its author wrote. Where a hypothesis ledger exists, properties.guardlink/hypothesis says whether a test result is on record.',
+      markdown: 'A `@confirmed` annotation says this threat is exploitable, on the evidence its author wrote. Where a hypothesis ledger exists, `properties["guardlink/hypothesis"]` says whether a test result is on record.',
     },
     properties: { tags: ['security', 'threat-model'], 'security-severity': '9.0' },
   },

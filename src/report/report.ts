@@ -350,7 +350,7 @@ export function generateReport(rawModel: ThreatModel, measured?: ReachCheck | nu
   if ((model.confirmed || []).length > 0) {
     lines.push(h2('🔴 Confirmed Exploitable', slice));
     lines.push('');
-    lines.push('These threats have been reproduced through testing — **not false positives**. Immediate remediation required.');
+    lines.push('These threats are marked `@confirmed` in the code. Each row gives the evidence its author wrote; `guardlink hypothesis list` shows which have a test result on record. Fix them first.');
     lines.push('');
     lines.push('| Severity | Asset | Threat | Evidence | Location |');
     lines.push('|----------|-------|--------|----------|----------|');

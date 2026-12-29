@@ -48,7 +48,7 @@ import { canonicaliser } from '../mcp/subgraph.js';
 import { canonicalizeModelOrder } from '../parser/canonical-order.js';
 import type { ThreatReportWithContent } from '../analyze/index.js';
 import { computeStats, computeSeverity, computeSeverityOf, computeExposures, computeConfirmed, computeAssetHeatmap, computeAttribution, computeActions, computeLedgerStates, computeAssetDetails, computeOwnership, computeFileRisk, fileRiskRank, computeChanges, newClaimKeys, computeTickets } from './data.js';
-import type { SinceInput } from './analytics.js';
+import { exposureClaims, type SinceInput } from './analytics.js';
 import { computeRiskGrade } from './grade.js';
 import { detectRepoLinks } from './links.js';
 import { readHypotheses, classifyHypotheses, attachHypotheses, classifyBoundaryClaims } from '../hypothesis/index.js';
@@ -194,12 +194,12 @@ export function generateDashboardHTML(rawModel: ThreatModel, root?: string, anal
   const claimsData = claims.map(c => ({
     idx: c.idx, verb: c.verb, status: c.status, statusLabel: c.statusLabel, asset: c.asset, akey: assetKey(c.asset), threat: c.threat, severity: c.severity,
     title: c.title, description: c.description, control: c.control, refs: c.refs, file: c.file, line: c.line, url: c.url, state: c.state, verifiedBy: c.verifiedBy, verifiedAt: c.verifiedAt,
-    owners: c.owners, handles: c.handles, change: c.change, hypothesis: c.hypothesis, blame: c.blame,
+    owners: c.owners, handles: c.handles, change: c.change, hypothesis: c.hypothesis, confirmedBy: c.confirmedBy, restates: c.restates, blame: c.blame,
   }));
 
   const filesAnnotated = model.annotated_files?.length || 0;
   const filesTotal = filesAnnotated + (model.unannotated_files || []).length;
-  const openCount = claims.filter(c => c.status === 'open' || c.status === 'confirmed').length;
+  const openCount = exposureClaims(claims).filter(c => c.status === 'open' || c.status === 'confirmed').length;
   const theme = opts.theme ? ` data-theme="${opts.theme}" data-theme-pinned` : '';
 
   return `<!DOCTYPE html>
@@ -223,7 +223,7 @@ ${scope ? `    <span class="badge badge-scope" title="This page was generated wi
   </div>
   <div class="topbar-metrics">
     <div class="tn-stat"><span class="tn-k">Assets</span> <span class="tn-v">${stats.assets}</span></div>
-    <div class="tn-stat"><span class="tn-k">Open</span> <span class="tn-v">${unmitigated.length}</span></div>
+    <div class="tn-stat"><span class="tn-k">Open</span> <span class="tn-v">${openCount}</span></div>
     <div class="tn-stat"><span class="tn-k">Controls</span> <span class="tn-v">${stats.controls}</span></div>
 ${scope
     // Repository file coverage means nothing on a slice (see the code page);

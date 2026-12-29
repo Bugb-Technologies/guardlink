@@ -885,16 +885,17 @@ export function formatCiReport(report: CiReport): string {
     }
   }
 
-  // Confirmed first, above the exposures: a reproduced exploit is the only
-  // finding here that somebody has already proved, and burying it under 111
+  // Confirmed first, above the exposures: this is the only finding here that
+  // somebody says they have reproduced, and burying it under 111
   // theoretical ones is how it went unnoticed for as long as it did.
   if (confirmed.length > 0) {
-    out.push('', `✗  ${confirmed.length} CONFIRMED exploit(s) — reproduced, not theoretical:`);
+    out.push('', `✗  ${confirmed.length} CONFIRMED exploit(s), marked @confirmed in the code:`);
     for (const c of confirmed) {
       const at = `${c.location.file}:${c.location.line}`;
       out.push(`   ${c.asset} ← ${c.threat} [${c.severity || 'unset'}] (${at})`);
       if (c.description) out.push(`      "${c.description}"`);
     }
+    out.push('   `guardlink hypothesis list .` shows which have a test result on record.');
     out.push('   No acceptance silences these. Fix the code, or delete the @confirmed');
     out.push('   line when the exploit no longer reproduces — that deletion is the claim.');
   }

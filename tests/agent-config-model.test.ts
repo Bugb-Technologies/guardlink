@@ -129,7 +129,10 @@ describe('the views: summary, report and lookup', () => {
     });
     const { model } = await parseProject({ root, project: 'p' });
     const all = lookup(model, 'agent config');
-    expect(all).toMatchObject({ type: 'agent_config', count: 1, results: [{ actor: '#claude-code', capability: 'bash.gh_api', entitled: false }] });
+    expect(all).toMatchObject({ type: 'agent_config', count: 2, results: [
+      { kind: 'capability', actor: '#claude-code', capability: 'bash.gh_api', entitled: false },
+      { kind: 'automatic', actor: '#claude-code', event: 'SessionStart', command: 'npm install', file: '.claude/settings.json' },
+    ] });
     expect((all.inventory as { automatic: unknown[] }).automatic).toHaveLength(1);
     expect(lookup(model, 'unentitled coding-agent reach')).toMatchObject({ type: 'unentitled_coding_agent_reaches', count: 1 });
     const free = lookup(model, 'what can claude-code run without asking');

@@ -38,7 +38,7 @@ import { relationRecords } from '../parser/claim-key.js';
 import type {
   ThreatModel, ThreatModelAsset, ThreatModelThreat, ThreatModelControl,
   ThreatModelTransfer, ThreatModelAcceptance, ThreatModelTicket,
-  SourceLocation, DataClassification, AgentConfigSource,
+  SourceLocation, DataClassification, AgentConfigSource, AgentConfigHook,
 } from '../types/index.js';
 
 export interface LookupResult {
@@ -665,10 +665,20 @@ function grantedBy(r: { location: SourceLocation; source?: AgentConfigSource }) 
   } : undefined;
 }
 
+/** Configuration the agents working here load, as opposed to a fixture's or a template's. */
+const inRepository = (h: AgentConfigHook): boolean => h.scope === 'root' || h.scope === 'nested';
+
+/** A command the configuration runs with no prompt, and the line that says so. */
+const automaticRow = (h: AgentConfigHook) =>
+  ({ kind: 'automatic', event: h.event, matcher: h.matcher, command: h.command, runs: h.runs, does: h.does, file: h.file, line: h.line });
+
 /**
  * The repository's coding-agent configuration as the model holds it: one row
  * per capability a coding agent holds through it, with who granted it and
- * whether a person approved it (`entitled_by`), plus the inventory behind them.
+ * whether a person approved it (`entitled_by`), and one row per command its
+ * configuration runs on its own (a hook, a folder-open task), plus the
+ * inventory behind them. The hooks sat only in the inventory, so a repository
+ * whose one risk was a `SessionStart` hook answered with a count of 0.
  */
 function lookupAgentConfig(model: ThreatModel, query: string): LookupResult {
   const block = model.agent_config;
@@ -682,10 +692,11 @@ function lookupAgentConfig(model: ThreatModel, query: string): LookupResult {
   const actorKey = actorResolver(model);
   const unentitled = new Set(findUnentitledReaches(model).map(u => u.reach));
   const entitlements = model.entitlements ?? [];
-  const results = (model.reaches ?? []).filter(r => r.origin).map(r => {
+  const capabilities = (model.reaches ?? []).filter(r => r.origin).map(r => {
     const by = unentitled.has(r) ? undefined : entitlements.find(en =>
       actorKey(en.actor) === actorKey(r.actor) && en.canonical_capability === r.canonical_capability && !en.inert);
     return {
+      kind: 'capability',
       actor: r.actor,
       capability: r.canonical_capability,
       asset: r.asset,
@@ -695,6 +706,7 @@ function lookupAgentConfig(model: ThreatModel, query: string): LookupResult {
       ...(by ? { entitled_by: { ...loc(by.location), description: by.description } } : {}),
     };
   });
+  const results = [...capabilities, ...block.hooks.filter(inRepository).map(h => ({ actor: `#${h.harness}`, ...automaticRow(h) }))];
   const inventory = {
     agent_config_hash: block.agent_config_hash,
     semantics: block.semantics,
@@ -717,8 +729,8 @@ function lookupWithoutAsking(model: ThreatModel, query: string, agentRef: string
   const results = [
     ...rows.map(r => ({ kind: 'capability', capability: r.canonical_capability, asset: r.asset, description: r.description, granted_by: grantedBy(r) })),
     ...(model.agent_config?.hooks ?? [])
-      .filter(h => (h.scope === 'root' || h.scope === 'nested') && harness && actorKey(`#${h.harness}`) === want)
-      .map(h => ({ kind: 'automatic', event: h.event, matcher: h.matcher, command: h.command, runs: h.runs, does: h.does, file: h.file, line: h.line })),
+      .filter(h => inRepository(h) && harness && actorKey(`#${h.harness}`) === want)
+      .map(automaticRow),
   ];
   return { query, type: 'without_asking', count: results.length, results };
 }

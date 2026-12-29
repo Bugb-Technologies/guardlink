@@ -1,12 +1,12 @@
 {
   "provenance": {
-    "annotation_hash": "sha256-v3:7721f20a79900435cfe2c2b1445640fe0ebd73172e0b86ea70b298140d5dcc3d",
+    "annotation_hash": "sha256-v3:4532169a6ac3ff470e6dfa7381b08411862cd09173ef5da516bd9b400e241115",
     "generator": "guardlink@2.9.0"
   },
   "version": "1.2.0",
   "project": "guardlink",
   "source_files": 208,
-  "annotations_parsed": 1245,
+  "annotations_parsed": 1246,
   "annotated_files": [
     ".guardlink/definitions.ts",
     "src/agentconfig/bundle.ts",
@@ -7102,7 +7102,7 @@
       "description": "@ticket rows and each pair's coverage state for the Tickets page",
       "location": {
         "file": "src/dashboard/data.ts",
-        "line": 296
+        "line": 310
       }
     },
     {
@@ -7113,7 +7113,7 @@
       "description": "Claim states for the badges and the stale-claims action",
       "location": {
         "file": "src/dashboard/data.ts",
-        "line": 667
+        "line": 685
       }
     },
     {
@@ -9666,7 +9666,7 @@
       "description": "Author identities from git, already in the configured identity mode",
       "location": {
         "file": "src/dashboard/data.ts",
-        "line": 368
+        "line": 382
       }
     },
     {
@@ -10081,13 +10081,13 @@
       "reason": "README example annotations, excluded from parsing — they would otherwise register as real records",
       "location": {
         "file": "src/init/templates.ts",
-        "line": 965
+        "line": 966
       }
     },
     {
       "location": {
         "file": "src/init/templates.ts",
-        "line": 1305
+        "line": 1307
       }
     }
   ],
@@ -10832,6 +10832,13 @@
       }
     },
     {
+      "description": "Folding only merges rows, never closes one: an exposure with a control and a @confirmed counts as confirmed, so it stays open here as it does in ci",
+      "location": {
+        "file": "src/dashboard/analytics.ts",
+        "line": 73
+      }
+    },
+    {
       "description": "Ported unchanged from the first generate.ts; a file that cannot be read yields an empty context, never a failed page",
       "location": {
         "file": "src/dashboard/annotations.ts",
@@ -10849,28 +10856,28 @@
       "description": "Stats mirror the model's own scope: on a --feature model these are the feature's numbers, and the dashboard suppresses the ones that only mean something project-wide",
       "location": {
         "file": "src/dashboard/data.ts",
-        "line": 127
+        "line": 138
       }
     },
     {
       "description": "Pure projection of record.blame; the summariser is shared with the CLI and the report so every surface agrees on the numbers",
       "location": {
         "file": "src/dashboard/data.ts",
-        "line": 369
+        "line": 383
       }
     },
     {
       "description": "Every item points somewhere: a hash route into the filtered view, a guardlink command, or both. Application verification actions use each selected member report and ledger path, never a cloned aggregate count",
       "location": {
         "file": "src/dashboard/data.ts",
-        "line": 501
+        "line": 515
       }
     },
     {
       "description": "Reads .guardlink/verified.json once; the classification itself is the parser's, not re-derived here",
       "location": {
         "file": "src/dashboard/data.ts",
-        "line": 668
+        "line": 686
       }
     },
     {
@@ -12401,7 +12408,7 @@
     }
   ],
   "coverage": {
-    "annotation_count": 1245,
+    "annotation_count": 1246,
     "coverage_percent": 92
   },
   "annotation_scope": {
@@ -12734,10 +12741,10 @@
           "cline"
         ],
         "scope": "root",
-        "bytes": 4615,
+        "bytes": 4633,
         "guardlink_block": {
           "line": 1,
-          "stamp": "sha256-v3:7721f20a79900435cfe2c2b1445640fe0ebd73172e0b86ea70b298140d5dcc3d",
+          "stamp": "sha256-v3:4532169a6ac3ff470e6dfa7381b08411862cd09173ef5da516bd9b400e241115",
           "agent_config_stamp": "sha256-v1:f5ac628ae4821f4b2e9c3298241585500fdd48cbfa0cdb3b5c0521a4cb289181",
           "current": true
         },
@@ -12750,10 +12757,10 @@
           "cursor"
         ],
         "scope": "root",
-        "bytes": 4698,
+        "bytes": 4716,
         "guardlink_block": {
           "line": 7,
-          "stamp": "sha256-v3:7721f20a79900435cfe2c2b1445640fe0ebd73172e0b86ea70b298140d5dcc3d",
+          "stamp": "sha256-v3:4532169a6ac3ff470e6dfa7381b08411862cd09173ef5da516bd9b400e241115",
           "agent_config_stamp": "sha256-v1:f5ac628ae4821f4b2e9c3298241585500fdd48cbfa0cdb3b5c0521a4cb289181",
           "current": true
         },
@@ -12767,10 +12774,10 @@
           "gemini-cli"
         ],
         "scope": "root",
-        "bytes": 4652,
+        "bytes": 4670,
         "guardlink_block": {
           "line": 3,
-          "stamp": "sha256-v3:7721f20a79900435cfe2c2b1445640fe0ebd73172e0b86ea70b298140d5dcc3d",
+          "stamp": "sha256-v3:4532169a6ac3ff470e6dfa7381b08411862cd09173ef5da516bd9b400e241115",
           "agent_config_stamp": "sha256-v1:f5ac628ae4821f4b2e9c3298241585500fdd48cbfa0cdb3b5c0521a4cb289181",
           "current": true
         },
@@ -12784,10 +12791,10 @@
           "copilot-review"
         ],
         "scope": "root",
-        "bytes": 4652,
+        "bytes": 4670,
         "guardlink_block": {
           "line": 3,
-          "stamp": "sha256-v3:7721f20a79900435cfe2c2b1445640fe0ebd73172e0b86ea70b298140d5dcc3d",
+          "stamp": "sha256-v3:4532169a6ac3ff470e6dfa7381b08411862cd09173ef5da516bd9b400e241115",
           "agent_config_stamp": "sha256-v1:f5ac628ae4821f4b2e9c3298241585500fdd48cbfa0cdb3b5c0521a4cb289181",
           "current": true
         },
@@ -12800,10 +12807,10 @@
           "windsurf"
         ],
         "scope": "root",
-        "bytes": 4615,
+        "bytes": 4633,
         "guardlink_block": {
           "line": 1,
-          "stamp": "sha256-v3:7721f20a79900435cfe2c2b1445640fe0ebd73172e0b86ea70b298140d5dcc3d",
+          "stamp": "sha256-v3:4532169a6ac3ff470e6dfa7381b08411862cd09173ef5da516bd9b400e241115",
           "agent_config_stamp": "sha256-v1:f5ac628ae4821f4b2e9c3298241585500fdd48cbfa0cdb3b5c0521a4cb289181",
           "current": true
         },
@@ -12819,10 +12826,10 @@
           "opencode"
         ],
         "scope": "root",
-        "bytes": 5292,
+        "bytes": 5310,
         "guardlink_block": {
           "line": 3,
-          "stamp": "sha256-v3:7721f20a79900435cfe2c2b1445640fe0ebd73172e0b86ea70b298140d5dcc3d",
+          "stamp": "sha256-v3:4532169a6ac3ff470e6dfa7381b08411862cd09173ef5da516bd9b400e241115",
           "agent_config_stamp": "sha256-v1:f5ac628ae4821f4b2e9c3298241585500fdd48cbfa0cdb3b5c0521a4cb289181",
           "current": true
         },
@@ -12836,10 +12843,10 @@
           "copilot-review"
         ],
         "scope": "root",
-        "bytes": 4652,
+        "bytes": 4670,
         "guardlink_block": {
           "line": 3,
-          "stamp": "sha256-v3:7721f20a79900435cfe2c2b1445640fe0ebd73172e0b86ea70b298140d5dcc3d",
+          "stamp": "sha256-v3:4532169a6ac3ff470e6dfa7381b08411862cd09173ef5da516bd9b400e241115",
           "agent_config_stamp": "sha256-v1:f5ac628ae4821f4b2e9c3298241585500fdd48cbfa0cdb3b5c0521a4cb289181",
           "current": true
         },

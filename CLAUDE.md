@@ -1,7 +1,7 @@
 # Guardlink — Project Instructions
 
 <!-- guardlink:begin -->
-<!-- guardlink:stamp annotation_hash=sha256-v3:7721f20a79900435cfe2c2b1445640fe0ebd73172e0b86ea70b298140d5dcc3d agent_config_hash=sha256-v1:f5ac628ae4821f4b2e9c3298241585500fdd48cbfa0cdb3b5c0521a4cb289181 -->
+<!-- guardlink:stamp annotation_hash=sha256-v3:4532169a6ac3ff470e6dfa7381b08411862cd09173ef5da516bd9b400e241115 agent_config_hash=sha256-v1:f5ac628ae4821f4b2e9c3298241585500fdd48cbfa0cdb3b5c0521a4cb289181 -->
 ## GuardLink — Security Model
 
 This project carries a [GuardLink](https://guardlink.bugb.io) threat model: security facts recorded
@@ -15,7 +15,7 @@ and `guardlink parse .` provide repo-wide summaries and records; inspect the sou
 
 **What you owe it back**, in the same change as the code:
 
-- Annotate security-relevant code you write or change — endpoints, authentication and authorization (ownership and tenant checks included), validation, queries, file I/O, external calls, crypto, process spawning, configuration parsing. Keep existing annotations accurate as the code changes, including after each test/fix round. Reuse the ids in `.guardlink/definitions.ts`; never redefine one. Name a new `@threat` for what could go wrong, in plain words, with one plain sentence before ` Technical: ` in its description. Open each new `@exposes` description the same way, with a title for that one place.
+- Annotate security-relevant code you write or change — endpoints, authentication and authorization (ownership and tenant checks included), validation, queries, file I/O, external calls, crypto, process spawning, configuration parsing. Keep existing annotations accurate as the code changes, including after each test/fix round. Reuse the ids in `.guardlink/definitions.ts`; never redefine one. Name a new `@threat` for what could go wrong, in plain words with no apostrophe, and one plain sentence before ` Technical: ` in its description. Open each new `@exposes` description the same way, with a title for that one place.
 - Code that hands an LLM agent a tool: `@agents` on the registration, `@effects` on the code that acts, `@gates` on an approval step (`@reaches` for a principal that is no agent). Syntax: the reference above.
 - **Never write `@accepts` or `@entitles`** — both are a human's decision. A risk with no control is `@exposes` + `@audit`; an entitlement is proposed with `guardlink entitle --propose`, and a human's acceptance writes it.
 - `@confirmed` needs reproduction evidence in hand; reading the code is not reproduction. `@verified` (attacked, guard held) is written only by `guardlink hypothesis refute --write`, never by hand.

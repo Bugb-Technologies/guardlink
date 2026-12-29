@@ -838,7 +838,7 @@ export function mergeVerdict(
     if (t.confirmed > 0) {
       failures.push({
         code: 'confirmed',
-        message: `${t.confirmed} confirmed exploit(s) across the estate — reproduced, and no acceptance silences one`,
+        message: `${t.confirmed} confirmed exploit(s) across the estate, and no acceptance silences one`,
         strict_only: true,
       });
     }

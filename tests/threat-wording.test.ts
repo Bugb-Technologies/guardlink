@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFile, execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
+import { parseLine } from '../src/parser/parse-line.js';
 import { splitThreatWording, threatNameProblems, TECHNICAL_MARKER, parseProject, computeAnnotationHash } from '../src/parser/index.js';
 import * as library from '../src/index.js';
 import { relationRecords } from '../src/parser/claim-key.js';
@@ -215,5 +216,27 @@ describe('where threats are shown and taught', () => {
     expect(good).not.toBeNull();
     expect(threatNameProblems(good![1].trim())).toEqual([]);
     expect(splitThreatWording(good![2]).plain?.split(/\s+/).length).toBeLessThanOrEqual(25);
+  });
+});
+
+describe('a name the grammar refuses says what to change', () => {
+  const message = (line: string) => parseLine(line, { file: 'definitions.ts', line: 3 }).diagnostic?.message ?? '';
+
+  it('an apostrophe in a threat name is named, straight or curly, with the rewording to use', () => {
+    for (const q of ["'", '\u2019']) {
+      const m = message(`@threat Someone else${q}s invoice opens (#idor) [high] -- "One customer can read an invoice of another."`);
+      expect(m).toContain('A name cannot hold an apostrophe');
+      expect(m).toContain(`Someone else${q}s invoice opens`);
+    }
+  });
+
+  it('any other refused character gets the general rule, and a good name gets no hint', () => {
+    expect(message('@control Rate limit, per user (#rl) -- "x"')).toContain('is not one the grammar reads');
+    expect(message('@threat A visitor opens an invoice (#idor) [hgih] -- "x"')).not.toMatch(/apostrophe|not one the grammar reads/);
+  });
+
+  it('every place that teaches the wording says so', () => {
+    expect(THREAT_WORDING).toContain('no apostrophe');
+    expect(RULE_FIX['threat-not-plain']).toContain('no apostrophe');
   });
 });

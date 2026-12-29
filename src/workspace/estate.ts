@@ -409,7 +409,7 @@ export function formatEstateReport(r: EstateReport): string {
   out.push('');
 
   if (r.confirmed.length > 0) {
-    out.push(`${r.confirmed.length} reproduced exploit(s) — @confirmed, which no acceptance silences:`);
+    out.push(`${r.confirmed.length} confirmed exploit(s), marked @confirmed in the code, which no acceptance silences:`);
     for (const f of r.confirmed) {
       out.push(`  [${f.severity}] ${f.asset} → ${f.threat}`);
       out.push(`      ${f.file}:${f.line}${f.description ? `  ${f.description}` : ''}`);

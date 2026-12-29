@@ -170,8 +170,15 @@ function cellClaims(cell) {
   var out = {};
   if (!cell || typeof matrixData === 'undefined') return out;
   var ij = cell.split('.');
-  matrixData.x.forEach(function (x) { if (String(x[0]) === ij[0] && String(x[1]) === ij[1]) out[x[4]] = 1; });
+  var idxs = [];
+  matrixData.x.forEach(function (x) { if (String(x[0]) === ij[0] && String(x[1]) === ij[1]) idxs.push(x[4]); });
+  withConfirmations(idxs).forEach(function (i) { out[i] = 1; });
   return out;
+}
+/* A @confirmed folded into the @exposes beside it has no mark of its own, so a list of exposures brings its row along. */
+function withConfirmations(idxs) {
+  var extra = claimsData.filter(function (c) { return (c.restates || []).some(function (i) { return idxs.indexOf(i) >= 0; }) && idxs.indexOf(c.idx) < 0; });
+  return idxs.concat(extra.map(function (c) { return c.idx; }));
 }
 
 function filterPage(page) {
@@ -337,7 +344,8 @@ function refHtml(r) {
 }
 
 function advice(c) {
-  if (c.status === 'confirmed') return '<strong>Immediate action required.</strong> This threat has been verified exploitable. Apply a <code>@mitigates</code> control urgently, or <code>@accepts</code> with explicit risk sign-off from security.';
+  if (c.status === 'confirmed' && c.confirmedBy !== 'ledger') return '<strong>Immediate action required.</strong> This threat is marked <code>@confirmed</code> in the code, but no test result is on record. Treat it as real: run the test and record what happened with <code>guardlink hypothesis confirm</code> or <code>guardlink hypothesis refute</code>, or fix it.';
+  if (c.status === 'confirmed') return '<strong>Immediate action required.</strong> A recorded test showed this threat is exploitable. Apply a <code>@mitigates</code> control urgently, or <code>@accepts</code> with explicit risk sign-off from security.';
   if (c.status === 'open') return '<strong>Recommended:</strong> add a <code>@mitigates</code> annotation naming the control that addresses this threat, or <code>@accepts</code> if the risk is intentionally accepted. Then <code>guardlink verify</code> the claim.';
   if (c.status === 'mitigated') return c.state === 'stale' ? '<strong>Stale:</strong> the code beneath this mitigation changed after it was verified. Re-check that the control still holds, then re-lock with <code>guardlink verify --stale</code>.' : 'Mitigated. Keep the control and its claim verified as the code moves.';
   if (c.status === 'accepted') return 'Accepted. ' + ${JSON.stringify(ACCEPTANCE_REGISTER_NOTE)} + ' Revisit the acceptance when the asset or the threat changes.';
@@ -355,7 +363,7 @@ function statusBand(c) {
 /* The tested state: what happened when this exposure was tried, by whom, and whether the code moved since. */
 function hypothesisBand(c) {
   var h = c.hypothesis; if (!h || h.state === 'untested' && !h.previous_outcome) return '';
-  var label = h.state === 'refuted' ? 'Tested: not exploitable' : h.state === 'confirmed' ? 'Tested: exploitable' : h.state === 'retest' ? 'Confirmed before — code changed, retest' : 'Untested again — code changed since it was ' + esc(h.previous_outcome);
+  var label = h.state === 'refuted' ? 'Tested: not exploitable' : h.state === 'confirmed' ? (h.at ? 'Tested: exploitable' : 'Marked @confirmed in the code: no test result on record') : h.state === 'retest' ? 'Confirmed before — code changed, retest' : 'Untested again — code changed since it was ' + esc(h.previous_outcome);
   var tone = h.state === 'refuted' ? 'refuted' : h.state === 'confirmed' ? 'confirmed' : 'review';
   return '<div class="d-status d-hyp">' + stateChip(tone, label)
     + (h.by ? '<span class="d-state-by">by ' + esc(h.by) + (h.at ? ' on ' + esc(String(h.at).slice(0, 10)) : '') + '</span>' : '') + '</div>'
@@ -746,7 +754,7 @@ function setPin(name, plot, node) {
     twin.hidden = !node;
     if (node) {
       var cnt = bar ? $('[data-pin-count]', bar) : null; if (cnt) cnt.textContent = _plural(claims.length, 'exposure');
-      twin.innerHTML = claims.length ? twinTable(claims) : '<p class="empty-state">Nothing declared here.</p>';
+      twin.innerHTML = claims.length ? twinTable(withConfirmations(claims)) : '<p class="empty-state">Nothing declared here.</p>';
     }
   }
 }
@@ -1029,7 +1037,7 @@ function assetIndex(name) {
 }
 function revealNode(node) {
   var name = node.getAttribute('data-name') || '';
-  var claims = (node.getAttribute('data-claims') || '').split(' ').filter(Boolean).map(Number);
+  var held = (node.getAttribute('data-claims') || '').split(' ').filter(Boolean).map(Number), claims = withConfirmations(held);
   var hi = nodeIndex(node.getAttribute('data-key'));
   if (hi >= 0 && hoodData.nodes[hi].x) { renderEndpointDrawer(hi, node.getAttribute('data-tip-rows') || ''); return; }
   var ai = assetIndex(name);
@@ -1037,7 +1045,7 @@ function revealNode(node) {
     renderAssetDrawer(ai);
     /* The asset's own exposures, as rows, right under its status: what the click promised. */
     var st = $('#drawer-body .d-status');
-    if (st && claims.length) st.insertAdjacentHTML('afterend', '<div class="d-section"><div class="d-label">' + _plural(claims.length, 'exposure') + '</div>' + claimList(claims) + '</div>');
+    if (st && claims.length) st.insertAdjacentHTML('afterend', '<div class="d-section"><div class="d-label">' + _plural(held.length, 'exposure') + '</div>' + claimList(claims) + '</div>');
     return;
   }
   var title = document.getElementById('drawer-title'), body = document.getElementById('drawer-body');

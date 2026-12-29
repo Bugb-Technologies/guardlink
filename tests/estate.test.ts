@@ -169,7 +169,7 @@ describe('estate — what is open across the estate', () => {
     expect(r.open).toHaveLength(0);         // the control covers the exposure
     expect(r.confirmed).toHaveLength(1);    // the reproduction stands regardless
     expect(r.confirmed[0].repo).toBe('orders-api');
-    expect(formatEstateReport(r)).toContain('reproduced exploit');
+    expect(formatEstateReport(r)).toContain('confirmed exploit(s), marked @confirmed in the code');
   });
 
   it('a repo with nothing open still appears, so a clean repo is visible as clean', async () => {
