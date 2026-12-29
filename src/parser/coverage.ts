@@ -501,7 +501,7 @@ export type TicketState = 'open' | 'mitigated' | 'accepted' | 'unexposed';
 
 export interface TicketStatus {
   state: TicketState;
-  /** The pair carries a `@confirmed`: someone reproduced it. */
+  /** The pair carries a `@confirmed`. */
   confirmed: boolean;
   /** How many `@exposes`/`@confirmed` sites the pair has. */
   sites: number;

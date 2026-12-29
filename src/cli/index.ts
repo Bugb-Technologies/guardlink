@@ -613,7 +613,7 @@ program
     }
 
     if ((model.confirmed || []).length > 0) {
-      console.error(`\n🔴 ${model.confirmed.length} confirmed exploitable finding(s) — verified, not false positives:`);
+      console.error(`\n🔴 ${model.confirmed.length} confirmed exploitable finding(s), marked @confirmed in the code:`);
       for (const c of model.confirmed) {
         console.error(`   ${c.asset} ← ${c.threat} [${c.severity || 'unset'}] (${c.location.file}:${c.location.line})`);
       }

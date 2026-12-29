@@ -10,8 +10,8 @@ decisions that are not visible there, such as which risks a human has accepted.
 
 This file is generated. Run `guardlink sync` to refresh it; do not edit it by hand.
 
-Current model: 1246 annotations · 21 assets · 16 threats · 14 controls · 180 exposures · 266 flows
-Content hash: `sha256-v3:fa990b75eaadc7b55e67c383ad7b495f372fce47fa68aa9649a34958cdd9036c` — identical hash means identical hashed annotation content, not unchanged code, anchors or agent configuration.
+Current model: 1247 annotations · 21 assets · 16 threats · 14 controls · 180 exposures · 266 flows
+Content hash: `sha256-v3:3e27f35d2750e66a7ebdd0d25df914654cb917eac67b78eefd3daf3ec878ab76` — identical hash means identical hashed annotation content, not unchanged code, anchors or agent configuration.
 
 ---
 
@@ -114,7 +114,8 @@ Assets are referenced as `#id` or as a `Dotted.Path`; both resolve to the same n
 ```
 
 A threat's name and the sentence before ` Technical: ` are what people outside security read:
-say what harm could come to whom, in plain words. The reference shows how.
+say what harm could come to whom, in plain words. A name cannot hold an apostrophe. The reference
+shows how.
 
 **Relationships** — in source (or in `.gal` blocks), never in the definitions file:
 

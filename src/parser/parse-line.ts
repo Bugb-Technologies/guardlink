@@ -594,7 +594,7 @@ export function parseLine(
         diagnostic: {
           level: 'error',
           code: 'malformed-annotation',
-          message: `Malformed @${verb} annotation: could not parse arguments (looks structural — found ${evidence})${reachHint(verb, rest)}`,
+          message: `Malformed @${verb} annotation: could not parse arguments (looks structural — found ${evidence})${reachHint(verb, rest)}${nameHint(verb, rest)}`,
           file: location.file,
           line: location.line,
           raw: trimmed,
@@ -952,6 +952,24 @@ const REACH_SHAPES: Readonly<Record<string, string>> = {
 
 const WHOLE_ASSET_REF = new RegExp(String.raw`^${ASSET_REF}$`);
 const WHOLE_EFFECT = new RegExp(String.raw`^${EFFECT}$`);
+
+const NAMED_VERBS: ReadonlySet<string> = new Set(['threat', 'control', 'actor', 'artifact']);
+const WHOLE_NAME = new RegExp(`^${NAME}$`);
+
+/**
+ * Text appended when a definition's name is what the grammar refused. A name
+ * written as a plain sentence invites an apostrophe (`Someone else's invoice`),
+ * and the error pointed at a `#reference` that was fine.
+ */
+function nameHint(verb: string, rest: string): string {
+  if (!NAMED_VERBS.has(verb)) return '';
+  const name = rest.split(/\s*\(#|\s\[|\s--(?:\s|$)/)[0].trim();
+  if (!name || WHOLE_NAME.test(name)) return '';
+  if (/['\u2018\u2019]/.test(name)) {
+    return `. A name cannot hold an apostrophe: reword \`${name}\` without one (\`the invoice of another customer\`, not \`another customer's invoice\`)`;
+  }
+  return `. The name \`${name}\` is not one the grammar reads: use words that start with a letter and hold only letters, digits and underscores, with one space or hyphen between them`;
+}
 
 /** Text appended to a malformed reach verb's error; empty for every other verb. */
 function reachHint(verb: string, rest: string): string {

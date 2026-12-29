@@ -24,7 +24,7 @@
  */
 import { esc, chip, sortableHead, rowAttrs, sevBadge, sevRank, locCellShort, claimStateBadge, whoLink, badge, scopeLabel, subHead, normSev, descCell, titledCell, colgroup, pager, pageHead, stateChip, heatTable, barList, plural, routeWithQuery, numCell, shortPath, icon } from '../html.js';
 import type { PageContext, ClaimView } from './context.js';
-import { computeControlCoverage, computeSeverityStatus, computeIntroductionHeat, computeToolSeverity, computeOwnership, computeSensitiveData, computeAssetThreatMatrix, SEV_ORDER } from '../analytics.js';
+import { computeControlCoverage, computeSeverityStatus, computeIntroductionHeat, computeToolSeverity, computeOwnership, computeSensitiveData, computeAssetThreatMatrix, exposureClaims, SEV_ORDER } from '../analytics.js';
 import type { SevKey } from '../analytics.js';
 import { renderMatrix, type MatrixData } from '../layout/matrix.js';
 import { ACCEPTANCE_REGISTER_NOTE } from '../../parser/acceptance.js';
@@ -117,7 +117,7 @@ function sensitivePanel(input: BreakdownInput): string {
 
 function breakdownBody(input: BreakdownInput): string {
   const { claims, model } = input;
-  const exposures = claims.filter(c => c.verb !== 'mitigates');
+  const exposures = exposureClaims(claims);
   const matrix = computeAssetThreatMatrix(claims);
   const sevStatus = computeSeverityStatus(claims);
   const coverage = computeControlCoverage(model);
@@ -214,6 +214,17 @@ function breakdownBody(input: BreakdownInput): string {
   </div>` : '<p class="guide">Generate with <code>guardlink dashboard --blame</code> to add the people × time and AI tool × severity grids.</p>'}`;
 }
 
+/** What stands behind the confirmed rows. Only a result in the hypothesis ledger is proof; an @confirmed line alone is somebody's claim. */
+function confirmedNote(confirmed: ClaimView[]): string {
+  const tested = confirmed.filter(c => c.confirmedBy === 'ledger').length;
+  const byHand = confirmed.length - tested;
+  const parts = [
+    ...(tested > 0 ? [`<strong>${tested}</strong> proven by a test result in the hypothesis ledger.`] : []),
+    ...(byHand > 0 ? [`<strong>${byHand}</strong> marked <code>@confirmed</code> in the code, with no test result on record. Treat ${byHand === 1 ? 'it' : 'them'} as real until a test says otherwise.`] : []),
+  ];
+  return parts.join(' ');
+}
+
 export function renderExposuresPage(ctx: PageContext, matrixData: MatrixData, variants: BreakdownVariant[] = []): string {
   const { scope, claims, ledger, attribution, model, changes } = ctx;
   const exposures = claims.filter(c => c.verb === 'exposes');
@@ -272,7 +283,7 @@ ${scope ? `  <p class="scope-note">Only exposures annotated in the files tagged 
 
   ${confirmed.length > 0 ? `
   ${subHead(`Confirmed exploitable (${confirmed.length})`)}
-  <p class="section-note">Verified through pentest, scanning, or manual reproduction — <strong>not false positives</strong>.</p>
+  <p class="section-note">${confirmedNote(confirmed)}</p>
   <div class="table-wrap"><table id="confirmed" class="sortable fixed" data-paginate="25">
     ${head}
     <tbody>${confirmed.map(c => claimRow(c, ctx, showState, showWho)).join('')}</tbody>

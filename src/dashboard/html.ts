@@ -4,7 +4,7 @@
  * The page's components live here, so every page draws them the same way:
  *   - a SEVERITY chip is filled — a swatch in the severity colour beside plain
  *     text — because severity is the alarm;
- *   - a STATE chip is an outlined pill carrying a glyph and a word (✕ proven,
+ *   - a STATE chip is an outlined pill carrying a glyph and a word (✕ confirmed,
  *     ◐ needs review, ○ open, ✓ resolved, — accepted), so a state is never
  *     carried by colour alone;
  *   - the mix bar and the accounting bar encode by length, in a fixed order.
@@ -60,7 +60,7 @@ export const STATE_GLYPH: Record<string, string> = {
   verified: '✓', stale: '◐', unverified: '○', review: '◐',
 };
 
-/** An outlined state chip with its glyph: open, confirmed (proven), mitigated, refuted, accepted, control. */
+/** An outlined state chip with its glyph: open, confirmed, mitigated, refuted, accepted, control. */
 export function stateChip(state: string, label?: string, title?: string): string {
   return `<span class="state st-${esc(state)}"${title ? ` title="${esc(title)}"` : ''}><span class="g" aria-hidden="true">${STATE_GLYPH[state] ?? '·'}</span>${esc(label ?? state)}</span>`;
 }

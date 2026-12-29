@@ -41,10 +41,10 @@
               "id": "guardlink/confirmed-exploitable",
               "name": "ConfirmedExploitable",
               "shortDescription": {
-                "text": "Threat verified exploitable through testing"
+                "text": "Threat marked @confirmed exploitable"
               },
               "fullDescription": {
-                "text": "A @confirmed annotation marks this threat as verified through pentest, scanning, or manual reproduction. This is not a false positive and requires immediate remediation."
+                "text": "A @confirmed annotation marks this threat as exploitable, on the evidence its author wrote. Address it before anything else."
               },
               "helpUri": "https://guardlink.bugb.io/docs/confirmed",
               "defaultConfiguration": {
