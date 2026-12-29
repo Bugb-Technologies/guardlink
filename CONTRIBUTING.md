@@ -67,7 +67,7 @@ npm run cli       # Run CLI without building (via tsx)
 
 ## Community
 
-Questions or ideas before you start? Join the [BugB Discord](https://discord.gg/wyKqPtRveG), or open a discussion or issue on GitHub.
+Questions or ideas before you start? Join the [Bugb Discord](https://discord.gg/wyKqPtRveG), or open a discussion or issue on GitHub.
 
 ## Code Style
 
